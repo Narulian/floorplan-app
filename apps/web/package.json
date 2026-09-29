@@ -11,6 +11,9 @@
   "dependencies": {
     "@react-three/fiber": "^9.1.2",
     "@react-three/drei": "^10.0.8",
+    "konva": "^9.3.18",
+    "react-konva": "^19.0.3",
+    "react-router-dom": "^7.6.2",
     "three": "^0.177.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

@@ -16,19 +16,19 @@ Escanear/medir una habitación con el celular y obtener, en minutos, un plano 2D
 ```mermaid
 flowchart LR
     A["Onboarding<br/>máx. 3 pasos"] --> B["Medición manual asistida<br/>huincha + entrada de medida"]
-    B --> C["Editor 2D<br/>snapping 0°/45°/90°, cotas<br/>siempre visibles (largo, m²)"]
-    C --> D["Extrusión 2D → 3D<br/>muros ajustables, cámara<br/>orbital / primera persona"]
+    B --> C["Editor 2D<br/>snapping en incrementos de 45°, cierre<br/>por proximidad, cotas y área visibles"]
+    C --> D["Extrusión 2D → 3D<br/>un tramo de muro por segmento,<br/>cámara orbital / primera persona"]
     D --> E["Panel de detalle del mueble<br/>color, nota, foto"]
     E --> F["Guardar / compartir<br/>el proyecto"]
 ```
 
 ## Pantallas del prototipo del Hito 1
 
-1. **Onboarding** — presenta la promesa del producto en máximo 3 pasos, sin fricción.
-2. **Editor 2D** — dibujo de paredes con snapping, detección de habitación cerrada, largo y área siempre visibles (no escondidos en un menú).
-3. **Vista 3D + panel de detalle** — el mismo plano extruido a muros 3D, con muebles de ejemplo tocables que abren el panel de color/nota/foto.
+1. **Onboarding** — presenta la promesa del producto en 3 pasos navegables.
+2. **Editor 2D** — dibujo de segmentos ajustados a incrementos de 45°; el contorno se cierra al pulsar cerca del primer vértice (menos de 0,25 m y con al menos tres puntos). Muestra las longitudes y el área calculada en m².
+3. **Vista 3D + panel de detalle** — transforma cada segmento del contorno en un muro de ejemplo de 2,5 m de altura y 0,14 m de espesor; incluye cámara orbital o primera persona y muebles de ejemplo seleccionables para editar color, nota y foto.
 
-*Estas tres pantallas usan datos de ejemplo hardcodeados — el Hito 1 no requiere backend real ni persistencia todavía.*
+*Las pantallas comparten en memoria el plano y los muebles mediante React Context. Los muebles son geometrías de ejemplo; todavía no hay editor de mobiliario 2D. El botón Guardar solo refleja el estado de la interfaz: el Hito 1 no incluye backend ni persistencia.*
 
 ## Alcance por hito
 

@@ -8,7 +8,7 @@ Editor para diseñar y dimensionar habitaciones con planos 2D y una vista 3D nav
 
 ## Estructura
 
-- `apps/web`: editor web React, TypeScript, Vite y Three.js.
+- `apps/web`: aplicación web React y TypeScript con React Router, editor 2D en Konva y escena 3D con Three.js.
 - `apps/api`: API monolítica con Azure Functions, TypeScript y Prisma.
 - `apps/mobile`: aplicación Expo para Android e iOS.
 - `packages/shared`: tipos compartidos entre las aplicaciones.
@@ -35,6 +35,10 @@ Para iniciar otros servicios, usa `pnpm dev:api` o `pnpm dev:mobile`. Configura 
 
 - [Bitácora de decisiones](docs/bitacora-decisiones.md)
 - [Uso de herramientas de IA](docs/uso-ia.md)
-- Mapa del producto: pendiente para el Hito 1.
-- Diagrama de arquitectura por capas: pendiente para el Hito 1.
+- [Mapa del producto](docs/mapa-producto.md)
+- [Diagrama de arquitectura por capas](docs/diagrama-arquitectura.md)
 - Video de demostración: pendiente.
+
+## Licencias
+
+El paquete de la aplicación declara `UNLICENSED` en `package.json`: el código propio no se ofrece bajo una licencia abierta ni se concede por este README permiso de redistribución. Las dependencias de terceros conservan sus licencias y avisos correspondientes; las dependencias principales del editor web verificadas para el Hito 1 —React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber` y `@react-three/drei`— declaran MIT. Antes de distribuir, conserva los avisos de copyright y revisa las licencias de las dependencias transitivas y los recursos externos, incluidas las fuentes cargadas desde Google Fonts.
