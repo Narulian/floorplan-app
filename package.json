@@ -1,0 +1,17 @@
+{
+  "name": "floorplan-app",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api start",
+    "dev:mobile": "pnpm --filter mobile start",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter api prisma:generate"
+  },
+  "keywords": [],
+  "author": "Narulian",
+  "license": "UNLICENSED"
+}

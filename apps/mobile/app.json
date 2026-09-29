@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Floorplan App",
+    "slug": "floorplan-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": { "package": "com.narulian.floorplanapp" },
+    "ios": { "bundleIdentifier": "com.narulian.floorplanapp" }
+  }
+}
