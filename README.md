@@ -29,6 +29,8 @@ Copy-Item .env.example .env
 pnpm dev:web
 ```
 
+También puedes iniciar el prototipo web haciendo doble clic en `iniciar-app.bat`, sin ejecutar los comandos manualmente en la terminal.
+
 Para iniciar otros servicios, usa `pnpm dev:api` o `pnpm dev:mobile`. Configura las variables de `.env` solo con credenciales locales/de desarrollo; no subas ese archivo al repositorio.
 
 ## Documentación
@@ -37,6 +39,7 @@ Para iniciar otros servicios, usa `pnpm dev:api` o `pnpm dev:mobile`. Configura 
 - [Uso de herramientas de IA](docs/uso-ia.md)
 - [Mapa del producto](docs/mapa-producto.md)
 - [Diagrama de arquitectura por capas](docs/diagrama-arquitectura.md)
+- [Instalación portátil en Windows](docs/instalacion-portatil.md)
 - Video de demostración: pendiente.
 
 ## Licencias

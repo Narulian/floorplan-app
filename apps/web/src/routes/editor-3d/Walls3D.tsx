@@ -1,11 +1,12 @@
 import type { Point2D } from '../../data/exampleRoom'
+import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
 
 interface Walls3DProps {
   points: Point2D[]
   height?: number
 }
 
-export default function Walls3D({ points, height = 2.5 }: Walls3DProps) {
+export default function Walls3D({ points, height = ALTURA_MINIMA_RECINTO_HABITABLE }: Walls3DProps) {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} receiveShadow>
