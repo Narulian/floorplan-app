@@ -1,6 +1,6 @@
 # Floorplan App
 
-Editor para diseñar y dimensionar habitaciones con planos 2D y una vista 3D navegable.
+Prototipo para explorar un piso residencial de varias habitaciones, editar sus muros en 2D y revisar la distribución en una vista 3D navegable.
 
 ## Integrante
 
@@ -37,10 +37,10 @@ Para iniciar otros servicios, usa `pnpm dev:api` o `pnpm dev:mobile`. Configura 
 
 - [Bitácora de decisiones](docs/bitacora-decisiones.md)
 - [Uso de herramientas de IA](docs/uso-ia.md)
-- [Mapa del producto](docs/mapa-producto.md)
+- [Mapa del producto](docs/mapa-producto.md) — alcance del prototipo multi-habitación y sus limitaciones actuales.
 - [Diagrama de arquitectura por capas](docs/diagrama-arquitectura.md)
 - [Instalación portátil en Windows](docs/instalacion-portatil.md)
-- Video de demostración: pendiente.
+- Video de demostración: pendiente de realizar.
 
 ## Licencias
 

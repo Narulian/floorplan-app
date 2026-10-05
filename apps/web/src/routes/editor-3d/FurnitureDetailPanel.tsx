@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react'
-import type { FurnitureItem } from '../../data/exampleFurniture'
+import type { FurnitureItem } from '@floorplan/shared'
 
 interface FurnitureDetailPanelProps {
   item: FurnitureItem | null
@@ -19,6 +19,7 @@ export default function FurnitureDetailPanel({ item, onChange }: FurnitureDetail
   return (
     <aside className="detail-sidebar">
       <div className="eyebrow">{item.category.toUpperCase()}</div><h2>{item.name}</h2>
+      <div className="detail-tip">{item.locked ? '🔒 Mueble bloqueado: no se puede mover. Pulsa E para desbloquearlo.' : 'Pulsa E para bloquear este mueble y evitar movimientos.'}</div>
       <label className="field-label" htmlFor="furniture-color">Color</label>
       <div className="color-field"><input id="furniture-color" type="color" value={item.color} onChange={(event) => onChange({ ...item, color: event.target.value })} /><span>{item.color.toUpperCase()}</span></div>
       <label className="field-label" htmlFor="furniture-note">Nota</label>

@@ -53,6 +53,10 @@ a { color: inherit; text-decoration: none; }
 .openings { background: #a4c7b5; }
 .tools { border: 0; }
 .tools .button { justify-content: flex-start; }
+.editor-mode-toolbar { display: grid; gap: 3px; }
+.active-mode-label { margin: -2px 0 8px; color: #315f5a; font-size: 10px; font-weight: 600; }
+.shortcut-legend { margin-top: 8px; color: #89a19d; font-size: 9px; line-height: 1.6; }
+.shortcut-legend kbd { margin: 0 2px; }
 .sidebar-footer { margin-top: auto; color: #92aaa5; font-size: 10px; white-space: nowrap; }
 .status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #73b58f; }
 .canvas-area { display: flex; min-width: 0; flex: 1; flex-direction: column; }
@@ -84,6 +88,8 @@ a { color: inherit; text-decoration: none; }
 .area-card small { color: #89a19d; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; }
 .measurement-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #edf2f0; color: #708983; font-size: 11px; }
 .measurement-row strong { color: #315f5a; font-weight: 600; }
+.room-select-row { width: 100%; background: transparent; text-align: left; }
+.room-select-row:hover { background: #f0f6f3; }
 .full-button { width: 100%; margin-top: auto; }
 .detail-empty { color: #78918d; font-size: 12px; line-height: 1.7; }
 .detail-tip { margin-top: 18px; padding: 13px; border-radius: 5px; background: #f0f6f3; color: #78918d; font-size: 11px; line-height: 1.6; }

@@ -1,5 +1,5 @@
 import { Group, Text } from 'react-konva'
-import type { Point2D } from '../../data/exampleRoom'
+import type { Point2D } from '@floorplan/shared'
 
 interface MeasurementsOverlayProps {
   points: Point2D[]

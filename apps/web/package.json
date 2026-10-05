@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@floorplan/shared": "workspace:*",
     "@react-three/fiber": "^9.1.2",
     "@react-three/drei": "^10.0.8",
     "konva": "^9.3.18",
