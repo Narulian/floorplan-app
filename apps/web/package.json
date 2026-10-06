@@ -10,14 +10,16 @@
   },
   "dependencies": {
     "@floorplan/shared": "workspace:*",
-    "@react-three/fiber": "^9.1.2",
     "@react-three/drei": "^10.0.8",
+    "@react-three/fiber": "^9.1.2",
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow/tfjs": "^4.22.0",
     "konva": "^9.3.18",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
     "react-konva": "^19.0.3",
     "react-router-dom": "^7.6.2",
-    "three": "^0.177.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "three": "^0.177.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.2",

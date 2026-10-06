@@ -33,7 +33,7 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
         return (
           <mesh key={`floor-${room.id}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} receiveShadow>
             <shapeGeometry args={[shape]} />
-            <meshStandardMaterial color="#e7eee9" side={DoubleSide} />
+            <meshStandardMaterial color={room.floorColor ?? '#e7eee9'} side={DoubleSide} />
           </mesh>
         )
       })}
@@ -51,7 +51,12 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
             receiveShadow
           >
             <boxGeometry args={[length, height, wall.thicknessMeters]} />
-            <meshStandardMaterial color={wall.roomIds.length === 2 ? '#315f5a' : '#123b4a'} />
+            <meshStandardMaterial color={
+              wall.roomIds
+                .map((roomId) => floorPlan.rooms.find((room) => room.id === roomId)?.wallColor)
+                .find((color) => color !== undefined)
+                ?? (wall.roomIds.length === 2 ? '#315f5a' : '#123b4a')
+            } />
             {wall.locked && <group position={[0, height / 2 + 0.12, 0]}><LockMarker3D /></group>}
           </mesh>
         )

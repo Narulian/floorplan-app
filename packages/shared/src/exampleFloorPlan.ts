@@ -4,11 +4,12 @@ export interface Point2D {
 }
 
 export type RoomKind = 'living' | 'bedroom' | 'bathroom' | 'kitchen' | 'other'
+export type FurnitureCategory = string
 
 export interface FurnitureItem {
   id: string
   name: string
-  category: string
+  category: FurnitureCategory
   position: [number, number, number]
   size: [number, number, number]
   color: string
@@ -23,6 +24,8 @@ export interface Room {
   kind: RoomKind
   outline: Point2D[]
   furniture: FurnitureItem[]
+  wallColor?: string
+  floorColor?: string
 }
 
 export interface Wall {

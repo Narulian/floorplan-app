@@ -1,5 +1,17 @@
 # Bitácora de decisiones
 
+## 2026-10-06 — Muestreo manual de colores en fotos
+
+- **Decisión:** antes de detectar muebles, permitir marcar de dos a tres puntos de pared y de suelo sobre la foto; se calcula el color promedio de pequeñas regiones alrededor de esos puntos.
+- **Aplicación:** los colores confirmados se guardan en la habitación y se usan en los materiales de suelo y muros de la vista 3D. Los muros compartidos usan el color de la primera habitación asociada que tenga un color personalizado.
+- **Motivo:** COCO-SSD reconoce objetos, no superficies arquitectónicas. El marcado manual evita atribuir colores por heurísticas visuales y mantiene la confirmación bajo control del usuario.
+
+## 2026-10-06 — Inicio desde un plano de muestra o una foto
+
+- **Decisión:** ofrecer desde el onboarding dos flujos de inicio: cargar el piso de ejemplo ya existente o crear una habitación vacía de 5 × 5 m para agregar muebles detectados en una foto.
+- **Flujo de foto:** la detección y revisión ocurren antes de navegar al editor 3D. Las imágenes se procesan en el dispositivo; no se afirma que la carga inicial del modelo no requiera conexión.
+- **Motivo:** hacer accesible la detección desde el punto de entrada sin eliminar el recorrido con el piso completo ni confundir la detección 2D de objetos con reconstrucción espacial.
+
 ## 2026-10-04 — Prototipo de piso completo con habitaciones y edición de muros/muebles
 
 - **Atajos y bloqueo:** Q activa Seleccionar y W activa Generar pared. Enter confirma el muro actual y vuelve automáticamente a Seleccionar; Escape descarta el trazo pendiente. En Seleccionar, E alterna el bloqueo del muro o mueble seleccionado. Los elementos bloqueados se representan con trazo discontinuo o icono de candado, y no se pueden mover ni eliminar hasta desbloquearlos. Una pared bloqueada no se subdivide ni se fragmenta al dibujar un muro nuevo que se conecta a ella; la conexión y el nuevo muro sí se crean. Los atajos se ignoran mientras el foco está en campos de texto.

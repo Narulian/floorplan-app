@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import Button from '../../components/Button'
+import { useProject } from '../../context/ProjectContext'
+import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 
 const steps = [
   { number: '01', title: 'Dibuja tu espacio', text: 'Traza las paredes de tu habitación con medidas reales y crea una planta a tu escala.' },
@@ -9,7 +12,20 @@ const steps = [
 
 export default function OnboardingScreen() {
   const [activeStep, setActiveStep] = useState(0)
+  const [showPhotoModal, setShowPhotoModal] = useState(false)
+  const navigate = useNavigate()
+  const { loadSampleProject, initializeEmptyRoomForScan } = useProject()
   const step = steps[activeStep]
+
+  const startFromPhoto = () => {
+    initializeEmptyRoomForScan()
+    setShowPhotoModal(true)
+  }
+
+  const startWithSample = () => {
+    loadSampleProject()
+    navigate('/editor-2d')
+  }
 
   return (
     <main className="onboarding-page">
@@ -33,9 +49,29 @@ export default function OnboardingScreen() {
                 <button key={item.number} className={index === activeStep ? 'active' : ''} aria-label={`Ver paso ${index + 1}`} onClick={() => setActiveStep(index)} />
               ))}
             </div>
-            {activeStep < steps.length - 1
-              ? <button className="button button-secondary" onClick={() => setActiveStep(activeStep + 1)}>Siguiente <span aria-hidden="true">→</span></button>
-              : <Link className="button button-primary" to="/editor-2d">Empezar a diseñar <span aria-hidden="true">→</span></Link>}
+            {activeStep < steps.length - 1 && (
+              <button className="button button-secondary" onClick={() => setActiveStep(activeStep + 1)}>
+                Siguiente <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </div>
+          <div className="onboarding-options">
+            <button className="onboarding-option onboarding-option-photo" onClick={startFromPhoto}>
+              <span className="onboarding-option-icon" aria-hidden="true">▣</span>
+              <span className="onboarding-option-copy">
+                <strong>Escanear desde foto</strong>
+                <small>Detecta muebles en tu imagen y revísalos antes de agregarlos.</small>
+                <small className="onboarding-option-note">La foto se procesa en este dispositivo.</small>
+              </span>
+            </button>
+            <button className="onboarding-option" onClick={startWithSample}>
+              <span className="onboarding-option-icon" aria-hidden="true">▦</span>
+              <span className="onboarding-option-copy">
+                <strong>Usar plano de ejemplo</strong>
+                <small>Explora el editor con living, cocina, dormitorio y baño.</small>
+                <small className="onboarding-option-note">Ideal para conocer la aplicación.</small>
+              </span>
+            </button>
           </div>
         </div>
         <div className="welcome-art" aria-label="Vista ilustrada de una habitación diseñada">
@@ -54,6 +90,14 @@ export default function OnboardingScreen() {
         </div>
       </section>
       <footer className="welcome-footer"><span>FLOORPLAN STUDIO</span><span>Diseña con confianza, desde el primer trazo.</span></footer>
+      {showPhotoModal && (
+        <FurnitureFromPhotoModal
+          roomId="room-scan-01"
+          roomBounds={{ minX: 0, minY: 0, maxX: 5, maxY: 5 }}
+          onClose={() => setShowPhotoModal(false)}
+          onComplete={() => navigate('/editor-3d')}
+        />
+      )}
     </main>
   )
 }
