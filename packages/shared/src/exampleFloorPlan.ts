@@ -4,7 +4,24 @@ export interface Point2D {
 }
 
 export type RoomKind = 'living' | 'bedroom' | 'bathroom' | 'kitchen' | 'other'
-export type FurnitureCategory = string
+export type FurnitureCategory =
+  | 'cama'
+  | 'cama_individual'
+  | 'cama_matrimonio'
+  | 'silla'
+  | 'sofa'
+  | 'mesa'
+  | 'tv'
+  | 'refrigerador'
+  | 'estufa'
+  | 'lavaplatos'
+  | 'escritorio'
+  | 'bañera'
+  | 'inodoro'
+  | 'ducha'
+  | 'lavamanos'
+  | 'otro'
+  | string
 
 export interface FurnitureItem {
   id: string
@@ -22,6 +39,7 @@ export interface Room {
   id: string
   name: string
   kind: RoomKind
+  type?: string
   outline: Point2D[]
   furniture: FurnitureItem[]
   wallColor?: string

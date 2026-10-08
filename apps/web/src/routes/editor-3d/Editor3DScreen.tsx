@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
 import type { FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
+import InstructionsPanel from '../../components/InstructionsPanel'
 import { useProject } from '../../context/ProjectContext'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import FurnitureDetailPanel from './FurnitureDetailPanel'
@@ -12,6 +13,7 @@ export default function Editor3DScreen() {
   const { floorPlan, setFloorPlan, toggleFurnitureLock } = useProject()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [firstPerson, setFirstPerson] = useState(false)
+  const [showRoomLabels, setShowRoomLabels] = useState(true)
   const [furnitureDragging, setFurnitureDragging] = useState(false)
   const [wallHeightInput, setWallHeightInput] = useState(String(ALTURA_MINIMA_RECINTO_HABITABLE))
   const [saved, setSaved] = useState(true)
@@ -75,6 +77,12 @@ export default function Editor3DScreen() {
             <button className="layer"><span className="layer-dot openings" />Aberturas <small>0</small></button>
           </div>
           <div className="panel-section tools"><div className="section-heading">Cámara</div><Button className={`tool ${!firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(false)}>◎ Orbital</Button><Button className={`tool ${firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(true)}>⌖ Primera persona</Button></div>
+          <div className="panel-section tools">
+            <div className="section-heading">Etiquetas</div>
+            <Button className={`tool ${showRoomLabels ? 'active' : ''}`} onClick={() => setShowRoomLabels((current) => !current)}>
+              {showRoomLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
+            </Button>
+          </div>
           <div className="sidebar-footer"><span className="status-dot" />{saved ? 'Todos los cambios guardados' : 'Cambios sin guardar'}</div>
         </aside>
         <section className="canvas-area">
@@ -86,7 +94,8 @@ export default function Editor3DScreen() {
               <div className="zoom-controls"><button onClick={() => setFirstPerson((current) => !current)}>{firstPerson ? 'Vista orbital' : 'Recorrer espacio'}</button></div>
             </div>
           </div>
-          <div className="scene">
+          <div className="scene" style={{ position: 'relative' }}>
+            <InstructionsPanel editor="3d" />
             <Scene3D
               firstPerson={firstPerson}
               floorPlan={floorPlan}
@@ -96,6 +105,7 @@ export default function Editor3DScreen() {
               onMoveFurniture={moveFurniture}
               onSelectFurniture={(item) => setSelectedId(item.id)}
               selectedId={selectedId}
+              showRoomLabels={showRoomLabels}
             />
             <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>W</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear · 🔒 los bloqueados no se mueven</div>
           </div>

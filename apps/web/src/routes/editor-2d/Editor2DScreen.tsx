@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { type FloorPlan, type Point2D, type Room, type Wall } from '@floorplan/shared'
 import Button from '../../components/Button'
+import InstructionsPanel from '../../components/InstructionsPanel'
+import RoomDetailPanel from '../../components/RoomDetailPanel'
 import { useProject } from '../../context/ProjectContext'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
 import Canvas2D from './Canvas2D'
@@ -540,7 +542,9 @@ export default function Editor2DScreen() {
   const [saved, setSaved] = useState(true)
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
-  const { floorPlan, setFloorPlan, toggleWallLock } = useProject()
+  const wallDragSnapshotRef = useRef<FloorPlan | null>(null)
+  const wallDragChangedRef = useRef(false)
+  const { floorPlan, setFloorPlan, toggleWallLock, moveFurniture } = useProject()
   const { addPoint, closed, draft, reset, undo } = useWallDrawing()
   const [past, setPast] = useState<FloorPlan[]>([])
   const [future, setFuture] = useState<FloorPlan[]>([])
@@ -673,6 +677,85 @@ export default function Editor2DScreen() {
   const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId) ?? null
   const selectedRoom = floorPlan.rooms.find((room) => room.id === selectedRoomId) ?? null
 
+  const onWallDragStart = useCallback(() => {
+    wallDragSnapshotRef.current = floorPlan
+    wallDragChangedRef.current = false
+  }, [floorPlan])
+
+  const onWallDragEnd = useCallback(() => {
+    const snapshot = wallDragSnapshotRef.current
+    if (snapshot && wallDragChangedRef.current) {
+      setPast((current) => [...current, snapshot])
+      setFuture([])
+      setSaved(false)
+    }
+    wallDragSnapshotRef.current = null
+    wallDragChangedRef.current = false
+  }, [])
+
+  const onWallDragMove = useCallback((wallId: string, pointer: Point2D) => {
+    setFloorPlan((current) => {
+      const wall = current.walls.find((candidate) => candidate.id === wallId)
+      if (!wall || wall.locked) return current
+      const dx = wall.end.x - wall.start.x
+      const dy = wall.end.y - wall.start.y
+      const length = Math.hypot(dx, dy)
+      if (length < 0.001) return current
+      const normalX = -dy / length
+      const normalY = dx / length
+      const midpointX = (wall.start.x + wall.end.x) / 2
+      const midpointY = (wall.start.y + wall.end.y) / 2
+      const projection = ((pointer.x - midpointX) * normalX) + ((pointer.y - midpointY) * normalY)
+      const translation = { x: normalX * projection, y: normalY * projection }
+      if (Math.hypot(translation.x, translation.y) < 0.001) return current
+      const movedStart = { x: wall.start.x + translation.x, y: wall.start.y + translation.y }
+      const movedEnd = { x: wall.end.x + translation.x, y: wall.end.y + translation.y }
+      const affectedRooms = current.rooms.filter((room) => wall.roomIds.includes(room.id))
+      if (!affectedRooms.length) {
+        wallDragChangedRef.current = true
+        return {
+          ...current,
+          walls: current.walls.map((candidate) => candidate.id === wallId ? { ...candidate, start: movedStart, end: movedEnd } : candidate),
+        }
+      }
+
+      const nextRooms = current.rooms.map((room) => {
+        if (!wall.roomIds.includes(room.id)) return room
+        const outline = room.outline.map((point) => (
+          samePoint(point, wall.start) || samePoint(point, wall.end)
+            ? { x: point.x + translation.x, y: point.y + translation.y }
+            : point
+        ))
+        if (calculateArea(outline) < 0.2) return null
+        const movedFurniture = room.furniture.map((item) => ({
+          ...item,
+          position: [item.position[0] + translation.x, item.position[1], item.position[2] + translation.y] as [number, number, number],
+        }))
+        return { ...room, outline, furniture: movedFurniture }
+      })
+
+      if (nextRooms.some((room) => room === null)) return current
+      wallDragChangedRef.current = true
+      return {
+        ...current,
+        rooms: nextRooms.filter(Boolean) as Room[],
+        walls: current.walls.map((candidate) => candidate.id === wallId ? { ...candidate, start: movedStart, end: movedEnd } : candidate),
+      }
+    })
+  }, [setFloorPlan])
+
+  const onFurnitureDragMove = useCallback((itemId: string, position: [number, number, number]) => {
+    const item = floorPlan.rooms.flatMap((room) => room.furniture).find((candidate) => candidate.id === itemId)
+    if (!item || item.locked) return
+    moveFurniture(itemId, position)
+  }, [floorPlan.rooms, moveFurniture])
+
+  const onFurnitureDragEnd = useCallback((itemId: string, position: [number, number, number]) => {
+    const item = floorPlan.rooms.flatMap((room) => room.furniture).find((candidate) => candidate.id === itemId)
+    if (!item) return
+    moveFurniture(itemId, position)
+  }, [floorPlan.rooms, moveFurniture])
+
   return (
     <main className="editor-shell">
       <header className="topbar">
@@ -707,7 +790,8 @@ export default function Editor2DScreen() {
         </aside>
         <section className="canvas-area">
           <div className="canvas-toolbar"><div className="toolbar-title">PISO {floorPlan.level} · VISTA SUPERIOR</div><div className="zoom-controls"><span>{floorPlan.rooms.length} habitaciones</span></div></div>
-          <div className="scene scene-2d">
+          <div className="scene scene-2d" style={{ position: 'relative' }}>
+            <InstructionsPanel editor="2d" />
             <div className="drawing-grid" />
             <Canvas2D
               drawing={drawing}
@@ -724,6 +808,11 @@ export default function Editor2DScreen() {
                 setSelectedRoomId(roomId)
                 setSelectedWallId(null)
               }}
+              onFurnitureDragMove={onFurnitureDragMove}
+              onFurnitureDragEnd={onFurnitureDragEnd}
+              onWallDragStart={onWallDragStart}
+              onWallDragMove={onWallDragMove}
+              onWallDragEnd={onWallDragEnd}
               snapPoint={snapPoint}
               closesRoom={closesRoom}
             />
@@ -743,8 +832,7 @@ export default function Editor2DScreen() {
             </>
           ) : selectedRoom ? (
             <>
-              <div className="measurement-row"><span>Recinto</span><strong>{selectedRoom.name}</strong></div>
-              <div className="measurement-row"><span>Superficie</span><strong>{calculateArea(selectedRoom.outline).toFixed(2)} m²</strong></div>
+              <RoomDetailPanel room={selectedRoom} surface={calculateArea(selectedRoom.outline)} furniture={selectedRoom.furniture} />
               {(selectedRoom.furniture.some((item) => item.locked) || floorPlan.walls.some((wall) => wall.locked && wall.roomIds.includes(selectedRoom.id))) && <div className="detail-tip">Desbloquea sus elementos antes de eliminar este recinto.</div>}
               <Button
                 className="button-primary full-button"

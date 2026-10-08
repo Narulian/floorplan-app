@@ -4,6 +4,7 @@ import { Plane, Vector2, Vector3 } from 'three'
 import type { FurnitureItem, Point2D, Room } from '@floorplan/shared'
 import { getBounds } from '@floorplan/shared'
 import LockMarker3D from './LockMarker3D'
+import ProceduralFurniture from './ProceduralFurniture'
 
 interface FurnitureProps {
   rooms: Room[]
@@ -112,7 +113,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
       {rooms.flatMap((room) => room.furniture.map((item) => {
         const roomBounds = getWorldBounds(room.outline, centerX, centerY)
         return (
-          <mesh
+          <group
             key={item.id}
             position={item.position}
             onPointerDown={(event) => {
@@ -145,13 +146,10 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
               }
               onSelect(item)
             }}
-            castShadow
-            receiveShadow
           >
-            <boxGeometry args={item.size} />
-            <meshStandardMaterial color={item.color} emissive={selectedId === item.id ? '#273c38' : '#000000'} />
+            <ProceduralFurniture item={item} isSelected={selectedId === item.id} />
             {item.locked && <LockMarker3D />}
-          </mesh>
+          </group>
         )
       }))}
     </group>

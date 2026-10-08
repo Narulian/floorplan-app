@@ -1,5 +1,11 @@
 # Bitácora de decisiones
 
+## 2026-10-08 — Validación de arrastre de muros, muebles y etiquetas
+
+- **Decisión:** cerrar la corrección del editor 2D/3D con validación real en navegador para que el arrastre de muros, el arrastre de muebles y la clasificación de recintos respondan de forma consistente en la misma sesión.
+- **Aplicación:** se mantiene el flujo de arrastre de muros en 2D con validación de superficie y bloqueo; cada arrastre de muro guarda un snapshot al inicio y agrega una sola entrada al historial al soltarlo, para que deshacer/rehacer revierta el movimiento completo. El movimiento del mueble en 2D se refleja en 3D usando el mismo `moveFurniture` del contexto; y el editor 3D ofrece un toggle para mostrar u ocultar nombres de habitación.
+- **Motivo:** la verificación manual en navegador garantiza que la geometría, la sincronización entre pantallas y la clasificación automática se validen con casos reales (baño con ducha+inodoro y dormitorio con cama).
+
 ## 2026-10-06 — Muestreo manual de colores en fotos
 
 - **Decisión:** antes de detectar muebles, permitir marcar de dos a tres puntos de pared y de suelo sobre la foto; se calcula el color promedio de pequeñas regiones alrededor de esos puntos.

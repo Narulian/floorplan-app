@@ -1,0 +1,258 @@
+import { useMemo } from 'react'
+import type { FurnitureItem } from '@floorplan/shared'
+
+interface ProceduralFurnitureProps {
+  item: FurnitureItem
+  isSelected: boolean
+}
+
+function normalizeCategoryName(category: string) {
+  return category
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+export default function ProceduralFurniture({ item, isSelected }: ProceduralFurnitureProps) {
+  const [width, height, depth] = item.size
+  const emissive = isSelected ? '#273c38' : '#000000'
+  const category = normalizeCategoryName(item.category)
+
+  const geometry = useMemo(() => {
+    switch (category) {
+      case 'cama':
+      case 'bed':
+      case 'bedroom':
+      case 'dormitorio':
+      case 'cama individual':
+      case 'single bed':
+        return <SingleBedGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'cama matrimonio':
+      case 'cama matrimonial':
+      case 'double bed':
+        return <DoubleBedGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'silla':
+      case 'chair':
+      case 'sillon':
+        return <ChairGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'sofa':
+      case 'sofa modular':
+      case 'sofá':
+      case 'living':
+        return <SofaGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'mesa':
+      case 'table':
+      case 'mesa de centro':
+      case 'cocina':
+        return <TableGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'tv':
+      case 'television':
+      case 'televisor':
+        return <TVGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'bano':
+      case 'baño':
+      case 'banyera':
+      case 'banera':
+      case 'bañera':
+      case 'ducha':
+        return <BathTubGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      default:
+        return <GenericGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+    }
+  }, [category, width, height, depth, item.color, emissive])
+
+  return <>{geometry}</>
+}
+
+function BedGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const baseHeight = height * 0.24
+  const mattressHeight = height * 0.25
+  const headboardHeight = height * 0.22
+
+  return (
+    <group>
+      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, baseHeight, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + mattressHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.96, mattressHeight, depth * 0.94]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + mattressHeight + headboardHeight / 2, -depth / 2 + 0.05]} castShadow receiveShadow>
+        <boxGeometry args={[width, headboardHeight, 0.12]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function SingleBedGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  return <BedGeometry width={Math.max(0.9, width)} height={height} depth={depth} color={color} emissive={emissive} />
+}
+
+function DoubleBedGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const baseWidth = Math.max(1.5, width)
+  const pillowWidth = baseWidth * 0.42
+  const pillowDepth = depth * 0.26
+  return (
+    <group>
+      <mesh position={[0, height * 0.13, 0]} castShadow receiveShadow>
+        <boxGeometry args={[baseWidth, height * 0.24, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.31, 0]} castShadow receiveShadow>
+        <boxGeometry args={[baseWidth * 0.95, height * 0.22, depth * 0.92]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[-baseWidth * 0.18, height * 0.42, -depth * 0.3]} castShadow receiveShadow>
+        <boxGeometry args={[pillowWidth, height * 0.12, pillowDepth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[baseWidth * 0.18, height * 0.42, -depth * 0.3]} castShadow receiveShadow>
+        <boxGeometry args={[pillowWidth, height * 0.12, pillowDepth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.56, -depth / 2 + 0.06]} castShadow receiveShadow>
+        <boxGeometry args={[baseWidth, height * 0.18, 0.12]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function ChairGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const seatHeight = height * 0.45
+  const seatThickness = height * 0.08
+  const backrestHeight = height * 0.5
+  const legRadius = Math.min(width, depth) * 0.05
+
+  return (
+    <group>
+      <mesh position={[0, seatHeight, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, seatThickness, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, seatHeight + backrestHeight / 2, -depth / 2 + 0.05]} castShadow receiveShadow>
+        <boxGeometry args={[width, backrestHeight, 0.08]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      {[
+        [-width / 2 + legRadius, seatHeight / 2, -depth / 2 + legRadius],
+        [width / 2 - legRadius, seatHeight / 2, -depth / 2 + legRadius],
+        [-width / 2 + legRadius, seatHeight / 2, depth / 2 - legRadius],
+        [width / 2 - legRadius, seatHeight / 2, depth / 2 - legRadius],
+      ].map((pos, i) => (
+        <mesh key={i} position={pos as [number, number, number]} castShadow receiveShadow>
+          <cylinderGeometry args={[legRadius, legRadius, seatHeight, 8]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function SofaGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const baseHeight = height * 0.4
+  const cushionHeight = height * 0.3
+  const backrestHeight = height * 0.3
+  const armWidth = width * 0.1
+
+  return (
+    <group>
+      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, baseHeight, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + cushionHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.9, cushionHeight, depth * 0.8]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + backrestHeight / 2, -depth / 2 + 0.1]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.9, backrestHeight, 0.2]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[-width / 2 + armWidth / 2, baseHeight + backrestHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[armWidth, backrestHeight, depth * 0.9]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[width / 2 - armWidth / 2, baseHeight + backrestHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[armWidth, backrestHeight, depth * 0.9]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function TableGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const topThickness = height * 0.08
+  const legRadius = Math.min(width, depth) * 0.06
+  const legHeight = height - topThickness
+
+  return (
+    <group>
+      <mesh position={[0, height - topThickness / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, topThickness, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      {[
+        [-width / 2 + legRadius, legHeight / 2, -depth / 2 + legRadius],
+        [width / 2 - legRadius, legHeight / 2, -depth / 2 + legRadius],
+        [-width / 2 + legRadius, legHeight / 2, depth / 2 - legRadius],
+        [width / 2 - legRadius, legHeight / 2, depth / 2 - legRadius],
+      ].map((pos, i) => (
+        <mesh key={i} position={pos as [number, number, number]} castShadow receiveShadow>
+          <cylinderGeometry args={[legRadius, legRadius, legHeight, 8]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function TVGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const screenThickness = depth * 0.12
+  const standWidth = width * 0.28
+  const standHeight = height * 0.15
+
+  return (
+    <group>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height * 0.85, screenThickness]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, standHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[standWidth, standHeight, depth * 0.5]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function BathTubGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const outerDepth = depth * 0.9
+  const shellDepth = depth * 0.55
+  return (
+    <group>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, outerDepth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.58, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.82, height * 0.74, shellDepth]} />
+        <meshStandardMaterial color="#dfe8f3" emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function GenericGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  return (
+    <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+      <boxGeometry args={[width, height, depth]} />
+      <meshStandardMaterial color={color} emissive={emissive} />
+    </mesh>
+  )
+}
