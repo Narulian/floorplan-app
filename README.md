@@ -2,6 +2,10 @@
 
 Prototipo para explorar un piso residencial de varias habitaciones, editar sus muros en 2D y revisar la distribución en una vista 3D navegable.
 
+## Inicio de la app
+
+Al abrir `/`, elige **Tutorial** (actualmente un placeholder) o **Empezar**. En **Empezar** puedes generar a partir de una imagen para detectar muebles, o abrir un **Canvas en blanco** que inicia directamente en el editor 2D con el modo de dibujo activo. El plano residencial precargado está disponible como enlace secundario **Cargar plano de ejemplo (demo)**. Si ya hay habitaciones o muros, la app pide confirmación antes de reemplazar el plano.
+
 ## Integrante
 
 - Narulian: [@Narulian](https://github.com/Narulian)

@@ -1,5 +1,22 @@
 # Bitácora de decisiones
 
+## 2026-10-16 — Refactor de la geometría del editor 2D a `packages/shared`
+
+- **Decisión:** mover las funciones puras de geometría y edición de planos (área, snapping, división y fusión de recintos, unión de muros colineales) desde `Editor2DScreen.tsx` a `packages/shared/src/` y extraer el historial deshacer/rehacer a `useFloorPlanHistory.ts`.
+- **Alternativas evaluadas:** dejar todo en el componente; dividirlo en archivos dentro de `apps/web`. Se eligió `shared` porque son funciones sin dependencias de React que se pueden probar de forma aislada y que el backend podrá reutilizar para validar en el servidor.
+- **Motivo:** `Editor2DScreen.tsx` tenía 856 líneas, por encima del límite de ~500 que se fijó para que cualquier parte del código sea explicable.
+- **Resultado:** `Editor2DScreen.tsx` pasó a 325 líneas. Se agregaron 10 tests con Vitest para las funciones movidas. Comportamiento sin cambios en la prueba manual del editor (dibujar, dividir recintos, borrar un muro compartido, deshacer).
+- **Alcance y limitación:** `sameOutline` solo reconoce contornos con el mismo orden cíclico, no el inverso; `addRoom` lo usa para detectar duplicados, así que un contorno idéntico con orientación inversa podría añadirse otra vez. Queda documentado y sin corregir.
+-  Verificado con `pnpm --filter @floorplan/shared test` (10/10), `pnpm -r typecheck`, `pnpm --filter web build` y `pnpm audit` (sin vulnerabilidades conocidas).
+
+## 2026-10-16 — Nuevo inicio: Tutorial / Empezar y canvas en blanco
+
+- **Decisión:** la ruta `/` pasa a ser una pantalla con dos opciones, Tutorial y Empezar. Empezar ofrece generar a partir de una imagen o abrir un canvas en blanco. El Tutorial es una página provisoria hasta que la app esté terminada. Antes de reemplazar un plano con contenido se pide confirmación.
+- **Alternativas evaluadas:** mantener la pantalla anterior (foto o plano de ejemplo); quitar el plano de ejemplo. Se conservó como enlace secundario porque el Hito 1 exige un prototipo navegable con datos de ejemplo.
+- **Motivo:** dar un punto de partida claro al usuario nuevo y permitir crear un plano desde cero, no solo editar el de ejemplo.
+- **Resultado:** probado en el navegador: Tutorial, flujo de imagen hasta `/editor-3d`, canvas en blanco (cuatro muros de 4 × 3 m, 1 habitación y 12,00 m²), plano de ejemplo (4 habitaciones, 48,00 m²) y la confirmación. `/editor-3d` carga con un plano vacío.
+- **Alcance y limitaciones:** la vista 2D se reencuadra (80 → 110 px/m) al cerrar la primera habitación. Aparece un error de consola de React (desmontar una raíz durante el renderizado) al terminar el flujo de imagen, pendiente de investigar.  La detección de muebles se probó además manualmente con una foto real y identificó bien los muebles.
+
 ## 2026-10-08 — Validación de arrastre de muros, muebles y etiquetas
 
 - **Decisión:** cerrar la corrección del editor 2D/3D con validación real en navegador para que el arrastre de muros, el arrastre de muebles y la clasificación de recintos respondan de forma consistente en la misma sesión.

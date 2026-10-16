@@ -1,29 +1,131 @@
 # Registro de uso de IA
 
-## Fase 0 — 2026-09-29
+Este registro declara qué herramientas de IA se usaron en el proyecto, para qué y cómo se verificó lo producido. Se actualiza en cada sesión de trabajo, no al final del semestre.
 
-- **Herramienta:** GitHub Copilot.
-- **Solicitud:** preparar el monorepo pnpm para la app web de planos, Azure Functions/Prisma, app Expo y tipos compartidos; actualizar documentación inicial.
-- **Generado o ajustado:** configuración de workspace, scaffold de Expo y `packages/shared`; reubicación del scaffold web/API existente; README, `.gitignore`, `.env.example`, bitácora y este registro.
-- **Verificación:** pendiente ejecutar instalación, typecheck y build desde la raíz del repositorio.
-- **Revisión del integrante:** Narulian debe revisar y poder explicar los archivos antes de incorporarlos a la entrega.
+## Responsabilidad y criterio de verificación
 
-## Hito 1 — 2026-09-29
+- El estudiante (Narulian, único integrante) define el alcance, decide qué se acepta y es responsable de todo lo entregado. Debe poder explicar cualquier archivo del repositorio en la defensa.
+- Ninguna salida de IA se da por correcta por sí sola. En cada entrada se distingue entre verificación **ejecutada por el estudiante** y verificación **reportada por la herramienta**. Lo que no se ejecutó se declara como no verificado.
+- Un diagnóstico del editor sin errores no sustituye a `pnpm test`, `pnpm -r typecheck` ni `pnpm --filter web build`.
+- Los marcadores `[completar]` indican datos que el estudiante debe confirmar antes de la entrega.
 
-- **Herramienta:** GitHub Copilot en Visual Studio Code.
+## Herramientas utilizadas
+
+| Herramienta | Para qué se usó | Acceso al repositorio |
+|---|---|---|
+| GitHub Copilot (VS Code) | Escribir y modificar código y documentación del repositorio; auditoría de solo lectura | Sí: lee y edita archivos del workspace. En algunas sesiones no pudo ejecutar Node ni pnpm |
+| Claude (claude.ai, chat) | Redactar prompts para Copilot; revisar y diagnosticar código y resultados pegados; redactar los documentos del Hito 1; revisión de seguridad de dependencias; análisis de alcance | No. Solo ve lo que el estudiante pega o adjunta; no ejecuta el proyecto ni modifica el repositorio |
+| Gemini | Redacción de prompts y análisis, según declara el estudiante | [completar] |
+
+## Sesiones con GitHub Copilot
+
+### 2026-09-29 — Fase 0: estructura del monorepo
+
+- **Solicitud:** preparar el monorepo pnpm para la app web de planos, Azure Functions con Prisma, la app Expo y los tipos compartidos; actualizar la documentación inicial.
+- **Generado o ajustado:** configuración del workspace, scaffold de Expo y `packages/shared`; reubicación del scaffold web y API existente; README, `.gitignore`, `.env.example`, bitácora y este registro.
+- **Verificación:** Copilot reportó que el typecheck recursivo completó en `api`, `mobile`, `shared` y `web`, pero que el build no quedó confirmado porque la política de ejecución de PowerShell bloqueó `pnpm.ps1`. *Ejecutada por el estudiante:* corrigió esa política y corrió `pnpm run build` en su equipo, que completó sin errores (con un aviso no bloqueante de tamaño de bundle). Primer commit: `e67697e`.
+
+### 2026-09-29 — Hito 1: prototipo navegable
+
 - **Solicitud:** convertir la demo web inicial en un prototipo navegable con onboarding, editores 2D y 3D, datos de ejemplo, documentación actualizada y licencias aclaradas.
-- **Generado o ajustado:** rutas con `react-router-dom`; contexto React para compartir los datos de habitación y mobiliario; lienzo 2D con `react-konva`; escena 3D con `react-three-fiber` y `drei`; onboarding; cotas, medidas y superficie; componentes reutilizables; controles de cámara y panel de detalles del mobiliario.
-- **Decisiones técnicas documentadas:** snapping de los segmentos a incrementos de 45° y cierre del polígono por proximidad al primer vértice; generación de una caja de muro por segmento del contorno con altura de ejemplo de 2,5 m. La justificación y los límites se registran en la [bitácora de decisiones](./bitacora-decisiones.md).
-- **Verificación:** `pnpm --filter web build` pasó, incluidos el chequeo de TypeScript y la compilación Vite; se verificaron manualmente en el navegador el onboarding y las rutas, el cálculo de área y longitudes al dibujar un recinto, y la selección de muebles para abrir su panel de detalle. Vite mostró una advertencia no bloqueante por el tamaño del bundle 3D; no se observaron errores de JavaScript en las comprobaciones del navegador.
-- **Licencias:** el paquete del proyecto declara `UNLICENSED`. Las dependencias principales verificadas —React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber` y `@react-three/drei`— declaran MIT; se deben respetar también los avisos y licencias de sus dependencias transitivas y recursos de terceros.
-- **Revisión del integrante:** revisar la documentación y confirmar que las decisiones y limitaciones reflejen el alcance académico acordado.
+- **Generado o ajustado:** rutas con `react-router-dom`; contexto React para compartir los datos de habitación y mobiliario; lienzo 2D con `react-konva`; escena 3D con `react-three-fiber` y `drei`; cotas, medidas y superficie; componentes reutilizables; controles de cámara y panel de detalle del mobiliario.
+- **Decisiones técnicas documentadas:** snapping de los segmentos a incrementos de 45° y cierre del polígono por proximidad al primer vértice; un muro como caja por segmento del contorno. Ver la [bitácora de decisiones](./bitacora-decisiones.md).
+- **Verificación:** *reportada por Copilot:* `pnpm --filter web build` pasó, y se comprobaron en el navegador las rutas, el cálculo de área y longitudes, y la selección de muebles. Vite mostró una advertencia no bloqueante por el tamaño del bundle 3D.
+- **Autoría del commit:** el commit `982f83d` incluye a Copilot como coautor.
 
-## Continuación del Hito 1 — 2026-10-04 y 2026-10-05
+### 2026-10-01 — Referencia normativa OGUC
 
-- **Herramienta:** GitHub Copilot en Visual Studio Code.
-- **Solicitudes:** ampliar el prototipo de una habitación a un piso de varias habitaciones; permitir editar, dividir y fusionar recintos mediante muros; añadir selección, bloqueo, deshacer y atajos; permitir reposicionar muebles; corregir la fusión de habitaciones; y mantener integridad al editar elementos bloqueados o muebles superpuestos.
-- **Generado o ajustado:** modelo compartido de piso, habitaciones, muros y muebles; datos de ejemplo; operaciones del editor 2D; interacción de arrastre en 3D; reglas de bloqueo y solapamiento; bitácora de decisiones y mapa del producto.
-- **Verificación registrada:** se ejecutaron builds/typechecks y comprobaciones de formato en distintas etapas. Durante una reproducción autorizada en navegador se identificó que contornos con vértices duplicados podían impedir fusionar recintos. En cambios posteriores el usuario pidió expresamente no ejecutar tests; el typecheck fue ejecutado y pasó para los cambios indicados en esas solicitudes. No se declara validación visual completa de todas las reglas.
-- **Revisión del integrante:** Narulian debe revisar las decisiones, el código y las limitaciones, y confirmar que los registros representen fielmente el trabajo asistido por IA antes de la entrega.
+- **Solicitud:** validación no bloqueante de la altura de los muros contra los mínimos de la Ordenanza General de Urbanismo y Construcciones.
+- **Generado o ajustado:** `normativa.ts` con las alturas mínimas de recintos habitables, zonas de paso y puertas; altura inicial de muro de 2,30 m; campo editable de altura con aviso bajo el mínimo; entrada en la bitácora.
+- **Origen de los valores:** los aportó el estudiante desde una fuente externa (modulor.cl/oguc). Ni Copilot ni Claude los contrastaron con el texto oficial de la OGUC; la app los presenta como referencia, no como validación legal.
+- **Verificación:** *reportada por Copilot:* comprobación en el navegador (sin aviso a 2,30 m; aviso a 2,10 m) y diagnósticos de TypeScript sin errores. *Ejecutada por el estudiante:* `pnpm --filter web build` exitoso.
 
-Este archivo registra las solicitudes y los cambios reflejados en la bitácora disponible; no sustituye cualquier declaración adicional por sesión que exija la política de integridad académica del curso.
+### 2026-10-04 y 2026-10-05 — Piso de varias habitaciones
+
+- **Solicitud:** ampliar el prototipo de una habitación a un piso de varias habitaciones; editar, dividir y fusionar recintos mediante muros; selección, bloqueo, deshacer y atajos (Q seleccionar, W generar pared, E bloquear, Enter confirmar, Escape cancelar); reposicionar muebles; mantener la integridad al editar elementos bloqueados o muebles superpuestos.
+- **Generado o ajustado:** modelo compartido de piso, habitaciones, muros y muebles; datos de ejemplo; operaciones del editor 2D; arrastre de muebles en 3D; reglas de bloqueo y solapamiento; bitácora y mapa del producto.
+- **Verificación:** *reportada por Copilot:* builds y typechecks en distintas etapas. Durante una reproducción en navegador se detectó que contornos con vértices duplicados impedían fusionar recintos, y se corrigió. En cambios posteriores de esas solicitudes el estudiante pidió no ejecutar tests; el typecheck se ejecutó y pasó. No se declara validación visual completa de todas las reglas.
+
+### 2026-10-06 — Detección de muebles desde foto
+
+- **Solicitud:** crear los muebles del plano a partir de una foto, sin calcular su posición real.
+- **Generado o ajustado:** hook `usePhotoFurnitureDetection` (TensorFlow.js y COCO-SSD, cargados bajo demanda y ejecutados en el navegador), modal de revisión y corrección antes de confirmar, marcador de regiones de color, nuevas funciones en `ProjectContext` y una pantalla de inicio con dos caminos.
+- **Límites declarados:** el modelo reconoce pocas categorías (silla, sofá, cama, mesa, TV); lo demás cae en "otro". Las posiciones iniciales son aproximadas y el usuario las ajusta a mano. El primer uso necesita internet para descargar el modelo.
+- **Verificación:** *reportada por Copilot:* build exitoso. *Ejecutada por el estudiante (2026-10-16):* prueba manual con una foto real; identificó bien los muebles.
+
+### 2026-10-08 — Lote de mejoras del editor
+
+- **Solicitud:** arrastre de muros en 2D, panel de instrucciones, iconos de muebles en 2D, sincronización 2D↔3D, etiquetas de habitación en 3D con opción de ocultarlas, clasificación automática de habitaciones, panel de detalle con contador de muebles, geometrías 3D de bañera y cama, y tipos de cama.
+- **Generado o ajustado:** `roomClassification.ts`, `InstructionsPanel`, `RoomDetailPanel`, `FurnitureIcons`, `RoomLabel3D`, ampliación de `ProjectContext`, categorías nuevas de mobiliario, geometrías procedurales, arrastre de muebles y de muros en 2D.
+- **Incidencias:** (1) el primer resumen de Copilot omitía el arrastre de muros y de muebles en 2D; se detectó al contrastarlo con la especificación y se pidió completarlo. (2) Después de los cambios dejó de funcionar la selección con clic en el 2D; el estudiante lo detectó y se corrigió [completar: causa y arreglo].
+- **Verificación:** Copilot no pudo ejecutar Node ni pnpm en gran parte de la sesión (solo diagnósticos del editor, que no sustituyen el build). El estado resultante se verificó con los comandos del 2026-10-16. El arrastre de muros tiene defectos de diseño conocidos y su estado actual está por confirmar [completar].
+
+### Fecha por confirmar — Lanzador de un clic
+
+- **Solicitud:** un `iniciar-app.bat` que levante la app con doble clic, tanto en un equipo con Node instalado como en uno de la universidad sin instalaciones, con una guía manual (`docs/instalacion-portatil.md`).
+- **Incidencia:** el estudiante ejecutó el script y falló porque `node_modules` estaba desactualizado (`react-router-dom` y `react-konva` sin resolver). Se pidió que el script ejecute siempre `pnpm install` antes de iniciar.
+- **Verificación:** [completar: confirmar que el script funciona tras el ajuste y la fecha de la sesión].
+
+### 2026-10-15 — Auditoría de solo lectura
+
+- **Solicitud:** informe del estado del repositorio (tamaño de archivos, tests, scripts, seguridad, git y documentación) sin modificar código.
+- **Generado:** `auditoria-temporal.md`, no versionado. No incluyó la ejecución de build, tests ni auditoría de dependencias.
+- **Hallazgos usados después:** un archivo sobre el límite de ~500 líneas (`Editor2DScreen.tsx`, 856 líneas), ausencia de tests, y este registro sin mención de Claude ni Gemini.
+
+### 2026-10-16 — Refactor de geometría y tests
+
+- **Solicitud:** mover las operaciones puras del editor 2D a `packages/shared`, extraer el historial a un hook y agregar pruebas unitarias sin cambiar el comportamiento.
+- **Generado o ajustado:** módulos compartidos de geometría, muros, división y fusión de recintos y snapping; `useFloorPlanHistory`; pruebas con Vitest; `Editor2DScreen.tsx` pasó de 856 a 325 líneas.
+- **Verificación:** la sesión de Copilot no pudo ejecutar pnpm. *Ejecutada por el estudiante el 2026-10-16:* `pnpm --filter @floorplan/shared test` (10 de 10), `pnpm -r typecheck` (4 proyectos), `pnpm --filter web build` (con aviso de tamaño de chunks, no bloqueante) y `pnpm audit` (sin vulnerabilidades conocidas).
+- **Limitación conocida:** `sameOutline` no reconoce contornos idénticos con orden inverso, por lo que `addRoom` podría duplicarlos.
+
+### 2026-10-16 — Nuevo inicio: Tutorial y Empezar
+
+- **Solicitud:** pantalla de inicio con Tutorial (página provisoria) y Empezar, que ofrece generar desde una imagen o abrir un canvas en blanco; el plano de ejemplo queda como enlace secundario y se pide confirmación antes de reemplazar un plano con contenido.
+- **Generado o ajustado:** `HomeScreen`, `StartScreen`, `TutorialScreen`, `initializeBlankCanvas()` en `ProjectContext`, corrección del primer clic con plano vacío y del tipo de evento en `Canvas2D.tsx`, actualización de mapa del producto, README y bitácora.
+- **Verificación:** *reportada por Copilot, en navegador:* Tutorial, flujo de imagen (con una imagen sintética), canvas en blanco con una habitación de 4 × 3 m (12,00 m²), plano de ejemplo (4 habitaciones, 48,00 m²) y confirmación de reemplazo. *Ejecutada por el estudiante:* los comandos listados en la sesión anterior y la prueba con foto real.
+- **Limitaciones conocidas:** la vista 2D se reencuadra (80 a 110 px/m) al cerrar la primera habitación; aparece un error de consola de React (desmontar una raíz durante el renderizado) al terminar el flujo de imagen, pendiente de investigar.
+
+## Uso de Claude y Gemini (chat)
+
+### Claude — documentos del Hito 1 (2026-09-29)
+
+- **Qué hizo:** redactó `docs/diagrama-arquitectura.md`, `docs/mapa-producto.md` y `docs/propuesta-comercial-hito1.docx` a partir del prompt maestro del proyecto aportado por el estudiante. Para el problema de mercado hizo búsquedas web y parafraseó cifras de OPAL AI (blog), Urbanimmersive (comunicado de prensa), Statista (mercado de decoración en Chile) y dos tesis de la Universidad de Chile.
+- **Después:** el mapa del producto lo actualizaron el estudiante y Copilot cuando cambió el alcance (piso completo, detección por foto, nuevo inicio).
+- **Verificación:** Claude revisó visualmente el `.docx` generado. Las cifras **no están contrastadas todavía con las fuentes originales**; el estudiante debe hacerlo antes de defenderlas [completar].
+
+### Claude — revisión de seguridad de dependencias (2026-09-29)
+
+- **Qué hizo:** búsquedas web sobre CVE de Vite (CVE-2026-39363, CVE-2026-39364, CVE-2026-39365), Prisma (CVE-2021-21414), riesgos de cadena de suministro y de configuración en Azure Functions; redactó la entrada correspondiente de la bitácora.
+- **Verificación (estudiante, 2026-10-16):** `pnpm audit` sin vulnerabilidades conocidas; versión de Vite observada en el build: 6.4.3. Activación de Dependabot en GitHub: [completar].
+
+### Claude — prompts y revisión de resultados (2026-09-29 a 2026-10-16)
+
+- **Prompts redactados para Copilot:** estructura del prototipo, lanzador y guía portátil, validación OGUC, piso completo, atajos y bloqueo, detección por foto, auditoría de solo lectura, refactor con tests y nuevo inicio.
+- **Revisión:** contrastó los resúmenes de Copilot con lo pedido (por ejemplo, los ítems omitidos del lote del 2026-10-08); analizó `Editor2DScreen.tsx` y `Canvas2D.tsx` pegados por el estudiante y señaló posibles causas del fallo de clics y errores de diseño en el arrastre de muebles y de muros; analizó el informe de auditoría y propuso el plan de refactor.
+- **Texto de bitácora y de este registro:** redactó borradores que el estudiante adaptó.
+- **Límite:** no accedió al repositorio ni ejecutó código del proyecto. Las correcciones las aplicaron Copilot o el estudiante.
+
+### Claude — análisis de alcance (2026-09-29 a 2026-10-16)
+
+- Evaluó la reconstrucción 3D desde fotos y recomendó dejarla fuera del semestre; el estudiante decidió implementar solo la detección de muebles desde foto. Las decisiones de alcance son del estudiante.
+
+### Gemini
+
+- **Uso declarado:** redacción de prompts y análisis. [completar: qué consultó, por ejemplo la lista de repositorios de referencia para reconstrucción desde fotos y la especificación del lote de mejoras del 2026-10-08, si provinieron de Gemini u otra herramienta].
+
+## Terceros, licencias y datos
+
+- Dependencias principales del Hito 1 (React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber`, `@react-three/drei`): declaran MIT; el paquete del proyecto declara `UNLICENSED`. Se deben respetar también los avisos de sus dependencias transitivas y de recursos de terceros.
+- Detección por foto: se agregaron `@tensorflow/tfjs` y `@tensorflow-models/coco-ssd`; su licencia está por verificar [completar]. Según el diseño documentado, el análisis de la imagen ocurre en el navegador y la foto no se envía a un servidor propio; los pesos del modelo se descargan desde un host externo en el primer uso.
+
+## Pendientes de verificación antes de la entrega
+
+- [ ] Contrastar las cifras de la propuesta comercial con las fuentes originales.
+- [ ] Contrastar los valores de altura mínima con el texto oficial de la OGUC.
+- [ ] Confirmar la activación de Dependabot o ajustar la entrada de seguridad de la bitácora.
+- [ ] Verificar la licencia de TensorFlow.js y COCO-SSD.
+- [ ] Confirmar que `.npmrc` no conserva `minimum-release-age=0` en el repositorio.
+- [ ] Completar los marcadores `[completar]` de este archivo.
+
+Este archivo registra las solicitudes y los cambios reflejados en la bitácora y en el historial de trabajo; no sustituye cualquier declaración adicional por sesión que exija la política de integridad académica del curso.
