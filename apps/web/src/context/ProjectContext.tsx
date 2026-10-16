@@ -6,6 +6,7 @@ interface ProjectContextValue {
   setFloorPlan: Dispatch<SetStateAction<FloorPlan>>
   loadSampleProject: () => void
   initializeEmptyRoomForScan: () => void
+  initializeBlankCanvas: () => void
   addFurniture: (roomId: string, furniture: FurnitureItem) => void
   moveFurniture: (itemId: string, position: [number, number, number]) => void
   updateRoomColors: (roomId: Room['id'], colors: Pick<Room, 'wallColor' | 'floorColor'>) => void
@@ -73,6 +74,15 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       )),
     }))
   }, [])
+  const initializeBlankCanvas = useCallback(() => {
+    setFloorPlan({
+      id: `project-${crypto.randomUUID()}`,
+      name: 'Proyecto nuevo',
+      level: 1,
+      rooms: [],
+      walls: [],
+    })
+  }, [])
   const addFurniture = (roomId: string, furniture: FurnitureItem) => {
     setFloorPlan((current) => classifyPlan({
       ...current,
@@ -123,6 +133,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       setFloorPlan,
       loadSampleProject,
       initializeEmptyRoomForScan,
+      initializeBlankCanvas,
       addFurniture,
       moveFurniture,
       updateRoomColors,

@@ -1,0 +1,38 @@
+import { Link } from 'react-router-dom'
+
+export default function HomeScreen() {
+  return (
+    <main className="entry-page">
+      <header className="entry-header">
+        <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
+        <span className="welcome-kicker">DISEÑA A TU MANERA</span>
+      </header>
+      <section className="entry-content">
+        <div className="entry-intro">
+          <span className="eyebrow">TU ESPACIO, A TU MEDIDA</span>
+          <h1>Imagina tu hogar.<br /><em>Hazlo realidad.</em></h1>
+          <p>Diseña, organiza y recorre tus espacios con herramientas simples y una vista 3D que te ayuda a decidir.</p>
+        </div>
+        <div className="entry-cards">
+          <Link className="entry-card entry-card-tutorial" to="/tutorial">
+            <span className="entry-card-icon" aria-hidden="true">▤</span>
+            <span className="entry-card-copy">
+              <strong>Tutorial</strong>
+              <small>Conoce cómo diseñar y explorar tu espacio.</small>
+            </span>
+            <span className="entry-card-arrow" aria-hidden="true">→</span>
+          </Link>
+          <Link className="entry-card entry-card-start" to="/empezar">
+            <span className="entry-card-icon" aria-hidden="true">✳</span>
+            <span className="entry-card-copy">
+              <strong>Empezar</strong>
+              <small>Crea un plano nuevo o parte desde una imagen.</small>
+            </span>
+            <span className="entry-card-arrow" aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+      <footer className="entry-footer"><span>FLOORPLAN STUDIO</span><span>Diseña con confianza, desde el primer trazo.</span></footer>
+    </main>
+  )
+}

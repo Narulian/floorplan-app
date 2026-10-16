@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, Group, Layer, Line, Stage, Text } from 'react-konva'
+import type { KonvaEventObject } from 'konva/lib/Node'
 import { getBounds, type FloorPlan, type FurnitureItem, type Point2D } from '@floorplan/shared'
 import FurnitureIcon from './FurnitureIcons'
 
@@ -62,13 +63,13 @@ export default function Canvas2D({
     [floorPlan.rooms, floorPlan.walls],
   )
   const scale = useMemo(() => {
-    if (!bounds) return 10
+    if (!bounds) return Math.max(10, Math.min(80, (size.width - 100) / 5, (size.height - 100) / 5))
     const planWidth = Math.max(bounds.maxX - bounds.minX, 1)
     const planHeight = Math.max(bounds.maxY - bounds.minY, 1)
     return Math.max(10, Math.min((size.width - 160) / planWidth, (size.height - 100) / planHeight, 110))
   }, [bounds, size.height, size.width])
-  const offsetX = bounds ? Math.max(40, (size.width - (bounds.maxX - bounds.minX) * scale) / 2 - bounds.minX * scale) : 40
-  const offsetY = bounds ? Math.max(40, (size.height - (bounds.maxY - bounds.minY) * scale) / 2 - bounds.minY * scale) : 40
+  const offsetX = bounds ? Math.max(40, (size.width - (bounds.maxX - bounds.minX) * scale) / 2 - bounds.minX * scale) : size.width / 2
+  const offsetY = bounds ? Math.max(40, (size.height - (bounds.maxY - bounds.minY) * scale) / 2 - bounds.minY * scale) : size.height / 2
   const draggingWallIdRef = useRef<string | null>(null)
   const dragOriginRef = useRef<Point2D | null>(null)
 
@@ -77,7 +78,7 @@ export default function Canvas2D({
     y: (pointer.y - offsetY) / scale,
   })
 
-  const handleWallPointerDown = (wallId: string, event: any) => {
+  const handleWallPointerDown = (wallId: string, event: KonvaEventObject<MouseEvent>) => {
     if (drawing) return
     const stage = event.target.getStage()
     const pointer = stage?.getPointerPosition()
@@ -102,7 +103,7 @@ export default function Canvas2D({
           width={size.width}
           height={size.height}
           onClick={(event) => {
-            if (!drawing || !bounds) return
+            if (!drawing) return
             const position = event.target.getStage()?.getPointerPosition()
             if (position) {
               const point = { x: (position.x - offsetX) / scale, y: (position.y - offsetY) / scale }
