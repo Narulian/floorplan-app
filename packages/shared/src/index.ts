@@ -1,6 +1,7 @@
 export * from './normativa'
 export * from './exampleFloorPlan'
 export * from './geometry'
+export * from './floorplan'
 export * from './roomClassification'
 
 export interface PlanSummary {

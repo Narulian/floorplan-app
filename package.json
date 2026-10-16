@@ -8,6 +8,7 @@
     "dev:api": "pnpm --filter api start",
     "dev:mobile": "pnpm --filter mobile start",
     "build": "pnpm -r build",
+    "test": "pnpm --filter @floorplan/shared test",
     "typecheck": "pnpm -r typecheck",
     "db:generate": "pnpm --filter api prisma:generate"
   },
