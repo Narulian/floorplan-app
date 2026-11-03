@@ -1,44 +1,48 @@
 # Mapa del producto — Floorplan Studio
 
+![Mapa del producto de Floorplan Studio](./mapa-producto.png)
+
+*Figura 1. Mapa del producto: pantallas, puntos de partida y relación entre los editores 2D y 3D.*
+
 ## Propuesta de valor
 
-Crear y revisar un plano residencial desde un piso con varias habitaciones, dimensiones visibles, muros editables y una vista 3D navegable. El prototipo permite explorar la distribución y ubicar muebles a escala de referencia antes de conectar medición móvil, persistencia o servicios de producción.
+Floorplan Studio ayuda a diseñadores de interiores y corredores de propiedades a armar en minutos el plano de un espacio, editable en 2D y navegable en 3D, sin escáneres ni conocimientos de dibujo técnico, para evaluar distribuciones y comunicarlas con confianza a sus clientes.
 
 ## Personas objetivo
 
 | Persona | Necesidad principal | Cómo la resuelve la app |
 |---|---|---|
-| Corredor de propiedades | Comunicar la distribución y dimensiones aproximadas de una vivienda | Revisa un piso con múltiples ambientes, sus medidas y una representación 3D |
-| Diseñador de interiores | Evaluar espacio y distribución antes de proponer una remodelación | Revisa habitaciones relacionadas, coloca muebles de referencia y agrega notas a cada mueble |
+| Diseñador de interiores (cliente principal, hipótesis de partida) | Evaluar espacio y distribución antes de proponer una remodelación | Arma un piso con varias habitaciones, coloca muebles de referencia, les asigna color y notas, y lo revisa en 3D |
+| Corredor de propiedades (segundo segmento) | Comunicar la distribución y las dimensiones de una vivienda | Revisa un piso con múltiples ambientes, sus medidas y una representación 3D |
 
-## Recorrido del usuario (user journey)
+La elección del cliente principal se confirmará con las entrevistas y pruebas con usuarios (ver `docs/plan-validacion-usuarios.md`).
+
+## Recorrido del usuario
 
 ```mermaid
-flowchart LR
-    A["Home"] --> B["Tutorial<br/>placeholder"]
+flowchart TB
+    A["Home"] --> B["Tutorial<br/>página provisoria"]
     A --> C["Empezar"]
-    C --> D["Generar a partir<br/>de una imagen"]
+    C --> D["Generar desde<br/>una imagen"]
     C --> E["Canvas en blanco"]
-    C --> F["Cargar plano<br/>de ejemplo (demo)"]
+    C --> F["Plano de ejemplo<br/>(enlace de demo)"]
     D --> G["Detección y revisión<br/>de muebles"]
-    G --> H["Editor 3D"]
-    E --> I["Editor 2D<br/>dibujar muros y recintos"]
+    G --> H["Vista 3D"]
+    E --> I["Editor 2D"]
     F --> I
-    I --> J["Seleccionar y borrar muros,<br/>dividir y fusionar recintos"]
-    J --> K["Editor 3D<br/>vista orbital / primera persona,<br/>mover muebles en el plano"]
-    H --> L["Detalle de mueble<br/>color, nota y foto"]
-    K --> L
-    L --> M["Guardar estado local<br/>en la interfaz"]
+    I <--> H
+    H --> L["Detalle del mueble<br/>color, nota y foto"]
 ```
 
 ## Pantallas del prototipo
 
 1. **Home** — presenta las dos entradas principales: Tutorial y Empezar.
-2. **Tutorial** — placeholder con un mensaje de próxima disponibilidad y acceso para volver a Home.
-3. **Empezar** — permite generar a partir de una imagen (detección y revisión de muebles en el flujo actual) o abrir un canvas en blanco. Cargar el plano residencial de ejemplo queda como enlace secundario de demo. Si una opción reemplaza habitaciones o muros existentes, se pide confirmación.
-4. **Editor 2D** — el canvas en blanco abre con el modo de dibujo activo. También se puede cargar el piso de demo, con living, cocina, dormitorio y baño. Cada habitación tiene un contorno y muebles asociados; los muros se representan una vez y pueden ser exteriores, compartidos o segmentos abiertos. El editor muestra medidas y superficies, permite seleccionar/eliminar muros y recintos y dibujar muros con snapping angular en incrementos de 45° y ajuste a esquinas o muros cercanos. Un trazo cerrado puede dividir un recinto; los muros abiertos no crean habitaciones por sí solos. Al quitar una pared compartida se intenta fusionar los recintos que ya no tienen un muro entre ellos, conservando el de mayor superficie cuando hay varias fusiones posibles.
-5. **Vista 3D** — extruye los muros y muestra los muebles como geometrías de referencia. Permite alternar cámara orbital y primera persona, arrastrar muebles en el plano XZ dentro de los límites de su habitación y abrir un panel para editar su color, nota y foto. Si se suelta un mueble superpuesto a otro mueble de la misma habitación, vuelve a su posición anterior.
-6. **Modos y bloqueo** — en el editor 2D, Q selecciona y W activa el dibujo de muro; Enter confirma y Escape cancela el trazo en curso. E bloquea o desbloquea el muro seleccionado. Los elementos bloqueados no se pueden mover ni eliminar. Un muro bloqueado puede recibir la unión de un muro nuevo, pero no se fragmenta para conectarlo. Los atajos no se activan mientras el foco está en un campo de texto.
+2. **Tutorial** — página provisoria con acceso para volver a Home; su contenido se escribirá cuando la aplicación esté terminada.
+3. **Empezar** — permite generar a partir de una imagen (con detección y revisión de muebles) o abrir un canvas en blanco. El plano de ejemplo queda como enlace secundario de demo. Si una opción reemplaza habitaciones o muros existentes, se pide confirmación.
+4. **Editor 2D** — el canvas en blanco abre con el modo de dibujo activo; también se puede cargar el piso de demo (living, cocina, dormitorio y baño). Cada habitación tiene un contorno y muebles asociados, y los muros se representan una vez y pueden ser exteriores, compartidos o segmentos abiertos. Muestra el largo de los muros y las superficies, permite seleccionar y eliminar muros y recintos, y dibujar muros con ajuste angular en incrementos de 45° y a esquinas o muros cercanos. Un trazo cerrado puede dividir un recinto, y los muros abiertos no crean habitaciones por sí solos. Al quitar un muro compartido se fusionan los recintos que ya no tienen un muro entre ellos, conservando el de mayor superficie cuando hay varias fusiones posibles.
+5. **Vista 3D** — extruye los muros y muestra los muebles como geometrías de referencia. Permite alternar cámara orbital y primera persona, arrastrar muebles dentro de los límites de su habitación y abrir un panel para editar su color, nota y foto. Si se suelta un mueble sobre otro de la misma habitación, vuelve a su posición anterior. Muestra etiquetas con el nombre y el tipo de cada habitación, que se pueden ocultar.
+6. **Clasificación de habitaciones** — el tipo de recinto (por ejemplo baño o dormitorio) se deduce de los muebles que contiene y se muestra en el panel de detalle de la habitación y en las etiquetas 3D.
+7. **Modos y bloqueo** — en el editor 2D, Q selecciona y W activa el dibujo de muro; Enter confirma y Escape cancela el trazo en curso. E bloquea o desbloquea el muro seleccionado. Los elementos bloqueados no se pueden mover ni eliminar. Un muro bloqueado puede recibir la unión de un muro nuevo, pero no se fragmenta para conectarlo. Los atajos no se activan mientras el foco está en un campo de texto.
 
 Las vistas comparten el estado del plano en memoria mediante React Context. El botón Guardar solo actualiza el indicador local de la interfaz; todavía no hay persistencia remota ni backend conectado.
 
@@ -46,19 +50,20 @@ Las vistas comparten el estado del plano en memoria mediante React Context. El b
 
 | Hito | Qué entra | Qué NO entra todavía |
 |---|---|---|
-| Hito 1 | Prototipo navegable, datos de ejemplo de piso con varias habitaciones, editores 2D/3D, operaciones de muros y recintos, mobiliario de referencia, documentación de producto y arquitectura | Medición móvil real, backend conectado, base de datos persistente, autenticación y despliegue de producción |
-| Hito 2 | Backend/API con CRUD real, modelo de datos y autenticación | Integración de producción con todos los clientes y aplicación móvil completa |
-| Hito 3 | Integración web, móvil y backend; persistencia real y despliegue | Monetización y reconocimiento automático por foto |
+| Hito 1 | Prototipo navegable con datos de ejemplo, piso con varias habitaciones, editores 2D y 3D, operaciones de muros y recintos, detección de muebles desde foto, documentación de producto y arquitectura | Backend conectado, base de datos persistente, autenticación y despliegue de producción |
+| Hito 2 | Backend con CRUD real, modelo de datos, autenticación y persistencia en PostgreSQL | Integración de producción con todos los clientes |
+| Hito 3 | Web integrada con la API y la base de datos (flujo principal completo y persistente), despliegue, manual y video; cliente móvil si el tiempo lo permite | Cobro real y reconstrucción de la geometría desde fotografías |
 
 ## Fuera de alcance (por ahora)
 
-- **Medición automática con el celular** — el prototipo actual abre datos de ejemplo; la medición manual asistida y la captura automática no están conectadas.
-- **Persistencia remota** — Guardar no envía los cambios a una API o base de datos.
-- **Monetización** — se prioriza validar la experiencia antes de definir el modelo de negocio.
-- **Reconstrucción 3D desde fotografías** — se considera una posibilidad posterior a validar el MVP con usuarios.
-- **AR/LiDAR** — no forma parte del prototipo actual.
+- **Medición automática con el celular** — no está conectada; el prototipo trabaja con datos de ejemplo y trazado manual.
+- **Persistencia remota** — Guardar no envía los cambios a una API ni a una base de datos.
+- **Cobro real** — el modelo de negocio (suscripción con plan gratuito) se diseña y se justifica en la propuesta, pero no se implementa durante el semestre.
+- **Reconstrucción de la geometría desde fotografías** — la foto identifica muebles, pero no entrega medidas ni posiciones; estimar la geometría exige profundidad calibrada y queda como posibilidad posterior.
+- **AR y LiDAR** — no forman parte del prototipo.
 
 ## Entregables visuales
 
-- Mapa de producto y arquitectura: ver los recursos disponibles en `docs/`.
+- Mapa del producto: `docs/mapa-producto.png` (esta página).
+- Diagrama de arquitectura: `docs/diagrama-arquitectura.png`.
 - Video de demostración: pendiente de realizar.
