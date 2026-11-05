@@ -1,5 +1,22 @@
 # Bitácora de decisiones
 
+## 2026-11-05 — Corrección de la transformación de coordenadas y límites de arrastre en editor 2D
+
+- **Decisión:** Rehacer la función `dragBoundFunc` en `Canvas2D.tsx` para realizar la conversión estricta de coordenadas de escenario (píxeles de Konva con offset y escala) a coordenadas de mundo (metros del plano).
+- **Motivo:** Al hacer clic sobre los muebles en 2D, se calculaban límites en metros directamente sobre valores en píxeles, provocando que los muebles salieran "teletransportados" fuera de las habitaciones y descolocaran la vista 3D.
+- **Solución:** Se implementó una distancia mínima de arrastre (`dragDistance: 4`) para distinguir la selección simple por clic de la acción de mover. La posición $x, z$ del 3D se usa estrictamente como el centro del mueble en 2D.
+
+## 2026-11-05 — Reemplazo de etiquetas DOM en Drei por Texto 3D Procedural
+
+- **Decisión:** Reemplazar el componente `<Html>` de `@react-three/drei` en `RoomLabel3D.tsx` por geometrías de texto 3D nativas dentro del canvas WebGL.
+- **Motivo:** La inyección de nodos DOM fuera del ciclo de vida de React por parte de `<Html>` generaba excepciones `NotFoundError: removeChild` y advertencias de desmontaje síncrono al alternar repetidamente entre las rutas `/editor-2d` y `/editor-3d`.
+- **Resultado:** Se eliminaron en un 100% los errores de desmontaje en la consola de React durante la navegación, manteniendo visibles las etiquetas de habitación sobre la escena 3D.
+
+## 2026-11-05 — Simplificación del Flujo de Inicio ("Hogar Genérico")
+
+- **Decisión:** La pantalla *Empezar* consolida sus puntos de partida en dos opciones: **Canvas en blanco** y **Hogar genérico** (4 habitaciones: Habitación, Baño, Living, Cocina).
+- **Motivo:** Evitar cuadros de diálogo innecesarios que advierten sobre la pérdida de datos al cargar el prototipo por primera vez. Las alertas de confirmación ahora solo se despliegan si el estado `hasUnsavedChanges` está activado por modificaciones reales del usuario.
+
 ## 2026-10-16 — Refactor de la geometría del editor 2D a `packages/shared`
 
 - **Decisión:** mover las funciones puras de geometría y edición de planos (área, snapping, división y fusión de recintos, unión de muros colineales) desde `Editor2DScreen.tsx` a `packages/shared/src/` y extraer el historial deshacer/rehacer a `useFloorPlanHistory.ts`.

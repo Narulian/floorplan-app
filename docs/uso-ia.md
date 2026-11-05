@@ -19,6 +19,22 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 2026-11-05 — Reordenamiento de flujos, alineación 2D/3D y corrección de errores de React (Fases 1, 1.1 y 1.2)
+
+- **Solicitud:** 
+  1. Reorganizar el punto de entrada a dos opciones principales: *Canvas en blanco* y *Hogar genérico* (renombrando el plano cargado a "Hogar genérico" con habitaciones: Habitación, Baño, Living y Cocina).
+  2. Solucionar bugs en el editor 2D: corregir la teletransportación/salto de muebles al hacer clic (problema en `dragBoundFunc` por mezcla de coordenadas en píxeles y metros), implementar iconos faltantes (refrigerador, estufa) y garantizar que la selección por clic no mueva el objeto.
+  3. Resolver errores de consola de React (`NotFoundError: removeChild` y desmontaje síncrono) al alternar entre `/editor-2d` y `/editor-3d`.
+- **Generado o ajustado:** 
+  - `exampleFloorPlan.ts`: renombrado a "Hogar genérico" y ajuste de posiciones/categorías de mobiliario.
+  - `Canvas2D.tsx` / `FurnitureIcons.tsx`: corrección de `dragBoundFunc` (conversión píxeles/metros con `dragDistance`), centrado de iconos en `item.size`, agregado de iconos faltantes y renderizado en capa propia sobre habitaciones.
+  - `RoomLabel3D.tsx` / `Scene3D.tsx`: reemplazo del componente `Html` de Drei por texto 3D procedural para evitar la inserción de DOM fuera del árbol de React que causaba fallos de desmontaje.
+  - `HomeScreen.tsx`, `StartScreen.tsx` y `ProjectContext.tsx`: ajustes en la lógica de confirmación para pedir guardar solo si existen cambios pendientes sin guardar.
+- **Verificación:**
+  - *Reportada por Copilot:* `pnpm --filter @floorplan/shared test` (10/10), `pnpm -r typecheck` (4 proyectos) y `pnpm --filter web build` ejecutados exitosamente.
+  - *Pruebas en Navegador (Playwright):* 10 transiciones seguidas entre `/editor-2d` y `/editor-3d` sin registrar errores de consola. Comprobación visual de los 7 muebles dentro de sus habitaciones en 2D/3D y verificación del arrastre en ambas direcciones.
+- **Commit publicado:** `864f2db` (`fix: align furniture between 2D and 3D`) en la rama `main`.
+
 ### 2026-09-29 — Fase 0: estructura del monorepo
 
 - **Solicitud:** preparar el monorepo pnpm para la app web de planos, Azure Functions con Prisma, la app Expo y los tipos compartidos; actualizar la documentación inicial.
