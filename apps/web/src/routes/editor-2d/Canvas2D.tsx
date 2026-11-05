@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, Group, Layer, Line, Stage, Text } from 'react-konva'
+import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { getBounds, type FloorPlan, type FurnitureItem, type Point2D } from '@floorplan/shared'
 import FurnitureIcon from './FurnitureIcons'
@@ -17,6 +17,8 @@ interface Canvas2DProps {
   ) => void
   onSelectWall: (wallId: string) => void
   onSelectRoom: (roomId: string) => void
+  onSelectFurniture?: (itemId: string) => void
+  selectedFurnitureId: string | null
   onFurnitureDragMove?: (itemId: string, position: [number, number, number]) => void
   onFurnitureDragEnd?: (itemId: string, position: [number, number, number]) => void
   onWallDragStart?: (wallId: string) => void
@@ -24,6 +26,47 @@ interface Canvas2DProps {
   onWallDragEnd?: () => void
   snapPoint: (point: Point2D) => Point2D | null
   closesRoom: (start: Point2D, end: Point2D) => boolean
+}
+
+function isInsideOutline(point: Point2D, outline: Point2D[]) {
+  let inside = false
+  for (let index = 0, previous = outline.length - 1; index < outline.length; previous = index, index += 1) {
+    const start = outline[previous]
+    const end = outline[index]
+    const cross = (point.x - start.x) * (end.y - start.y) - (point.y - start.y) * (end.x - start.x)
+    const withinSegment = point.x >= Math.min(start.x, end.x) - 1e-8
+      && point.x <= Math.max(start.x, end.x) + 1e-8
+      && point.y >= Math.min(start.y, end.y) - 1e-8
+      && point.y <= Math.max(start.y, end.y) + 1e-8
+    if (Math.abs(cross) < 1e-8 && withinSegment) return true
+
+    if ((start.y > point.y) !== (end.y > point.y)
+      && point.x < ((end.x - start.x) * (point.y - start.y)) / (end.y - start.y) + start.x) {
+      inside = !inside
+    }
+  }
+  return inside
+}
+
+function closestPointOnOutline(point: Point2D, outline: Point2D[]): Point2D {
+  let closest = outline[0] ?? point
+  let closestDistance = Number.POSITIVE_INFINITY
+  outline.forEach((start, index) => {
+    const end = outline[(index + 1) % outline.length]
+    const dx = end.x - start.x
+    const dy = end.y - start.y
+    const lengthSquared = dx * dx + dy * dy
+    const projection = lengthSquared === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared))
+    const candidate = { x: start.x + projection * dx, y: start.y + projection * dy }
+    const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y)
+    if (distance < closestDistance) {
+      closest = candidate
+      closestDistance = distance
+    }
+  })
+  return closest
 }
 
 export default function Canvas2D({
@@ -35,6 +78,8 @@ export default function Canvas2D({
   onAddPoint,
   onSelectRoom,
   onSelectWall,
+  onSelectFurniture,
+  selectedFurnitureId,
   onFurnitureDragMove,
   onFurnitureDragEnd,
   onWallDragStart,
@@ -102,6 +147,7 @@ export default function Canvas2D({
         <Stage
           width={size.width}
           height={size.height}
+          dragDistance={5}
           onClick={(event) => {
             if (!drawing) return
             const position = event.target.getStage()?.getPointerPosition()
@@ -142,49 +188,6 @@ export default function Canvas2D({
                         onSelectRoom(room.id)
                       }}
                     />
-                    {room.furniture.map((item) => (
-                      <Group
-                        key={item.id}
-                        x={item.position[0]}
-                        y={item.position[2]}
-                        scaleX={1}
-                        scaleY={1}
-                        draggable={!item.locked && !drawing}
-                        dragBoundFunc={(pos) => {
-                          const roomBounds = getBounds(room.outline)
-                          if (!roomBounds) return pos
-                          const halfWidth = item.size[0] / 2
-                          const halfHeight = item.size[2] / 2
-                          const worldX = (pos.x - offsetX) / scale
-                          const worldY = (pos.y - offsetY) / scale
-                          const clampedX = Math.min(Math.max(worldX, roomBounds.minX + halfWidth), roomBounds.maxX - halfWidth)
-                          const clampedY = Math.min(Math.max(worldY, roomBounds.minY + halfHeight), roomBounds.maxY - halfHeight)
-                          return {
-                            x: clampedX * scale + offsetX,
-                            y: clampedY * scale + offsetY,
-                          }
-                        }}
-                        onClick={(event) => {
-                          if (drawing) return
-                          event.cancelBubble = true
-                        }}
-                        onDragStart={(event) => {
-                          if (!drawing && !item.locked) event.cancelBubble = true
-                        }}
-                        onDragMove={(event) => {
-                          if (drawing || item.locked || !onFurnitureDragMove) return
-                          const nextPosition: [number, number, number] = [event.target.x(), item.position[1], event.target.y()]
-                          onFurnitureDragMove(item.id, nextPosition)
-                        }}
-                        onDragEnd={(event) => {
-                          if (drawing || item.locked || !onFurnitureDragEnd) return
-                          const nextPosition: [number, number, number] = [event.target.x(), item.position[1], event.target.y()]
-                          onFurnitureDragEnd(item.id, nextPosition)
-                        }}
-                      >
-                        <FurnitureIcon item={item} />
-                      </Group>
-                    ))}
                     {roomBounds && (
                       <Text
                         x={(roomBounds.minX + roomBounds.maxX) / 2}
@@ -201,6 +204,67 @@ export default function Canvas2D({
                   </Group>
                 )
               })}
+              <Group>
+                {floorPlan.rooms.flatMap((room) => room.furniture.map((item) => (
+                  <Group
+                    key={item.id}
+                    x={item.position[0]}
+                    y={item.position[2]}
+                    draggable={!item.locked && !drawing}
+                    dragBoundFunc={(position) => {
+                      const roomBounds = getBounds(room.outline)
+                      const worldPoint = {
+                        x: (position.x - offsetX) / scale,
+                        y: (position.y - offsetY) / scale,
+                      }
+                      const boundedByRoom = roomBounds ? {
+                        x: Math.max(
+                          roomBounds.minX + Math.min(item.size[0] / 2, (roomBounds.maxX - roomBounds.minX) / 2),
+                          Math.min(roomBounds.maxX - Math.min(item.size[0] / 2, (roomBounds.maxX - roomBounds.minX) / 2), worldPoint.x),
+                        ),
+                        y: Math.max(
+                          roomBounds.minY + Math.min(item.size[2] / 2, (roomBounds.maxY - roomBounds.minY) / 2),
+                          Math.min(roomBounds.maxY - Math.min(item.size[2] / 2, (roomBounds.maxY - roomBounds.minY) / 2), worldPoint.y),
+                        ),
+                      } : worldPoint
+                      const boundedPoint = isInsideOutline(boundedByRoom, room.outline)
+                        ? boundedByRoom
+                        : closestPointOnOutline(boundedByRoom, room.outline)
+                      return {
+                        x: boundedPoint.x * scale + offsetX,
+                        y: boundedPoint.y * scale + offsetY,
+                      }
+                    }}
+                    onClick={(event) => {
+                      if (drawing) return
+                      event.cancelBubble = true
+                      onSelectFurniture?.(item.id)
+                    }}
+                    onDragMove={(event) => {
+                      if (drawing || item.locked || !onFurnitureDragMove) return
+                      const nextPosition: [number, number, number] = [event.target.x(), item.position[1], event.target.y()]
+                      onFurnitureDragMove(item.id, nextPosition)
+                    }}
+                    onDragEnd={(event) => {
+                      if (drawing || item.locked || !onFurnitureDragEnd) return
+                      const nextPosition: [number, number, number] = [event.target.x(), item.position[1], event.target.y()]
+                      onFurnitureDragEnd(item.id, nextPosition)
+                    }}
+                  >
+                    <FurnitureIcon item={item} />
+                    <Rect
+                      x={-item.size[0] / 2}
+                      y={-item.size[2] / 2}
+                      width={item.size[0]}
+                      height={item.size[2]}
+                      stroke="#e17d52"
+                      strokeWidth={0.04}
+                      visible={item.id === selectedFurnitureId}
+                      listening={false}
+                    />
+                  </Group>
+                )))}
+              </Group>
               {floorPlan.walls.map((wall) => (
                 <Line
                   key={wall.id}

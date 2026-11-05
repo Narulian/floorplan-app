@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { FirstPersonControls, Grid, OrbitControls } from '@react-three/drei'
-import type { FloorPlan, FurnitureItem } from '@floorplan/shared'
+import { getBounds, type FloorPlan, type FurnitureItem } from '@floorplan/shared'
 import Furniture from './Furniture'
 import RoomLabel3D from './RoomLabel3D'
 import Walls3D from './Walls3D'
@@ -28,6 +28,10 @@ interface Scene3DProps {
 }
 
 export default function Scene3D({ firstPerson, floorPlan, furnitureDragging, onFurnitureDraggingChange, onMoveFurniture, onSelectFurniture, selectedId, wallHeight, showRoomLabels }: Scene3DProps) {
+  const floorBounds = getBounds(floorPlan.rooms.flatMap((room) => room.outline))
+  const floorCenterX = floorBounds ? (floorBounds.minX + floorBounds.maxX) / 2 : 0
+  const floorCenterY = floorBounds ? (floorBounds.minY + floorBounds.maxY) / 2 : 0
+
   return (
     <Canvas shadows camera={{ position: [6, 12, 6], fov: 44 }}>
       <color attach="background" args={['#edf4f0']} />
@@ -38,7 +42,7 @@ export default function Scene3D({ firstPerson, floorPlan, furnitureDragging, onF
         const polygon = room.outline
         const centerX = polygon.reduce((sum, point) => sum + point.x, 0) / polygon.length
         const centerZ = polygon.reduce((sum, point) => sum + point.y, 0) / polygon.length
-        return <RoomLabel3D key={room.id} room={room} position={[centerX, 2.1, centerZ]} />
+        return <RoomLabel3D key={room.id} room={room} position={[centerX - floorCenterX, 2.1, centerZ - floorCenterY]} />
       })}
       <Furniture rooms={floorPlan.rooms} onDraggingChange={onFurnitureDraggingChange} onMove={onMoveFurniture} onSelect={onSelectFurniture} selectedId={selectedId} />
       <Grid args={[20, 20]} cellSize={0.5} cellThickness={0.5} sectionSize={2} sectionThickness={1} sectionColor="#abc4c2" cellColor="#dbe6e3" fadeDistance={18} infiniteGrid />

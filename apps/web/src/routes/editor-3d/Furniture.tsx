@@ -83,7 +83,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
       const maxZ = dragging.bounds.maxZ - dragging.itemSize[2] / 2
       const boundedX = minX > maxX ? (dragging.bounds.minX + dragging.bounds.maxX) / 2 : Math.max(minX, Math.min(maxX, x))
       const boundedZ = minZ > maxZ ? (dragging.bounds.minZ + dragging.bounds.maxZ) / 2 : Math.max(minZ, Math.min(maxZ, z))
-      onMove(dragging.itemId, [boundedX, dragging.y, boundedZ])
+      onMove(dragging.itemId, [boundedX + centerX, dragging.y, boundedZ + centerY])
     }
     const handlePointerEnd = (event: PointerEvent) => {
       const dragging = dragState.current
@@ -115,7 +115,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
         return (
           <group
             key={item.id}
-            position={item.position}
+            position={[item.position[0] - centerX, item.position[1], item.position[2] - centerY]}
             onPointerDown={(event) => {
               event.stopPropagation()
               if (item.locked) return
@@ -128,8 +128,8 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
                 itemId: item.id,
                 itemSize: item.size,
                 originalPosition: item.position,
-                offsetX: item.position[0] - floorPoint.x,
-                offsetZ: item.position[2] - floorPoint.z,
+                offsetX: item.position[0] - centerX - floorPoint.x,
+                offsetZ: item.position[2] - centerY - floorPoint.z,
                 pointerId: event.pointerId,
                 roomId: room.id,
                 startX: floorPoint.x,

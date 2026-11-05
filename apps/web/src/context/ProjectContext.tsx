@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { createContext, useCallback, useContext, useReducer, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { detectRoomType, exampleFloorPlan, getRoomKindFromType, type FloorPlan, type FurnitureItem, type Room, type Wall } from '@floorplan/shared'
 
 interface ProjectContextValue {
   floorPlan: FloorPlan
+  hasUnsavedChanges: boolean
   setFloorPlan: Dispatch<SetStateAction<FloorPlan>>
-  loadSampleProject: () => void
+  loadGenericHome: () => void
   initializeEmptyRoomForScan: () => void
   initializeBlankCanvas: () => void
   addFurniture: (roomId: string, furniture: FurnitureItem) => void
@@ -15,6 +16,38 @@ interface ProjectContextValue {
 }
 
 const ProjectContext = createContext<ProjectContextValue | null>(null)
+
+interface ProjectState {
+  floorPlan: FloorPlan
+  hasUnsavedChanges: boolean
+}
+
+type ProjectAction =
+  | { type: 'update'; update: SetStateAction<FloorPlan> }
+  | { type: 'load'; floorPlan: FloorPlan }
+
+function projectReducer(state: ProjectState, action: ProjectAction): ProjectState {
+  if (action.type === 'load') {
+    return { floorPlan: action.floorPlan, hasUnsavedChanges: false }
+  }
+
+  const floorPlan = typeof action.update === 'function'
+    ? action.update(state.floorPlan)
+    : action.update
+  return floorPlan === state.floorPlan
+    ? state
+    : { floorPlan, hasUnsavedChanges: true }
+}
+
+function createEmptyFloorPlan(): FloorPlan {
+  return {
+    id: `project-${crypto.randomUUID()}`,
+    name: 'Proyecto nuevo',
+    level: 1,
+    rooms: [],
+    walls: [],
+  }
+}
 
 function classifyRoom(room: Room): Room {
   const type = detectRoomType(room.furniture)
@@ -33,9 +66,15 @@ function classifyPlan(floorPlan: FloorPlan): FloorPlan {
 }
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
-  const [floorPlan, setFloorPlan] = useState(() => classifyPlan(exampleFloorPlan))
-  const loadSampleProject = useCallback(() => {
-    setFloorPlan(classifyPlan(exampleFloorPlan))
+  const [{ floorPlan, hasUnsavedChanges }, dispatch] = useReducer(projectReducer, {
+    floorPlan: createEmptyFloorPlan(),
+    hasUnsavedChanges: false,
+  })
+  const setFloorPlan = useCallback<Dispatch<SetStateAction<FloorPlan>>>((update) => {
+    dispatch({ type: 'update', update })
+  }, [])
+  const loadGenericHome = useCallback(() => {
+    dispatch({ type: 'load', floorPlan: classifyPlan(exampleFloorPlan) })
   }, [])
   const initializeEmptyRoomForScan = useCallback(() => {
     const roomId = 'room-scan-01'
@@ -55,7 +94,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       locked: false,
     })
 
-    setFloorPlan(classifyPlan({
+    dispatch({ type: 'load', floorPlan: classifyPlan({
       id: 'photo-scan-project',
       name: 'Habitación escaneada',
       level: 1,
@@ -72,16 +111,10 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         start,
         outline[(index + 1) % outline.length],
       )),
-    }))
+    }) })
   }, [])
   const initializeBlankCanvas = useCallback(() => {
-    setFloorPlan({
-      id: `project-${crypto.randomUUID()}`,
-      name: 'Proyecto nuevo',
-      level: 1,
-      rooms: [],
-      walls: [],
-    })
+    dispatch({ type: 'load', floorPlan: createEmptyFloorPlan() })
   }, [])
   const addFurniture = (roomId: string, furniture: FurnitureItem) => {
     setFloorPlan((current) => classifyPlan({
@@ -130,8 +163,9 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   return (
     <ProjectContext.Provider value={{
       floorPlan,
+      hasUnsavedChanges,
       setFloorPlan,
-      loadSampleProject,
+      loadGenericHome,
       initializeEmptyRoomForScan,
       initializeBlankCanvas,
       addFurniture,

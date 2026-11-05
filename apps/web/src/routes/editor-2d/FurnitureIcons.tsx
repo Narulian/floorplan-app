@@ -1,4 +1,4 @@
-import { Group, Line, Rect, Circle } from 'react-konva'
+import { Group, Line, Rect, Circle, Text as KonvaText } from 'react-konva'
 import type { FurnitureItem } from '@floorplan/shared'
 
 function normalizeName(value: string) {
@@ -11,11 +11,11 @@ function normalizeName(value: string) {
 }
 
 function IconShell({ item, children }: { item: FurnitureItem; children: React.ReactNode }) {
-  const width = Math.max(0.5, item.size[0] * 0.8)
-  const height = Math.max(0.4, item.size[2] * 0.8)
+  const width = item.size[0]
+  const height = item.size[2]
 
   return (
-    <Group x={item.position[0]} y={item.position[2]} draggable={false}>
+    <Group>
       <Rect x={-width / 2} y={-height / 2} width={width} height={height} fill={item.color} stroke="#264d4a" strokeWidth={0.05} cornerRadius={0.12} />
       {children}
     </Group>
@@ -64,6 +64,25 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
     )
   }
 
+  if (category.includes('refrigerador') || category.includes('fridge')) {
+    return (
+      <IconShell item={item}>
+        <Line points={[-item.size[0] * 0.38, -item.size[2] * 0.12, item.size[0] * 0.38, -item.size[2] * 0.12]} stroke="#264d4a" strokeWidth={0.04} />
+        <Line points={[item.size[0] * 0.23, -item.size[2] * 0.38, item.size[0] * 0.23, -item.size[2] * 0.17]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('estufa') || category.includes('stove')) {
+    return (
+      <IconShell item={item}>
+        {[-1, 1].flatMap((x) => [-1, 1].map((y) => (
+          <Circle key={`${x}-${y}`} x={x * item.size[0] * 0.22} y={y * item.size[2] * 0.22} radius={Math.min(item.size[0], item.size[2]) * 0.1} fill="rgba(255,255,255,0.28)" stroke="#264d4a" strokeWidth={0.03} />
+        )))}
+      </IconShell>
+    )
+  }
+
   if (category.includes('tv') || category.includes('tele')) {
     return (
       <IconShell item={item}>
@@ -82,7 +101,18 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
 
   return (
     <IconShell item={item}>
-      <Circle x={0} y={0} radius={Math.min(item.size[0], item.size[2]) * 0.16} fill="rgba(255,255,255,0.18)" stroke="#264d4a" strokeWidth={0.04} />
+      <KonvaText
+        x={-item.size[0] / 2 + 0.03}
+        y={-item.size[2] / 2 + 0.02}
+        width={Math.max(0, item.size[0] - 0.06)}
+        height={Math.max(0, item.size[2] - 0.04)}
+        text={item.name}
+        fontSize={Math.min(0.16, item.size[2] * 0.24)}
+        fill="#264d4a"
+        align="center"
+        verticalAlign="middle"
+        listening={false}
+      />
     </IconShell>
   )
 }

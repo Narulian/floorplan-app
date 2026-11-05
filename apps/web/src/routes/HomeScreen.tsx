@@ -26,7 +26,7 @@ export default function HomeScreen() {
             <span className="entry-card-icon" aria-hidden="true">✳</span>
             <span className="entry-card-copy">
               <strong>Empezar</strong>
-              <small>Crea un plano nuevo o parte desde una imagen.</small>
+              <small>Empieza en blanco o explora un hogar genérico.</small>
             </span>
             <span className="entry-card-arrow" aria-hidden="true">→</span>
           </Link>

@@ -1,27 +1,14 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import Button from '../components/Button'
 import { useProject } from '../context/ProjectContext'
-import { FurnitureFromPhotoModal } from '../features/photo-detection/FurnitureFromPhotoModal'
 
 export default function StartScreen() {
-  const [showPhotoModal, setShowPhotoModal] = useState(false)
   const navigate = useNavigate()
   const {
-    floorPlan,
+    hasUnsavedChanges,
     initializeBlankCanvas,
-    initializeEmptyRoomForScan,
-    loadSampleProject,
+    loadGenericHome,
   } = useProject()
-  const hasContent = floorPlan.rooms.length > 0 || floorPlan.walls.length > 0
-
-  const confirmReplace = () => !hasContent || window.confirm('Se perderá el plano actual. ¿Quieres continuar?')
-
-  const startFromImage = () => {
-    if (!confirmReplace()) return
-    initializeEmptyRoomForScan()
-    setShowPhotoModal(true)
-  }
+  const confirmReplace = () => !hasUnsavedChanges || window.confirm('Se perderá el plano actual. ¿Quieres continuar?')
 
   const startBlankCanvas = () => {
     if (!confirmReplace()) return
@@ -31,7 +18,7 @@ export default function StartScreen() {
 
   const startWithSample = () => {
     if (!confirmReplace()) return
-    loadSampleProject()
+    loadGenericHome()
     navigate('/editor-2d')
   }
 
@@ -48,14 +35,6 @@ export default function StartScreen() {
           <p>Elige una forma de llevar tu espacio al plano.</p>
         </div>
         <div className="start-options">
-          <button className="entry-card start-option" onClick={startFromImage}>
-            <span className="entry-card-icon" aria-hidden="true">▣</span>
-            <span className="entry-card-copy">
-              <strong>Generar a partir de una imagen</strong>
-              <small>Detecta muebles en una foto y revísalos antes de agregarlos.</small>
-            </span>
-            <span className="entry-card-arrow" aria-hidden="true">→</span>
-          </button>
           <button className="entry-card entry-card-start start-option" onClick={startBlankCanvas}>
             <span className="entry-card-icon" aria-hidden="true">⌁</span>
             <span className="entry-card-copy">
@@ -64,17 +43,16 @@ export default function StartScreen() {
             </span>
             <span className="entry-card-arrow" aria-hidden="true">→</span>
           </button>
+          <button className="entry-card start-option" onClick={startWithSample}>
+            <span className="entry-card-icon" aria-hidden="true">⌂</span>
+            <span className="entry-card-copy">
+              <strong>Hogar genérico</strong>
+              <small>Explora una planta con cuatro habitaciones y mobiliario básico.</small>
+            </span>
+            <span className="entry-card-arrow" aria-hidden="true">→</span>
+          </button>
         </div>
-        <Button className="demo-link" onClick={startWithSample}>Cargar plano de ejemplo (demo)</Button>
       </section>
-      {showPhotoModal && (
-        <FurnitureFromPhotoModal
-          roomId="room-scan-01"
-          roomBounds={{ minX: 0, minY: 0, maxX: 5, maxY: 5 }}
-          onClose={() => setShowPhotoModal(false)}
-          onComplete={() => navigate('/editor-3d')}
-        />
-      )}
     </main>
   )
 }

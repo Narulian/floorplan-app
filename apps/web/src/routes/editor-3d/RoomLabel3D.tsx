@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei'
+import { Billboard, Text } from '@react-three/drei'
 import type { Room } from '@floorplan/shared'
 
 interface RoomLabel3DProps {
@@ -10,22 +10,17 @@ export default function RoomLabel3D({ room, position }: RoomLabel3DProps) {
   const label = room.type ?? room.kind ?? room.name
 
   return (
-    <Html position={position} center distanceFactor={12}>
-      <div
-        style={{
-          background: 'rgba(18, 59, 74, 0.75)',
-          color: 'white',
-          borderRadius: 8,
-          padding: '5px 8px',
-          fontSize: 12,
-          whiteSpace: 'nowrap',
-          border: '1px solid rgba(255,255,255,0.2)',
-          boxShadow: '0 6px 18px rgba(0,0,0,0.18)',
-        }}
-      >
+    <Billboard position={position}>
+      <mesh position={[0, 0, -0.01]}>
+        <planeGeometry args={[1.3, 0.42]} />
+        <meshBasicMaterial color="#123b4a" transparent opacity={0.78} depthWrite={false} />
+      </mesh>
+      <Text position={[0, 0.075, 0]} fontSize={0.15} color="white" anchorX="center" anchorY="middle" outlineColor="#123b4a" outlineWidth={0.006}>
         {room.name}
-        <div style={{ fontSize: 10, opacity: 0.8 }}>{label}</div>
-      </div>
-    </Html>
+      </Text>
+      <Text position={[0, -0.105, 0]} fontSize={0.1} color="#dbe6e3" anchorX="center" anchorY="middle" outlineColor="#123b4a" outlineWidth={0.004}>
+        {label}
+      </Text>
+    </Billboard>
   )
 }

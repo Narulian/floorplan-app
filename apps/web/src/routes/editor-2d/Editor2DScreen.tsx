@@ -29,6 +29,7 @@ export default function Editor2DScreen() {
   const [saved, setSaved] = useState(true)
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
+  const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(null)
   const wallDragSnapshotRef = useRef<FloorPlan | null>(null)
   const wallDragChangedRef = useRef(false)
   const { floorPlan, setFloorPlan, toggleWallLock, moveFurniture } = useProject()
@@ -36,6 +37,7 @@ export default function Editor2DScreen() {
   const clearSelection = useCallback(() => {
     setSelectedWallId(null)
     setSelectedRoomId(null)
+    setSelectedFurnitureId(null)
   }, [])
   const {
     past,
@@ -275,11 +277,19 @@ export default function Editor2DScreen() {
               onSelectWall={(wallId) => {
                 setSelectedWallId(wallId)
                 setSelectedRoomId(null)
+                setSelectedFurnitureId(null)
               }}
               onSelectRoom={(roomId) => {
                 setSelectedRoomId(roomId)
                 setSelectedWallId(null)
+                setSelectedFurnitureId(null)
               }}
+              onSelectFurniture={(itemId) => {
+                setSelectedFurnitureId(itemId)
+                setSelectedWallId(null)
+                setSelectedRoomId(null)
+              }}
+              selectedFurnitureId={selectedFurnitureId}
               onFurnitureDragMove={onFurnitureDragMove}
               onFurnitureDragEnd={onFurnitureDragEnd}
               onWallDragStart={onWallDragStart}
