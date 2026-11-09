@@ -1,68 +1,161 @@
-# Instalación portátil en Windows
+# Instalación portátil en Windows (PC sin permisos de administrador)
 
-Esta guía prepara el prototipo en un computador Windows sin permisos de administrador. Los programas portátiles se guardan dentro de una carpeta personal fuera del repositorio; Node.js también puede guardarse dentro de `tools\node-portable\` para que `iniciar-app.bat` lo encuentre automáticamente. La carpeta `tools/` está excluida de Git.
+Esta guía deja Floorplan Studio funcionando en un computador de la universidad sin instalar nada como administrador. Hay dos caminos:
 
-## 1. Obtener PortableGit
+- **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app.
+- **Camino B (manual):** terminal Git Bash dentro de VS Code, para trabajar con git y correr comandos a mano.
 
-1. Descarga el paquete **PortableGit** para Windows desde la página oficial de [Git for Windows](https://git-scm.com/download/win).
-2. Descomprime el archivo en una carpeta escribible de tu perfil, por ejemplo:
+En esta guía, `<TU_USUARIO>` es tu usuario de Windows. No pongas tu nombre real ni tu correo en archivos que se suban al repositorio.
 
-   ```text
-   C:\Users\<TU_USUARIO>\apps\PortableGit\
-   ```
+## 1. Qué descargar
 
-3. Usa `C:\Users\<TU_USUARIO>\apps\PortableGit\bin\git.exe` para clonar el repositorio, o usa GitHub Desktop si ya está disponible en el equipo. No hace falta modificar el PATH del sistema.
+Todo se descomprime o se instala en tu carpeta de usuario, sin permisos de administrador.
 
-## 2. Descargar Node.js portátil
+| Programa | Qué bajar | Dónde dejarlo |
+|---|---|---|
+| Node.js | El **ZIP** de Windows x64 de la versión LTS vigente desde [nodejs.org](https://nodejs.org/en/download). Ha funcionado con Node 24 y 26 | `C:\Users\<TU_USUARIO>\Downloads\node-v...-win-x64\` **o** `floorplan-app\tools\node-portable\` (ahí `node.exe` debe quedar directamente) |
+| PortableGit | El paquete portátil de [Git for Windows](https://git-scm.com/download/win) | `C:\Users\<TU_USUARIO>\Downloads\PortableGit\` |
+| Visual Studio Code | El **User Installer** desde [code.visualstudio.com](https://code.visualstudio.com/Download); evita el System Installer | Se instala solo en tu perfil |
 
-1. Descarga el archivo ZIP de una versión **Node.js 20 LTS para Windows x64** desde [nodejs.org](https://nodejs.org/en/download).
-2. En el repositorio clonado, crea `tools\node-portable\` y descomprime ahí el ZIP. Comprueba que el resultado tenga esta estructura:
+La carpeta `tools/` está excluida de git. Si dejas varias carpetas `node-v*` en Descargas, el lanzador elige la última por nombre; conviene borrar las versiones antiguas.
 
-   ```text
-   floorplan-app\
-     tools\
-       node-portable\
-         node.exe
-         corepack.cmd
-         npm.cmd
-         ...
-   ```
+## 2. Camino A: doble clic
 
-   Si el ZIP crea una carpeta anidada con la versión, mueve su contenido para que `node.exe` quede directamente en `tools\node-portable\`.
-3. Para usar Node desde cualquier ubicación en una sesión de PowerShell, agrega temporalmente la carpeta al PATH:
+1. Clona el repositorio (sección 5) y abre su carpeta.
+2. Haz doble clic en `iniciar-app.bat`. Muestra las versiones de Node y pnpm, instala las dependencias y abre la app. La dirección aparece en la ventana (normalmente `http://localhost:5173`; si ese puerto está ocupado, Vite usa el siguiente y lo informa).
+3. Para comprobar que todo funciona sin abrir la app, ejecuta `iniciar-app.bat verificar`: corre las pruebas, la verificación de tipos y el build.
 
-   ```powershell
-   $env:Path = "$(Resolve-Path .\tools\node-portable);$env:Path"
-   node --version
-   ```
+El lanzador instala las dependencias **cada vez** (es casi instantáneo si ya están al día), así que no falla después de traer cambios nuevos con `git pull`.
 
-   El cambio solo dura mientras esa terminal permanezca abierta; no modifica la configuración permanente ni requiere permisos de administrador.
+## 3. Camino B: Git Bash en VS Code
 
-## 3. Habilitar pnpm con Corepack
+### 3.1 Configurar VS Code
 
-Desde una terminal abierta en la raíz del repositorio, ejecuta:
+`Ctrl + Shift + P` → **Preferences: Open User Settings (JSON)** y agrega:
 
-```powershell
-corepack enable pnpm
-pnpm --version
+```json
+{
+  "git.path": "C:/Users/<TU_USUARIO>/Downloads/PortableGit/cmd/git.exe",
+  "git.enabled": true,
+  "git.autofetch": true,
+  "git.confirmSync": false,
+  "terminal.integrated.profiles.windows": {
+    "Git Bash Portable": {
+      "path": "C:/Users/<TU_USUARIO>/Downloads/PortableGit/bin/bash.exe",
+      "args": ["--login", "-i"]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Git Bash Portable",
+  "update.mode": "none"
+}
 ```
 
-Corepack crea los comandos de pnpm junto a la instalación de Node portátil. Si el equipo o la carpeta tienen políticas de escritura restrictivas, descomprime Node en una ubicación de tu perfil donde tengas permisos y repite el comando desde esa copia. El proyecto especifica la versión de pnpm en `package.json`.
+### 3.2 Que Git Bash encuentre Node (sin fijar la versión)
 
-## 4. Instalar Visual Studio Code sin permisos de administrador
+Abre la terminal de VS Code (Git Bash) y ejecuta **esto en Git Bash**, no en PowerShell:
 
-1. Descarga **User Installer** para Windows desde la página oficial de [Visual Studio Code](https://code.visualstudio.com/Download); evita el System Installer, que requiere permisos administrativos.
-2. Ejecuta el instalador y conserva el ámbito de instalación para tu usuario.
-3. Abre la carpeta del repositorio desde VS Code. Para una terminal PowerShell integrada, selecciona **Terminal > New Terminal**; el directorio inicial debe ser la raíz del repositorio.
-
-La terminal integrada hereda el PATH de VS Code. Si quieres ejecutar comandos manualmente en ella, agrega Node temporalmente para esa terminal:
-
-```powershell
-$env:Path = "$(Resolve-Path .\tools\node-portable);$env:Path"
+```bash
+cat << 'EOF' > ~/.bashrc
+for node_dir in /c/Users/<TU_USUARIO>/Downloads/node-v*; do
+    if [ -d "$node_dir" ]; then
+        export PATH="$node_dir:$PATH"
+    fi
+done
+EOF
+source ~/.bashrc
+node -v
+npm -v
 ```
 
-Esta modificación se limita a la sesión actual de la terminal integrada. No es necesario agregar Node al PATH de usuario o del sistema.
+Así funciona con cualquier versión que descargues cuyo nombre empiece con `node-v` (la última por nombre queda primero en el PATH). Si creas `.bashrc` desde PowerShell con `echo ... >`, queda en UTF-16 y Git Bash falla con `bash: $'\377\376export': command not found` y `Exec format error`; en ese caso bórralo con `rm -f ~/.bashrc` y vuelve a crearlo con el comando de arriba.
 
-## 5. Iniciar el prototipo
+### 3.3 Identidad de git
 
-Una vez que el repositorio y Node portátil estén preparados, haz doble clic en `iniciar-app.bat` en la raíz del repositorio. El lanzador detecta pnpm del PATH existente; si no lo encuentra, usa `tools\node-portable\`, intenta habilitar pnpm mediante Corepack, instala dependencias si aún no existe `node_modules` e inicia el servidor web en `http://localhost:5173`. Mantiene abierta la ventana al terminar para que puedas leer cualquier error.
+```bash
+git config --global user.name "<TU_NOMBRE_O_USUARIO_GITHUB>"
+git config --global user.email "<TU_CORREO_NOREPLY_DE_GITHUB>"
+git config --global credential.helper manager
+```
+
+Para no exponer tu correo personal en los commits, usa el correo `noreply` que GitHub muestra en **Settings → Emails**.
+
+### 3.4 Instalar pnpm
+
+```bash
+npm install -g --allow-scripts=pnpm pnpm
+pnpm -v
+```
+
+Las versiones recientes de Node (de la 25 en adelante) pueden no incluir Corepack, por eso se instala con npm. El proyecto declara su versión de pnpm en el campo `packageManager` de `package.json`; en los PC de la universidad se ha visto una versión mayor distinta. Con otra versión mayor, pnpm puede reescribir `pnpm-lock.yaml`: por eso se usa `--frozen-lockfile` y, si después de instalar git muestra el lockfile modificado, **no lo subas sin revisarlo**.
+
+## 4. La regla de antigüedad mínima de paquetes (`minimum-release-age`)
+
+pnpm puede bloquear versiones de paquetes publicadas hace muy poco; es una defensa contra paquetes comprometidos que se publican y retiran. En el entorno de la universidad esa regla puede impedir la instalación. Se desactiva con `minimum-release-age=0`, pero **esa línea no debe quedar en el repositorio**, porque desactiva la defensa para todos los que lo clonen.
+
+- **Camino A:** el lanzador prueba primero una instalación normal. Solo si falla, agrega la línea a `.npmrc` **durante esa instalación** y deja el archivo como estaba al terminar.
+- **Camino B:** hazlo a mano y restaura el archivo siempre:
+
+```bash
+echo "minimum-release-age=0" >> .npmrc
+pnpm install
+git restore .npmrc        # si .npmrc está versionado
+# si .npmrc no está versionado: rm .npmrc
+git status                # confirma que .npmrc no aparece modificado
+```
+
+- **Antes de cada commit:** `git status` no debe mostrar `.npmrc` ni `pnpm-lock.yaml` modificados por accidente. Si el repositorio todavía tiene la línea fija, se borra una vez y se hace un commit aparte.
+
+## 5. Clonar, actualizar y trabajar con ramas
+
+```bash
+# Primera vez
+cd ~/Desktop/github
+git clone https://github.com/Narulian/floorplan-app.git
+cd floorplan-app
+pnpm install --frozen-lockfile
+
+# Traer cambios nuevos
+git pull origin main
+pnpm install --frozen-lockfile
+```
+
+Hace falta tener acceso de colaborador al repositorio. **No se sube directo a `main`**: cada cambio va en una rama y se une con una solicitud de incorporación (pull request) que revisa el otro integrante.
+
+```bash
+git switch -c feat/nombre-corto
+git add <archivos>              # evita "git add ." sin revisar git status
+git commit -m "mensaje claro de lo que cambia"
+git push -u origin feat/nombre-corto
+```
+
+## 6. Iniciar y verificar a mano
+
+```bash
+pnpm --filter web dev                  # app web (también: pnpm dev:web)
+pnpm --filter @floorplan/shared test   # pruebas
+pnpm -r typecheck                      # verificación de tipos
+pnpm --filter web build                # build de producción
+pnpm audit                             # dependencias con vulnerabilidades conocidas
+```
+
+Ejecuta los comandos **desde la carpeta del repositorio** (`floorplan-app`), no desde la carpeta que la contiene.
+
+**Detección de muebles por foto:** la primera vez descarga el modelo de reconocimiento (unos 20 MB). Antes de una demo, ábrela una vez con Internet para que quede en la caché del navegador, y comprueba en ese PC que la red de la universidad permite la descarga.
+
+## 7. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `node` o `npm` no se reconocen | Falta el PATH: revisa la sección 3.2, o usa `iniciar-app.bat` |
+| `Exec format error` o `\377\376export` al cargar `.bashrc` | El archivo quedó en UTF-16: bórralo y recréalo desde Git Bash (3.2) |
+| `Cannot find module ... vite` | Faltan dependencias: `pnpm install --frozen-lockfile` |
+| Error de antigüedad mínima de paquetes (minimum release age) | Sección 4 |
+| PowerShell bloquea `pnpm.ps1` | Usa Git Bash, o ejecuta `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| El puerto 5173 está ocupado | Vite usa el siguiente y lo muestra en la ventana |
+| `fatal: not a git repository` | Estás fuera de la carpeta del repositorio |
+| `git push` rechazado | No tienes acceso al repositorio o la rama no existe en el remoto |
+| El archivo `.bat` falla con errores raros | Debe tener finales de línea CRLF; agrega `*.bat text eol=crlf` a `.gitattributes` |
+
+## 8. Qué no se sube a git
+
+`.env`, `local.settings.json`, credenciales, `node_modules/`, `dist/` y `tools/`. Los archivos de ejemplo son `.env.example` y `local.settings.json.example`.

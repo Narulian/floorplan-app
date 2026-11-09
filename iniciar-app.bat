@@ -2,90 +2,153 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 set "EXIT_CODE=0"
+set "MODE=%~1"
 
-:: 1. Configurar regla en .npmrc para evitar bloqueo ERR-PNPM-MINIMUM-RELEASE-AGE-VIOLATION
-if not exist ".npmrc" (
-    echo minimum-release-age=0> .npmrc
-) else (
-    findstr /C:"minimum-release-age=0" .npmrc >nul 2>&1
-    if errorlevel 1 (
-        echo minimum-release-age=0>> .npmrc
-    )
-)
+:: ==========================================================================
+:: Floorplan Studio - lanzador de un clic (Windows, sin permisos de administrador)
+::   iniciar-app.bat             instala dependencias y abre la app web
+::   iniciar-app.bat verificar   corre pruebas, verificacion de tipos y build
+:: No modifica .npmrc de forma permanente (ver docs\instalacion-portatil.md).
+:: ==========================================================================
 
-:: 2. Vincular Node local si existe en tools\node-portable
+:: 1. Node portatil dentro del repositorio (tools\node-portable)
 if exist "tools\node-portable\node.exe" (
     set "PATH=%CD%\tools\node-portable;!PATH!"
 )
 
-:: 3. Buscar Node automaticamente en Downloads si aun no esta en PATH
+:: 2. Si no hay Node, buscar carpetas node-v* en Descargas (gana la ultima por nombre)
 where node >nul 2>nul
 if errorlevel 1 (
     for /d %%D in ("%USERPROFILE%\Downloads\node-v*") do (
-        if exist "%%D\node.exe" (
-            set "PATH=%%D;!PATH!"
-        )
+        if exist "%%D\node.exe" set "NODE_DIR=%%D"
     )
+    if defined NODE_DIR set "PATH=!NODE_DIR!;!PATH!"
 )
 
-:: 4. Validar si Node.js esta disponible
+:: 3. Validar Node
 where node >nul 2>nul
 if errorlevel 1 goto node_missing
+echo Version de Node.js:
+call node -v
 
-:: 5. Validar o instalar pnpm
+:: 4. Validar o instalar pnpm
 where pnpm >nul 2>nul
 if not errorlevel 1 goto pnpm_ready
 
-echo No se encontro pnpm. Intentando instalar o habilitar...
-call corepack enable >nul 2>&1
-call corepack prepare pnpm@latest --activate >nul 2>&1
-where pnpm >nul 2>nul
-if not errorlevel 1 goto pnpm_ready
+echo No se encontro pnpm. Intentando habilitarlo...
+where corepack >nul 2>nul
+if not errorlevel 1 (
+    call corepack enable pnpm >nul 2>&1
+    where pnpm >nul 2>nul
+    if not errorlevel 1 goto pnpm_ready
+)
 
-echo Instalando pnpm via npm autorizando scripts...
+echo Instalando pnpm con npm...
 call npm install -g --allow-scripts=pnpm pnpm >nul 2>&1
 where pnpm >nul 2>nul
 if not errorlevel 1 goto pnpm_ready
+call npm install -g pnpm >nul 2>&1
+where pnpm >nul 2>nul
+if not errorlevel 1 goto pnpm_ready
 
+echo No se pudo instalar pnpm de forma global. Se usara npx pnpm, que es mas lento.
 set "PNPM_CMD=npx pnpm"
-goto install_deps
+goto show_versions
 
 :pnpm_ready
 set "PNPM_CMD=pnpm"
 
-:install_deps
-if not exist "node_modules\" (
-    echo Primera instalacion: instalando dependencias con %PNPM_CMD% install...
-    call %PNPM_CMD% install
-    if errorlevel 1 goto install_failed
-)
+:show_versions
+echo Version de pnpm:
+call %PNPM_CMD% -v
 
-echo Iniciando la aplicacion web...
-call %PNPM_CMD% --filter web dev -- --open
+:: 5. Instalar dependencias (siempre; si ya estan al dia es casi instantaneo)
+echo.
+echo Verificando dependencias del proyecto...
+call %PNPM_CMD% install --frozen-lockfile
+if not errorlevel 1 goto deps_ready
+
+echo.
+echo La instalacion normal fallo. Reintentando con la antiguedad minima de paquetes
+echo desactivada SOLO durante esta instalacion. No queda guardado en el repositorio.
+set "NPMRC_BACKUP=%TEMP%\floorplan-npmrc.bak"
+set "HAD_NPMRC=0"
+if exist ".npmrc" (
+    copy /y ".npmrc" "%NPMRC_BACKUP%" >nul
+    set "HAD_NPMRC=1"
+)
+>> ".npmrc" echo.
+>> ".npmrc" echo minimum-release-age=0
+call %PNPM_CMD% install
+set "INSTALL_RC=!errorlevel!"
+if "!HAD_NPMRC!"=="1" (
+    copy /y "%NPMRC_BACKUP%" ".npmrc" >nul
+) else (
+    del /q ".npmrc" >nul 2>&1
+)
+if not "!INSTALL_RC!"=="0" goto install_failed
+echo.
+echo Instalacion lista. Si git muestra pnpm-lock.yaml modificado, revisalo antes de subirlo.
+
+:deps_ready
+if /i "%MODE%"=="verificar" goto verify
+
+:: 6. Iniciar la aplicacion web
+echo.
+echo Iniciando la aplicacion web. Si el navegador no se abre solo, usa la direccion que muestra Vite.
+echo Para detenerla, presiona Ctrl+C.
+call %PNPM_CMD% --filter web dev --open
 if errorlevel 1 goto dev_failed
+goto finish
+
+:verify
+echo.
+echo === Pruebas del paquete compartido ===
+call %PNPM_CMD% --filter @floorplan/shared test
+if errorlevel 1 goto verify_failed
+echo.
+echo === Verificacion de tipos ===
+call %PNPM_CMD% -r typecheck
+if errorlevel 1 goto verify_failed
+echo.
+echo === Build del cliente web ===
+call %PNPM_CMD% --filter web build
+if errorlevel 1 goto verify_failed
+echo.
+echo Verificacion completa: pruebas, tipos y build sin errores.
 goto finish
 
 :node_missing
 echo =========================================================================
-echo ERROR: No se encontro Node.js en el sistema ni en rutas portatiles.
+echo ERROR: No se encontro Node.js.
 echo Para PCs de universidad sin permisos de administrador:
-echo   1. Descarga el ZIP binario de Node.js (ej. node-v24.21.0-win-x64.zip).
-echo   2. Extrae su contenido dentro de: floorplan-app\tools\node-portable\
-echo      (debe quedar el archivo floorplan-app\tools\node-portable\node.exe)
-echo Revisa la guia docs\instalacion-portatil.md para mas informacion.
+echo   1. Descarga el ZIP de Node.js para Windows x64 (version LTS vigente).
+echo   2. Descomprimelo en una de estas ubicaciones:
+echo      - floorplan-app\tools\node-portable\   (node.exe debe quedar ahi)
+echo      - Descargas\node-v...-win-x64\         (se detecta automaticamente)
+echo Mas informacion: docs\instalacion-portatil.md
 echo =========================================================================
 set "EXIT_CODE=1"
 goto finish
 
 :install_failed
-echo ERROR: No se pudieron instalar las dependencias con %PNPM_CMD% install.
-echo Revisa la conexion a Internet y vuelve a intentar.
+echo.
+echo ERROR: No se pudieron instalar las dependencias.
+echo Revisa la conexion a Internet y los mensajes anteriores.
+echo Si .npmrc aparece modificado en git, restauralo con: git restore .npmrc
 set "EXIT_CODE=1"
 goto finish
 
 :dev_failed
+echo.
 echo ERROR: No se pudo iniciar el servidor web.
-echo Revisa los mensajes anteriores o ejecuta 'pnpm --filter web dev' manualmente.
+echo Revisa los mensajes anteriores o ejecuta manualmente: pnpm --filter web dev
+set "EXIT_CODE=1"
+goto finish
+
+:verify_failed
+echo.
+echo ERROR: La verificacion fallo. Revisa el paso que se detuvo mas arriba.
 set "EXIT_CODE=1"
 
 :finish
