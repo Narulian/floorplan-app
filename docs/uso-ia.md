@@ -19,6 +19,24 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 2026-11-09 — Reconocimiento por foto por habitación, selección flexible de color e historial unificado (Fase 2)
+
+- **Solicitud:**
+  1. Integrar el reconocimiento por foto desde el panel de detalle de cada habitación (`RoomDetailPanel`), delimitando la creación de muebles al contorno interior sin solapamientos.
+  2. Flexibilizar la selección de color sobre foto (mínimo 1 y máximo 3 puntos por objetivo) con auto-avance automático de pared a piso al llegar al límite y permitir la aplicación de color aunque la foto no detecte muebles.
+  3. Implementar edición manual y estandarización de colores independiente para paredes y suelos, excluyendo explícitamente a los muebles de dicha estandarización.
+  4. Permitir el bloqueo/desbloqueo (tecla `E`) de color para paredes y suelos sin desplegar mallas o sprites de candado en la vista 3D.
+  5. Unificar el historial de Deshacer/Rehacer en el contexto compartido para que opere tanto en 2D como en 3D y capture cambios de color, estandarización y estados de bloqueo.
+  6. **Restricción explícita:** No ejecutar pruebas unitarias ni de integración durante la sesión.
+- **Generado o ajustado:**
+  - `RoomDetailPanel.tsx` / `FurnitureFromPhotoModal.tsx`: integración del flujo de escaneo acotado a la habitación seleccionada y validación de espacio disponible dentro del contorno.
+  - `usePhotoFurnitureDetection` / modal de foto: lógica de selección con contadores 1/3 a 3/3, auto-avance de objetivo y cálculo promedio de color.
+  - `ProjectContext.tsx` y `useFloorPlanHistory.ts`: refactorización del historial compartido para capturar acciones discretas (colores, bloqueos de pared/piso/mueble, estandarizaciones) e invalidar la pila de rehacer ante nuevas escrituras.
+  - `Editor2DScreen.tsx` y `Editor3DScreen.tsx`: inclusión de opciones independientes para "Estandarizar paredes" y "Estandarizar suelos", habilitando Deshacer/Rehacer en 3D.
+  - `WallDetailPanel.tsx` / `RoomDetailPanel.tsx`: controles de color manual y soporte de bloqueo.
+- **Verificación:**
+  - *Reportada por Copilot / Asistente:* `pnpm --filter web typecheck` y `pnpm --filter web build` ejecutados y pasados con éxito.
+
 ### 2026-11-05 — Reordenamiento de flujos, alineación 2D/3D y corrección de errores de React (Fases 1, 1.1 y 1.2)
 
 - **Solicitud:** 

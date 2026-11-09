@@ -44,6 +44,7 @@ export interface Room {
   furniture: FurnitureItem[]
   wallColor?: string
   floorColor?: string
+  floorLocked?: boolean
 }
 
 export interface Wall {
@@ -54,6 +55,7 @@ export interface Wall {
   heightMeters: number
   roomIds: string[]
   locked: boolean
+  color?: string
 }
 
 export interface FloorPlan {

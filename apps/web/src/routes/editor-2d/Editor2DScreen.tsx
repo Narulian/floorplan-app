@@ -5,6 +5,8 @@ import {
   addRoom,
   calculateArea,
   deleteWallAndMergeRooms,
+  getBounds,
+  getWallColor,
   getSnapPoint,
   pointOnRoomBoundary,
   samePoint,
@@ -15,7 +17,9 @@ import {
 import Button from '../../components/Button'
 import InstructionsPanel from '../../components/InstructionsPanel'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
+import WallDetailPanel from '../../components/WallDetailPanel'
 import { useProject } from '../../context/ProjectContext'
+import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
 import Canvas2D from './Canvas2D'
 import { useFloorPlanHistory } from './useFloorPlanHistory'
@@ -30,9 +34,20 @@ export default function Editor2DScreen() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(null)
+  const [photoRoomId, setPhotoRoomId] = useState<string | null>(null)
   const wallDragSnapshotRef = useRef<FloorPlan | null>(null)
   const wallDragChangedRef = useRef(false)
-  const { floorPlan, setFloorPlan, toggleWallLock, moveFurniture } = useProject()
+  const {
+    floorPlan,
+    setFloorPlan,
+    toggleWallLock,
+    toggleFloorLock,
+    updateWallColor,
+    updateFloorColor,
+    standardizeWallColors,
+    standardizeFloorColors,
+    moveFurniture,
+  } = useProject()
   const { addPoint, closed, draft, reset, undo: undoDraft } = useWallDrawing()
   const clearSelection = useCallback(() => {
     setSelectedWallId(null)
@@ -40,13 +55,13 @@ export default function Editor2DScreen() {
     setSelectedFurnitureId(null)
   }, [])
   const {
-    past,
-    future,
+    canUndo,
+    canRedo,
     updateFloorPlan,
     undo: undoFloorPlan,
     redo: redoWall,
     recordSnapshot,
-  } = useFloorPlanHistory({ floorPlan, setFloorPlan, setSaved, clearSelection })
+  } = useFloorPlanHistory({ setSaved, clearSelection })
   const area = useMemo(
     () => floorPlan.rooms.reduce((sum, room) => sum + calculateArea(room.outline), 0),
     [floorPlan.rooms],
@@ -83,12 +98,12 @@ export default function Editor2DScreen() {
     setMode('select')
   }, [commitDraft, mode])
   const toggleSelectedLock = useCallback(() => {
-    if (mode !== 'select' || !selectedWallId) return
-    const wall = floorPlan.walls.find((item) => item.id === selectedWallId)
-    if (!wall) return
-    toggleWallLock(wall.id)
+    if (mode !== 'select') return
+    if (selectedWallId) toggleWallLock(selectedWallId)
+    else if (selectedRoomId) toggleFloorLock(selectedRoomId)
+    else return
     setSaved(false)
-  }, [floorPlan.walls, mode, selectedWallId, toggleWallLock])
+  }, [mode, selectedRoomId, selectedWallId, toggleFloorLock, toggleWallLock])
   const deleteSelectedWall = useCallback(() => {
     if (!selectedWallId) return
     const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId)
@@ -151,6 +166,16 @@ export default function Editor2DScreen() {
   ), [floorPlan.rooms])
   const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId) ?? null
   const selectedRoom = floorPlan.rooms.find((room) => room.id === selectedRoomId) ?? null
+  const photoRoom = floorPlan.rooms.find((room) => room.id === photoRoomId) ?? null
+  const standardWallColor = selectedWall
+    ? getWallColor(selectedWall, floorPlan.rooms)
+    : selectedRoom
+      ? (() => {
+          const wall = floorPlan.walls.find((item) => item.roomIds.includes(selectedRoom.id))
+          return wall ? getWallColor(wall, floorPlan.rooms) : null
+        })()
+      : null
+  const standardFloorColor = selectedRoom ? selectedRoom.floorColor ?? '#e7eee9' : null
 
   const onWallDragStart = useCallback(() => {
     wallDragSnapshotRef.current = floorPlan
@@ -235,7 +260,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !past.length}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!future.length}><span>↷</span></Button><Button variant="secondary" onClick={save}>{saved ? 'Guardado' : 'Guardar'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{saved ? 'Guardado' : 'Guardar'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         <aside className="sidebar">
@@ -252,10 +277,12 @@ export default function Editor2DScreen() {
                 className={`tool ${selectedWall?.locked ? 'active' : ''}`}
                 onClick={toggleSelectedLock}
                 shortcut={EDITOR_MODE_SHORTCUTS.toggleLock.toUpperCase()}
-                disabled={!selectedWall || drawing}
-                title="Bloquear o desbloquear la pared seleccionada"
+                disabled={(!selectedWall && !selectedRoom) || drawing}
+                title="Bloquear o desbloquear el color seleccionado"
               >
-                {selectedWall?.locked ? '🔒 Desbloquear pared' : '🔒 Bloquear pared'}
+                {selectedWall?.locked || selectedRoom?.floorLocked
+                  ? `🔒 Desbloquear ${selectedWall ? 'pared' : 'piso'}`
+                  : `🔒 Bloquear ${selectedWall ? 'pared' : 'piso'}`}
               </Button>
             </div>
             <div className="shortcut-legend">Q seleccionar · W generar pared · E bloquear · Enter confirmar · Esc cancelar</div>
@@ -263,7 +290,24 @@ export default function Editor2DScreen() {
           <div className="sidebar-footer"><span className="status-dot" />{saved ? 'Todos los cambios guardados' : 'Cambios sin guardar'}</div>
         </aside>
         <section className="canvas-area">
-          <div className="canvas-toolbar"><div className="toolbar-title">PISO {floorPlan.level} · VISTA SUPERIOR</div><div className="zoom-controls"><span>{floorPlan.rooms.length} habitaciones</span></div></div>
+          <div className="canvas-toolbar">
+            <div className="toolbar-title">PISO {floorPlan.level} · VISTA SUPERIOR</div>
+            <div className="zoom-controls">
+              <span>{floorPlan.rooms.length} habitaciones</span>
+              <Button variant="secondary" disabled={!standardWallColor} onClick={() => {
+                if (!standardWallColor) return
+                standardizeWallColors(standardWallColor)
+                setSaved(false)
+              }}>
+                Estandarizar paredes
+              </Button>
+              <Button variant="secondary" disabled={!standardFloorColor} onClick={() => {
+                if (!standardFloorColor) return
+                standardizeFloorColors(standardFloorColor)
+                setSaved(false)
+              }}>Estandarizar suelos</Button>
+            </div>
+          </div>
           <div className="scene scene-2d" style={{ position: 'relative' }}>
             <InstructionsPanel editor="2d" />
             <div className="drawing-grid" />
@@ -307,14 +351,31 @@ export default function Editor2DScreen() {
           <div className="area-card"><span>Superficie total</span><strong>{area.toFixed(2)} <small>m²</small></strong></div>
           {selectedWall ? (
             <>
-              <div className="measurement-row"><span>Longitud</span><strong>{Math.hypot(selectedWall.end.x - selectedWall.start.x, selectedWall.end.y - selectedWall.start.y).toFixed(2)} m</strong></div>
-              <div className="measurement-row"><span>Habitaciones</span><strong>{selectedWall.roomIds.map((id) => floorPlan.rooms.find((room) => room.id === id)?.name ?? id).join(' / ') || '—'}</strong></div>
-              {selectedWall.locked && <div className="detail-tip">🔒 Muro bloqueado. Pulsa E para desbloquearlo antes de eliminarlo.</div>}
+              <WallDetailPanel
+                wall={selectedWall}
+                rooms={floorPlan.rooms}
+                color={getWallColor(selectedWall, floorPlan.rooms)}
+                onColorChange={(color) => {
+                  updateWallColor(selectedWall.id, color)
+                  setSaved(false)
+                }}
+                onToggleLock={toggleSelectedLock}
+              />
               <Button className="button-primary full-button" onClick={deleteSelectedWall} disabled={selectedWall.locked}>Eliminar muro</Button>
             </>
           ) : selectedRoom ? (
             <>
-              <RoomDetailPanel room={selectedRoom} surface={calculateArea(selectedRoom.outline)} furniture={selectedRoom.furniture} />
+              <RoomDetailPanel
+                room={selectedRoom}
+                surface={calculateArea(selectedRoom.outline)}
+                furniture={selectedRoom.furniture}
+                onRecognizeFromPhoto={() => setPhotoRoomId(selectedRoom.id)}
+                onFloorColorChange={(color) => {
+                  updateFloorColor(selectedRoom.id, color)
+                  setSaved(false)
+                }}
+                onToggleFloorLock={toggleSelectedLock}
+              />
               {(selectedRoom.furniture.some((item) => item.locked) || floorPlan.walls.some((wall) => wall.locked && wall.roomIds.includes(selectedRoom.id))) && <div className="detail-tip">Desbloquea sus elementos antes de eliminar este recinto.</div>}
               <Button
                 className="button-primary full-button"
@@ -333,6 +394,14 @@ export default function Editor2DScreen() {
           <Link className="button button-primary full-button" to="/editor-3d">Ver en 3D <span>→</span></Link>
         </aside>
       </section>
+      {photoRoom && photoRoomId && (
+        <FurnitureFromPhotoModal
+          roomId={photoRoomId}
+          roomBounds={getBounds(photoRoom.outline)}
+          onClose={() => setPhotoRoomId(null)}
+          onComplete={() => setSaved(false)}
+        />
+      )}
     </main>
   )
 }

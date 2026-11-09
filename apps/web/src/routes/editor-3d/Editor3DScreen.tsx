@@ -1,17 +1,39 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { calculateArea, getBounds, getWallColor } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
 import type { FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
 import InstructionsPanel from '../../components/InstructionsPanel'
+import RoomDetailPanel from '../../components/RoomDetailPanel'
+import WallDetailPanel from '../../components/WallDetailPanel'
 import { useProject } from '../../context/ProjectContext'
+import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import FurnitureDetailPanel from './FurnitureDetailPanel'
 import Scene3D from './Scene3D'
 
 export default function Editor3DScreen() {
-  const { floorPlan, setFloorPlan, toggleFurnitureLock } = useProject()
+  const {
+    floorPlan,
+    setFloorPlan,
+    commitFloorPlan,
+    canUndo,
+    canRedo,
+    undoFloorPlan,
+    redoFloorPlan,
+    toggleFurnitureLock,
+    toggleWallLock,
+    toggleFloorLock,
+    updateWallColor,
+    updateFloorColor,
+    standardizeWallColors,
+    standardizeFloorColors,
+  } = useProject()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
+  const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
+  const [photoRoomId, setPhotoRoomId] = useState<string | null>(null)
   const [firstPerson, setFirstPerson] = useState(false)
   const [showRoomLabels, setShowRoomLabels] = useState(true)
   const [furnitureDragging, setFurnitureDragging] = useState(false)
@@ -24,21 +46,57 @@ export default function Editor3DScreen() {
   const effectiveWallHeight = hasDefinedWallHeight ? wallHeight : ALTURA_MINIMA_RECINTO_HABITABLE
   const wallHeightWarning = hasDefinedWallHeight && wallHeight < ALTURA_MINIMA_RECINTO_HABITABLE
   const selected = furniture.find((item) => item.id === selectedId) ?? null
+  const selectedRoom = floorPlan.rooms.find((room) => room.id === selectedRoomId) ?? null
+  const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId) ?? null
+  const photoRoom = floorPlan.rooms.find((room) => room.id === photoRoomId) ?? null
+  const standardWallColor = selectedWall
+    ? getWallColor(selectedWall, floorPlan.rooms)
+    : selectedRoom
+      ? (() => {
+          const wall = floorPlan.walls.find((item) => item.roomIds.includes(selectedRoom.id))
+          return wall ? getWallColor(wall, floorPlan.rooms) : null
+        })()
+      : null
+  const standardFloorColor = selectedRoom ? selectedRoom.floorColor ?? '#e7eee9' : null
   const save = useCallback(() => setSaved(true), [])
   const handleFurnitureDraggingChange = useCallback((dragging: boolean) => setFurnitureDragging(dragging), [])
+  const undo = useCallback(() => {
+    if (!canUndo) return
+    undoFloorPlan()
+    setSelectedId(null)
+    setSelectedRoomId(null)
+    setSelectedWallId(null)
+    setSaved(false)
+  }, [canUndo, undoFloorPlan])
+  const redo = useCallback(() => {
+    if (!canRedo) return
+    redoFloorPlan()
+    setSelectedId(null)
+    setSelectedRoomId(null)
+    setSelectedWallId(null)
+    setSaved(false)
+  }, [canRedo, redoFloorPlan])
   useKeyboardShortcuts({
     mode: 'select',
-    onCancel: () => setSelectedId(null),
+    onCancel: () => {
+      setSelectedId(null)
+      setSelectedRoomId(null)
+      setSelectedWallId(null)
+    },
     onSave: save,
+    onUndo: undo,
+    onRedo: redo,
     onToggleLock: () => {
-      if (!selected) return
-      toggleFurnitureLock(selected.id)
+      if (selectedWall) toggleWallLock(selectedWall.id)
+      else if (selectedRoom) toggleFloorLock(selectedRoom.id)
+      else if (selected) toggleFurnitureLock(selected.id)
+      else return
       setSaved(false)
     },
   })
 
   const updateFurniture = useCallback((updated: FurnitureItem) => {
-    setFloorPlan((current) => ({
+    commitFloorPlan((current) => ({
       ...current,
       rooms: current.rooms.map((room) => ({
         ...room,
@@ -46,7 +104,7 @@ export default function Editor3DScreen() {
       })),
     }))
     setSaved(false)
-  }, [setFloorPlan])
+  }, [commitFloorPlan])
 
   const moveFurniture = useCallback((itemId: string, position: [number, number, number]) => {
     setFloorPlan((current) => ({
@@ -64,7 +122,7 @@ export default function Editor3DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="secondary" onClick={save}>{saved ? 'Guardado' : 'Guardar'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={save}>{saved ? 'Guardado' : 'Guardar'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         <aside className="sidebar">
@@ -91,7 +149,19 @@ export default function Editor3DScreen() {
             <div className="canvas-toolbar-controls">
               <label className="wall-height-control">Altura de muros<input aria-label="Altura de muros en metros" type="number" min="0.1" step="0.1" value={wallHeightInput} onChange={(event) => setWallHeightInput(event.currentTarget.value)} /><span>m</span></label>
               {wallHeightWarning && <div className="wall-height-warning" role="status"><span aria-hidden="true">⚠</span> Bajo el mínimo OGUC para recintos habitables (2,30 m)</div>}
-              <div className="zoom-controls"><button onClick={() => setFirstPerson((current) => !current)}>{firstPerson ? 'Vista orbital' : 'Recorrer espacio'}</button></div>
+              <div className="zoom-controls">
+                <Button variant="secondary" disabled={!standardWallColor} onClick={() => {
+                  if (!standardWallColor) return
+                  standardizeWallColors(standardWallColor)
+                  setSaved(false)
+                }}>Estandarizar paredes</Button>
+                <Button variant="secondary" disabled={!standardFloorColor} onClick={() => {
+                  if (!standardFloorColor) return
+                  standardizeFloorColors(standardFloorColor)
+                  setSaved(false)
+                }}>Estandarizar suelos</Button>
+                <button onClick={() => setFirstPerson((current) => !current)}>{firstPerson ? 'Vista orbital' : 'Recorrer espacio'}</button>
+              </div>
             </div>
           </div>
           <div className="scene" style={{ position: 'relative' }}>
@@ -103,15 +173,76 @@ export default function Editor3DScreen() {
               onFurnitureDraggingChange={handleFurnitureDraggingChange}
               wallHeight={effectiveWallHeight}
               onMoveFurniture={moveFurniture}
-              onSelectFurniture={(item) => setSelectedId(item.id)}
+              onSelectFurniture={(item) => {
+                setSelectedId(item.id)
+                setSelectedRoomId(null)
+                setSelectedWallId(null)
+              }}
+              onSelectRoom={(roomId) => {
+                setSelectedRoomId(roomId)
+                setSelectedId(null)
+                setSelectedWallId(null)
+              }}
+              onSelectWall={(wallId) => {
+                setSelectedWallId(wallId)
+                setSelectedRoomId(null)
+                setSelectedId(null)
+              }}
+              selectedRoomId={selectedRoomId}
+              selectedWallId={selectedWallId}
               selectedId={selectedId}
               showRoomLabels={showRoomLabels}
             />
             <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>W</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear · 🔒 los bloqueados no se mueven</div>
           </div>
         </section>
-        <FurnitureDetailPanel item={selected} onChange={updateFurniture} />
+        {selectedWall ? (
+          <aside className="detail-sidebar">
+            <div className="eyebrow">RESUMEN</div>
+            <h2>Muro seleccionado</h2>
+            <WallDetailPanel
+              wall={selectedWall}
+              rooms={floorPlan.rooms}
+              color={getWallColor(selectedWall, floorPlan.rooms)}
+              onColorChange={(color) => {
+                updateWallColor(selectedWall.id, color)
+                setSaved(false)
+              }}
+              onToggleLock={() => {
+                toggleWallLock(selectedWall.id)
+                setSaved(false)
+              }}
+            />
+          </aside>
+        ) : selectedRoom ? (
+          <aside className="detail-sidebar">
+            <div className="eyebrow">RESUMEN</div>
+            <h2>Recinto seleccionado</h2>
+            <RoomDetailPanel
+              room={selectedRoom}
+              surface={calculateArea(selectedRoom.outline)}
+              furniture={selectedRoom.furniture}
+              onRecognizeFromPhoto={() => setPhotoRoomId(selectedRoom.id)}
+              onFloorColorChange={(color) => {
+                updateFloorColor(selectedRoom.id, color)
+                setSaved(false)
+              }}
+              onToggleFloorLock={() => {
+                toggleFloorLock(selectedRoom.id)
+                setSaved(false)
+              }}
+            />
+          </aside>
+        ) : <FurnitureDetailPanel item={selected} onChange={updateFurniture} />}
       </section>
+      {photoRoom && photoRoomId && (
+        <FurnitureFromPhotoModal
+          roomId={photoRoomId}
+          roomBounds={getBounds(photoRoom.outline)}
+          onClose={() => setPhotoRoomId(null)}
+          onComplete={() => setSaved(false)}
+        />
+      )}
     </main>
   )
 }

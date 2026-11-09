@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import type { ColorRegion, RegionPoint } from './usePhotoFurnitureDetection'
 
 interface RegionMarkerProps {
@@ -14,6 +14,13 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
   const [mode, setMode] = useState<MarkingMode>('wall')
   const [wallPoints, setWallPoints] = useState<RegionPoint[]>([])
   const [floorPoints, setFloorPoints] = useState<RegionPoint[]>([])
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(''), 1800)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
 
   const handleImageClick = (event: MouseEvent<HTMLImageElement>) => {
     if (disabled) return
@@ -25,8 +32,23 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
       y: Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)),
     }
 
-    if (mode === 'wall' && wallPoints.length < 3) setWallPoints((current) => [...current, point])
-    if (mode === 'floor' && floorPoints.length < 3) setFloorPoints((current) => [...current, point])
+    const activeCount = mode === 'wall' ? wallPoints.length : floorPoints.length
+    const nextMode = mode === 'wall' ? 'floor' : 'wall'
+    const nextCount = mode === 'wall' ? floorPoints.length : wallPoints.length
+    if (activeCount === 3) {
+      if (nextCount === 3) {
+        setNotice('Máximo 3 puntos por superficie.')
+        return
+      }
+      setMode(nextMode)
+      if (nextMode === 'wall') setWallPoints((current) => [...current, point])
+      else setFloorPoints((current) => [...current, point])
+      return
+    }
+
+    if (mode === 'wall') setWallPoints((current) => [...current, point])
+    else setFloorPoints((current) => [...current, point])
+    if (activeCount === 2 && nextCount < 3) setMode(nextMode)
   }
 
   const handleConfirm = () => {
@@ -40,8 +62,10 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
     <section className="region-marker" aria-labelledby="region-marker-title">
       <div className="region-marker-heading">
         <h3 id="region-marker-title">Marca paredes y suelo</h3>
-        <p>Selecciona al menos dos puntos de cada superficie para promediar sus colores.</p>
+        <p>Marca de uno a tres puntos por superficie. Puedes aplicar un solo objetivo.</p>
       </div>
+
+      <div className="region-marker-counts" aria-live="polite">Pared {wallPoints.length}/3 · Piso {floorPoints.length}/3</div>
 
       <div className="region-marker-modes" aria-label="Superficie a marcar">
         <button
@@ -50,18 +74,14 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
           aria-pressed={mode === 'wall'}
           disabled={disabled}
           onClick={() => setMode('wall')}
-        >
-          Paredes · {wallPoints.length}/3
-        </button>
+        >Pared</button>
         <button
           type="button"
           className={`region-marker-mode floor-mode${mode === 'floor' ? ' active' : ''}`}
           aria-pressed={mode === 'floor'}
           disabled={disabled}
           onClick={() => setMode('floor')}
-        >
-          Suelo · {floorPoints.length}/3
-        </button>
+        >Piso</button>
       </div>
 
       <div className={`region-marker-image-wrap ${mode}-marking`}>
@@ -73,10 +93,16 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
         />
         <svg className="region-marker-points" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {wallPoints.map((point, index) => (
-            <circle key={`wall-${index}`} cx={point.x * 100} cy={point.y * 100} r="1.8" className="wall-point" />
+            <g key={`wall-${index}`}>
+              <circle cx={point.x * 100} cy={point.y * 100} r="1.8" className="wall-point" />
+              <text x={point.x * 100} y={point.y * 100} className="point-number">{index + 1}</text>
+            </g>
           ))}
           {floorPoints.map((point, index) => (
-            <circle key={`floor-${index}`} cx={point.x * 100} cy={point.y * 100} r="1.8" className="floor-point" />
+            <g key={`floor-${index}`}>
+              <circle cx={point.x * 100} cy={point.y * 100} r="1.8" className="floor-point" />
+              <text x={point.x * 100} y={point.y * 100} className="point-number">{index + 1}</text>
+            </g>
           ))}
         </svg>
       </div>
@@ -91,19 +117,29 @@ export function RegionMarker({ imageUrl, disabled = false, onConfirm, onBack }: 
               ? setWallPoints((current) => current.slice(0, -1))
               : setFloorPoints((current) => current.slice(0, -1))}
           >
-            Deshacer punto
+            Deshacer último punto
           </button>
+          <button
+            type="button"
+            className="ghost-button"
+            disabled={disabled || (wallPoints.length === 0 && floorPoints.length === 0)}
+            onClick={() => {
+              setWallPoints([])
+              setFloorPoints([])
+            }}
+          >Borrar todos</button>
           <button type="button" className="button button-secondary" disabled={disabled} onClick={onBack}>Volver</button>
         </div>
         <button
           type="button"
           className="button button-primary"
-          disabled={disabled || wallPoints.length < 2 || floorPoints.length < 2}
+          disabled={disabled || (wallPoints.length === 0 && floorPoints.length === 0)}
           onClick={handleConfirm}
         >
           Analizar colores y muebles
         </button>
       </div>
+      {notice && <div className="region-marker-notice" role="status">{notice}</div>}
     </section>
   )
 }

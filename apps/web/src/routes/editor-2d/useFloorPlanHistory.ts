@@ -1,53 +1,45 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, type Dispatch, type SetStateAction } from 'react'
 import type { FloorPlan } from '@floorplan/shared'
+import { useProject } from '../../context/ProjectContext'
 
 interface UseFloorPlanHistoryOptions {
-  floorPlan: FloorPlan
-  setFloorPlan: Dispatch<SetStateAction<FloorPlan>>
   setSaved: Dispatch<SetStateAction<boolean>>
   clearSelection: () => void
 }
 
 export function useFloorPlanHistory({
-  floorPlan,
-  setFloorPlan,
   setSaved,
   clearSelection,
 }: UseFloorPlanHistoryOptions) {
-  const [past, setPast] = useState<FloorPlan[]>([])
-  const [future, setFuture] = useState<FloorPlan[]>([])
+  const {
+    canUndo,
+    canRedo,
+    commitFloorPlan,
+    recordFloorPlanSnapshot,
+    undoFloorPlan,
+    redoFloorPlan,
+  } = useProject()
 
-  const updateFloorPlan = useCallback((next: FloorPlan) => {
-    setPast((current) => [...current, floorPlan])
-    setFuture([])
-    setFloorPlan(next)
+  const updateFloorPlan = useCallback((next: SetStateAction<FloorPlan>) => {
+    commitFloorPlan(next)
     setSaved(false)
-  }, [floorPlan, setFloorPlan, setSaved])
+  }, [commitFloorPlan, setSaved])
 
   const undo = useCallback(() => {
-    const previous = past[past.length - 1]
-    if (!previous) return
-    setPast((current) => current.slice(0, -1))
-    setFuture((current) => [...current, floorPlan])
-    setFloorPlan(previous)
+    if (!canUndo) return
+    undoFloorPlan()
     clearSelection()
     setSaved(false)
-  }, [clearSelection, floorPlan, past, setFloorPlan, setSaved])
+  }, [canUndo, clearSelection, setSaved, undoFloorPlan])
 
   const redo = useCallback(() => {
-    const next = future[future.length - 1]
-    if (!next) return
-    setFuture((current) => current.slice(0, -1))
-    setPast((current) => [...current, floorPlan])
-    setFloorPlan(next)
+    if (!canRedo) return
+    redoFloorPlan()
     clearSelection()
     setSaved(false)
-  }, [clearSelection, floorPlan, future, setFloorPlan, setSaved])
+  }, [canRedo, clearSelection, redoFloorPlan, setSaved])
 
-  const recordSnapshot = useCallback((snapshot: FloorPlan) => {
-    setPast((current) => [...current, snapshot])
-    setFuture([])
-  }, [])
+  const recordSnapshot = recordFloorPlanSnapshot
 
-  return { past, future, updateFloorPlan, undo, redo, recordSnapshot }
+  return { canUndo, canRedo, updateFloorPlan, undo, redo, recordSnapshot }
 }

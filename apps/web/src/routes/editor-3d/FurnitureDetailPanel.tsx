@@ -1,6 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
 import { getBounds, type FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
+import ColorField from '../../components/ColorField'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 
@@ -33,8 +34,7 @@ export default function FurnitureDetailPanel({ item, onChange }: FurnitureDetail
       <aside className="detail-sidebar">
         <div className="eyebrow">{item.category.toUpperCase()}</div><h2>{item.name}</h2>
         <div className="detail-tip">{item.locked ? '🔒 Mueble bloqueado: no se puede mover. Pulsa E para desbloquearlo.' : 'Pulsa E para bloquear este mueble y evitar movimientos.'}</div>
-        <label className="field-label" htmlFor="furniture-color">Color</label>
-        <div className="color-field"><input id="furniture-color" type="color" value={item.color} onChange={(event) => onChange({ ...item, color: event.target.value })} /><span>{item.color.toUpperCase()}</span></div>
+        <ColorField id="furniture-color" label="Color" value={item.color} onChange={(color) => onChange({ ...item, color })} />
         <label className="field-label" htmlFor="furniture-note">Nota</label>
         <textarea id="furniture-note" rows={4} value={item.note} onChange={(event) => onChange({ ...item, note: event.target.value })} placeholder="Agrega una nota para este mueble" />
         <label className="field-label" htmlFor="furniture-photo">Foto de referencia</label>

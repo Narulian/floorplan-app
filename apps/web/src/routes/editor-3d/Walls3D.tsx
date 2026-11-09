@@ -1,15 +1,18 @@
 import { useMemo } from 'react'
 import { DoubleSide, Shape } from 'three'
-import { getBounds, type FloorPlan } from '@floorplan/shared'
+import { getBounds, getWallColor, type FloorPlan } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
-import LockMarker3D from './LockMarker3D'
 
 interface Walls3DProps {
   floorPlan: FloorPlan
   height?: number
+  onSelectRoom: (roomId: string) => void
+  selectedRoomId: string | null
+  onSelectWall: (wallId: string) => void
+  selectedWallId: string | null
 }
 
-export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABITABLE }: Walls3DProps) {
+export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABITABLE, onSelectRoom, selectedRoomId, onSelectWall, selectedWallId }: Walls3DProps) {
   const bounds = useMemo(
     () => getBounds(floorPlan.rooms.flatMap((room) => room.outline)),
     [floorPlan.rooms],
@@ -31,9 +34,19 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
         })
         shape.closePath()
         return (
-          <mesh key={`floor-${room.id}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} receiveShadow>
+          <mesh
+            key={`floor-${room.id}`}
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, 0.025, 0]}
+            receiveShadow
+            onClick={(event) => {
+              event.stopPropagation()
+              onSelectRoom(room.id)
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
             <shapeGeometry args={[shape]} />
-            <meshStandardMaterial color={room.floorColor ?? '#e7eee9'} side={DoubleSide} />
+            <meshStandardMaterial color={room.floorColor ?? '#e7eee9'} side={DoubleSide} emissive={selectedRoomId === room.id ? '#e17d52' : '#000000'} emissiveIntensity={0.12} />
           </mesh>
         )
       })}
@@ -49,15 +62,18 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
             rotation={[0, -angle, 0]}
             castShadow
             receiveShadow
+            onClick={(event) => {
+              event.stopPropagation()
+              onSelectWall(wall.id)
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
           >
             <boxGeometry args={[length, height, wall.thicknessMeters]} />
-            <meshStandardMaterial color={
-              wall.roomIds
-                .map((roomId) => floorPlan.rooms.find((room) => room.id === roomId)?.wallColor)
-                .find((color) => color !== undefined)
-                ?? (wall.roomIds.length === 2 ? '#315f5a' : '#123b4a')
-            } />
-            {wall.locked && <group position={[0, height / 2 + 0.12, 0]}><LockMarker3D /></group>}
+            <meshStandardMaterial
+              color={getWallColor(wall, floorPlan.rooms)}
+              emissive={selectedWallId === wall.id ? '#e17d52' : '#000000'}
+              emissiveIntensity={selectedWallId === wall.id ? 0.12 : 0}
+            />
           </mesh>
         )
       })}

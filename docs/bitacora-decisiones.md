@@ -1,5 +1,28 @@
 # Bitácora de decisiones
 
+## 2026-11-09 — Reconocimiento por foto delimitado por habitación y selección flexible de color
+
+- **Decisión:** Mover la acción de detección por foto de la pantalla general de inicio al panel de detalle de cada habitación (`RoomDetailPanel`), ajustando la regla de puntuación de color a un rango de 1 a 3 puntos con auto-avance de objetivo (pared → suelo).
+- **Motivo:** Evitar que los muebles detectados se posicionen en recintos incorrectos y permitir que el usuario aplique paletas de color a la pared o suelo sin estar obligado a marcar 3 puntos ni a haber detectado muebles en la imagen.
+- **Resultado:** Los muebles nuevos se validan contra el contorno real de la habitación receptora. Si no hay espacio suficiente, se notifica en el modal sin crear el objeto. La selección de color calcula el promedio de los puntos marcados (1 a 3) e ignora objetivos sin puntos.
+
+## 2026-11-09 — Historial de Deshacer/Rehacer unificado para 2D/3D con soporte de colores y bloqueos
+
+- **Decisión:** Mover la gestión de historial del estado local de `Editor2DScreen.tsx` al contexto compartido (`ProjectContext.tsx` y `useFloorPlanHistory.ts`), expandiendo las acciones registrables a modificaciones de color, acciones de estandarización y estados de bloqueo de muebles, paredes y suelos.
+- **Motivo:** Anteriormente, los cambios realizados en el visor 3D o las ediciones de color y bloqueo no quedaban registrados en la pila de deshacer, perdiéndose la capacidad de revertir cambios al alternar de vista.
+- **Resultado:** Deshacer/Rehacer funciona de manera transparente tanto en 2D como en 3D. Cualquier modificación posterior a un Deshacer invalida correctamente la pila de Rehacer.
+
+## 2026-11-09 — Estandarización independiente de colores de paredes y suelos
+
+- **Decisión:** Separar la función de estandarización global en dos acciones independientes: **Estandarizar paredes** y **Estandarizar suelos**, excluyendo explícitamente a los muebles de esta operación.
+- **Motivo:** Mantener la coherencia estética de las superficies arquitectónicas sin sobreescribir los colores personalizados de los elementos mobiliarios del proyecto.
+- **Resultado:** Cada botón propaga únicamente el color seleccionado hacia los muros o suelos del plano que no se encuentren en estado bloqueado.
+
+## 2026-11-09 — Bloqueo de color en paredes y suelos sin representación visual en 3D
+
+- **Decisión:** Permitir el bloqueo de edición de color en paredes y suelos usando el atajo `E`, manteniendo la vista 3D libre de mallas o sprites de candados para estas superficies.
+- **Motivo:** Proteger las superficies de cambios accidentales durante estandarizaciones masivas sin recargar visualmente la renderización tridimensional del piso.
+
 ## 2026-11-05 — Corrección de la transformación de coordenadas y límites de arrastre en editor 2D
 
 - **Decisión:** Rehacer la función `dragBoundFunc` en `Canvas2D.tsx` para realizar la conversión estricta de coordenadas de escenario (píxeles de Konva con offset y escala) a coordenadas de mundo (metros del plano).

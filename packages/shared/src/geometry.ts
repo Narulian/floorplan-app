@@ -7,6 +7,12 @@ export interface Bounds2D {
   maxY: number
 }
 
+export function getWallColor(wall: Wall, rooms: Room[]) {
+  return wall.color
+    ?? wall.roomIds.map((roomId) => rooms.find((room) => room.id === roomId)?.wallColor).find(Boolean)
+    ?? (wall.roomIds.length === 2 ? '#315f5a' : '#123b4a')
+}
+
 export function getBounds(points: Point2D[]): Bounds2D | null {
   if (points.length === 0) return null
 

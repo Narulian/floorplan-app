@@ -24,8 +24,8 @@ export interface ColorRegion {
 
 export interface ImageAnalysis {
   furniture: DetectedFurniture[]
-  wallColor: string
-  floorColor: string
+  wallColor: string | null
+  floorColor: string | null
 }
 
 const COCO_TO_CATEGORY: Record<string, FurnitureDetectionCategory> = {
@@ -66,10 +66,12 @@ function extractColorFromRegion(
   height: number,
   region: ColorRegion,
 ) {
+  if (region.points.length === 0) return null
+
   let red = 0
   let green = 0
   let blue = 0
-  let count = 0
+  let pointCount = 0
   const radius = Math.max(1, Math.min(region.radius, 0.1) * Math.min(width, height))
   const step = Math.max(1, Math.ceil(radius / 18))
 
@@ -81,6 +83,10 @@ function extractColorFromRegion(
     const right = Math.min(width, Math.ceil(centerX + radius + 1))
     const bottom = Math.min(height, Math.ceil(centerY + radius + 1))
     const regionData = context.getImageData(left, top, right - left, bottom - top)
+    let pointRed = 0
+    let pointGreen = 0
+    let pointBlue = 0
+    let pixels = 0
 
     for (let y = top; y < bottom; y += step) {
       for (let x = left; x < right; x += step) {
@@ -88,16 +94,23 @@ function extractColorFromRegion(
         const dy = y - centerY
         if (dx * dx + dy * dy > radius * radius) continue
         const offset = ((y - top) * regionData.width + (x - left)) * 4
-        red += regionData.data[offset]
-        green += regionData.data[offset + 1]
-        blue += regionData.data[offset + 2]
-        count += 1
+        pointRed += regionData.data[offset]
+        pointGreen += regionData.data[offset + 1]
+        pointBlue += regionData.data[offset + 2]
+        pixels += 1
       }
+    }
+
+    if (pixels > 0) {
+      red += pointRed / pixels
+      green += pointGreen / pixels
+      blue += pointBlue / pixels
+      pointCount += 1
     }
   }
 
-  if (count === 0) throw new Error('No se pudieron muestrear los puntos marcados en la imagen.')
-  return `rgb(${Math.round(red / count)}, ${Math.round(green / count)}, ${Math.round(blue / count)})`
+  if (pointCount === 0) throw new Error('No se pudieron muestrear los puntos marcados en la imagen.')
+  return `rgb(${Math.round(red / pointCount)}, ${Math.round(green / pointCount)}, ${Math.round(blue / pointCount)})`
 }
 
 function loadImage(blobUrl: string) {

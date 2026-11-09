@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
-import { getBounds, type FloorPlan, type FurnitureItem, type Point2D } from '@floorplan/shared'
+import { getBounds, getWallColor, type FloorPlan, type FurnitureItem, type Point2D } from '@floorplan/shared'
 import FurnitureIcon from './FurnitureIcons'
 
 interface Canvas2DProps {
@@ -179,8 +179,8 @@ export default function Canvas2D({
                     <Line
                       points={room.outline.flatMap((point) => [point.x, point.y])}
                       closed
-                      fill={room.id === selectedRoomId ? '#f3e1d8' : '#e7f0eb'}
-                      stroke={room.id === selectedRoomId ? '#e17d52' : '#c5d8d1'}
+                      fill={room.floorColor ?? '#e7f0eb'}
+                      stroke={room.id === selectedRoomId ? '#e17d52' : room.wallColor ?? '#c5d8d1'}
                       strokeWidth={1.5 / scale}
                       onClick={(event) => {
                         if (drawing) return
@@ -269,7 +269,9 @@ export default function Canvas2D({
                 <Line
                   key={wall.id}
                   points={[wall.start.x, wall.start.y, wall.end.x, wall.end.y]}
-                  stroke={wall.id === selectedWallId ? '#e17d52' : '#123b4a'}
+                  stroke={wall.id === selectedWallId
+                    ? '#e17d52'
+                    : getWallColor(wall, floorPlan.rooms)}
                   strokeWidth={wall.id === selectedWallId ? 7 / scale : 5 / scale}
                   hitStrokeWidth={18 / scale}
                   lineCap="round"

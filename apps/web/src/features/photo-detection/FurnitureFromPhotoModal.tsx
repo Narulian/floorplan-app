@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
-import { getBounds, type FurnitureItem } from '@floorplan/shared'
+import { getBounds, type FurnitureItem, type Point2D, type Room } from '@floorplan/shared'
 import Button from '../../components/Button'
 import { useProject } from '../../context/ProjectContext'
 import { usePhotoFurnitureDetection, type ColorRegion, type DetectedFurniture, type FurnitureDetectionCategory, type ImageAnalysis } from './usePhotoFurnitureDetection'
@@ -19,6 +19,71 @@ const CATEGORY_LABELS: Record<FurnitureDetectionCategory, string> = {
   mesa: 'Mesa',
   tv: 'TV',
   otro: 'Otro',
+}
+
+interface FurniturePlacement {
+  position: [number, number, number]
+  size: [number, number, number]
+}
+
+function isInsideOutline(point: Point2D, outline: Point2D[]) {
+  let inside = false
+  for (let index = 0, previous = outline.length - 1; index < outline.length; previous = index, index += 1) {
+    const start = outline[previous]
+    const end = outline[index]
+    if ((start.y > point.y) !== (end.y > point.y)
+      && point.x < ((end.x - start.x) * (point.y - start.y)) / (end.y - start.y) + start.x) {
+      inside = !inside
+    }
+  }
+  return inside
+}
+
+function footprintFits(x: number, z: number, size: [number, number, number], room: Room, occupied: FurniturePlacement[]) {
+  const halfWidth = size[0] / 2
+  const halfDepth = size[2] / 2
+  const samples = Math.max(2, Math.ceil(Math.max(size[0], size[2]) / 0.2))
+  for (let index = 0; index <= samples; index += 1) {
+    const ratio = index / samples
+    const offsetX = -halfWidth + size[0] * ratio
+    const offsetZ = -halfDepth + size[2] * ratio
+    if (!isInsideOutline({ x: x + offsetX, y: z - halfDepth }, room.outline)
+      || !isInsideOutline({ x: x + offsetX, y: z + halfDepth }, room.outline)
+      || !isInsideOutline({ x: x - halfWidth, y: z + offsetZ }, room.outline)
+      || !isInsideOutline({ x: x + halfWidth, y: z + offsetZ }, room.outline)) return false
+  }
+
+  return !occupied.some((other) => (
+    Math.abs(x - other.position[0]) < (size[0] + other.size[0]) / 2
+    && Math.abs(z - other.position[2]) < (size[2] + other.size[2]) / 2
+  ))
+}
+
+function findFurniturePlacements(room: Room, bounds: NonNullable<ReturnType<typeof getBounds>>, items: DetectedFurniture[]) {
+  const occupied: FurniturePlacement[] = room.furniture.map((item) => ({
+    position: item.position,
+    size: item.size,
+  }))
+  const placements = new Map<string, FurniturePlacement>()
+  const orderedItems = items
+    .map((item) => ({ item, size: getFurnitureSize(item.categoria) }))
+    .sort((left, right) => right.size[0] * right.size[2] - left.size[0] * left.size[2])
+
+  for (const { item, size } of orderedItems) {
+    let placement: FurniturePlacement | null = null
+    for (let x = bounds.minX + size[0] / 2; x <= bounds.maxX - size[0] / 2 && !placement; x += 0.2) {
+      for (let z = bounds.minY + size[2] / 2; z <= bounds.maxY - size[2] / 2; z += 0.2) {
+        if (!footprintFits(x, z, size, room, occupied)) continue
+        placement = { position: [x, size[1] / 2, z], size }
+        break
+      }
+    }
+    if (!placement) return null
+    placements.set(item.id, placement)
+    occupied.push(placement)
+  }
+
+  return placements
 }
 
 function getFurnitureSize(category: FurnitureDetectionCategory): [number, number, number] {
@@ -51,6 +116,7 @@ export function FurnitureFromPhotoModal({
   const [sourcePreview, setSourcePreview] = useState<string | null>(null)
   const [detectedItems, setDetectedItems] = useState<DetectedFurniture[]>([])
   const [analysis, setAnalysis] = useState<ImageAnalysis | null>(null)
+  const [placementError, setPlacementError] = useState(false)
 
   useEffect(() => {
     if (!sourceFile) {
@@ -69,9 +135,6 @@ export function FurnitureFromPhotoModal({
     maxX: 1,
     maxY: 1,
   }, [roomBounds])
-  const floorBounds = useMemo(() => getBounds(floorPlan.rooms.flatMap((room) => room.outline)), [floorPlan.rooms])
-  const floorCenterX = floorBounds ? (floorBounds.minX + floorBounds.maxX) / 2 : 0
-  const floorCenterY = floorBounds ? (floorBounds.minY + floorBounds.maxY) / 2 : 0
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
@@ -81,6 +144,7 @@ export function FurnitureFromPhotoModal({
     setSourceFile(file)
     setDetectedItems([])
     setAnalysis(null)
+    setPlacementError(false)
     setStep('mark')
   }
 
@@ -98,39 +162,46 @@ export function FurnitureFromPhotoModal({
     setDetectedItems((current) => current.map((item) => (
       item.id === itemId ? { ...item, categoria: category } : item
     )))
+    setPlacementError(false)
   }
 
   const removeItem = (itemId: string) => {
     setDetectedItems((current) => current.filter((item) => item.id !== itemId))
+    setPlacementError(false)
+  }
+
+  const applyColors = () => {
+    if (!analysis) return
+    updateRoomColors(roomId, {
+      ...(analysis.wallColor ? { wallColor: analysis.wallColor } : {}),
+      ...(analysis.floorColor ? { floorColor: analysis.floorColor } : {}),
+    })
   }
 
   const handleConfirm = () => {
     if (!analysis) return
-    updateRoomColors(roomId, {
-      wallColor: analysis.wallColor,
-      floorColor: analysis.floorColor,
-    })
+    const room = floorPlan.rooms.find((candidate) => candidate.id === roomId)
+    const placements = room && detectedItems.length > 0
+      ? findFurniturePlacements(room, safeRoomBounds, detectedItems)
+      : new Map<string, FurniturePlacement>()
+    if (detectedItems.length > 0 && !placements) {
+      setPlacementError(true)
+      return
+    }
 
-    const itemsPerRow = Math.max(1, Math.ceil(Math.sqrt(detectedItems.length)))
-    const spanX = safeRoomBounds.maxX - safeRoomBounds.minX
-    const spanZ = safeRoomBounds.maxY - safeRoomBounds.minY
-    const stepX = spanX / (itemsPerRow + 1)
-    const stepZ = spanZ / (itemsPerRow + 1)
+    applyColors()
 
     detectedItems.forEach((item, index) => {
-      const row = Math.floor(index / itemsPerRow)
-      const col = index % itemsPerRow
-      const x = safeRoomBounds.minX + stepX * (col + 1) - floorCenterX
-      const z = safeRoomBounds.minY + stepZ * (row + 1) - floorCenterY
-      const size = getFurnitureSize(item.categoria)
+      const placement = placements?.get(item.id)
+      if (!placement) return
       const itemName = `${CATEGORY_LABELS[item.categoria]} ${index + 1}`
 
       addFurniture(roomId, {
         id: item.id,
         name: itemName,
         category: item.categoria,
-        position: [x, size[1] / 2, z],
-        size,
+        position: placement.position,
+        size: placement.size,
         color: item.colorPromedio,
         note: `Detectado por IA (${Math.round(item.confianza * 100)}% de confianza)`,
         photo: item.recorteDataURL,
@@ -141,6 +212,14 @@ export function FurnitureFromPhotoModal({
     onComplete?.()
     onClose()
   }
+
+  const handleColorsOnly = () => {
+    applyColors()
+    onComplete?.()
+    onClose()
+  }
+
+  const room = floorPlan.rooms.find((candidate) => candidate.id === roomId)
 
   return (
     <div className="photo-detection-overlay">
@@ -198,14 +277,14 @@ export function FurnitureFromPhotoModal({
             <div className="photo-detection-content">
               <div className="photo-detection-colors">
                 <div className="photo-detection-color">
-                  <span className="photo-detection-swatch" style={{ backgroundColor: analysis.wallColor }} />
+                  <span className="photo-detection-swatch" style={{ backgroundColor: analysis.wallColor ?? room?.wallColor ?? '#fff' }} />
                   <span>Paredes</span>
-                  <code>{analysis.wallColor}</code>
+                  <code>{analysis.wallColor ?? 'Sin cambio'}</code>
                 </div>
                 <div className="photo-detection-color">
-                  <span className="photo-detection-swatch" style={{ backgroundColor: analysis.floorColor }} />
+                  <span className="photo-detection-swatch" style={{ backgroundColor: analysis.floorColor ?? room?.floorColor ?? '#fff' }} />
                   <span>Suelo</span>
-                  <code>{analysis.floorColor}</code>
+                  <code>{analysis.floorColor ?? 'Sin cambio'}</code>
                 </div>
               </div>
 
@@ -243,10 +322,16 @@ export function FurnitureFromPhotoModal({
                   ))}
                 </div>
               )}
+              {placementError && (
+                <div className="photo-detection-error" role="alert">
+                  No hay espacio suficiente dentro de esta habitación para colocar todos los muebles sin superponerlos. No se agregó ningún mueble; puedes quitar detecciones o aplicar solo los colores.
+                </div>
+              )}
             </div>
 
             <div className="photo-detection-actions">
               <Button variant="secondary" onClick={() => setStep('mark')}>Volver a marcar</Button>
+              {placementError && <Button variant="secondary" onClick={handleColorsOnly}>Aplicar solo colores</Button>}
               <Button variant="primary" onClick={handleConfirm}>Aplicar colores y muebles</Button>
             </div>
           </>
