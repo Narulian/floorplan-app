@@ -1,14 +1,12 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, type SetStateAction } from 'react'
 import type { FloorPlan } from '@floorplan/shared'
 import { useProject } from '../../context/ProjectContext'
 
 interface UseFloorPlanHistoryOptions {
-  setSaved: Dispatch<SetStateAction<boolean>>
   clearSelection: () => void
 }
 
 export function useFloorPlanHistory({
-  setSaved,
   clearSelection,
 }: UseFloorPlanHistoryOptions) {
   const {
@@ -22,22 +20,19 @@ export function useFloorPlanHistory({
 
   const updateFloorPlan = useCallback((next: SetStateAction<FloorPlan>) => {
     commitFloorPlan(next)
-    setSaved(false)
-  }, [commitFloorPlan, setSaved])
+  }, [commitFloorPlan])
 
   const undo = useCallback(() => {
     if (!canUndo) return
     undoFloorPlan()
     clearSelection()
-    setSaved(false)
-  }, [canUndo, clearSelection, setSaved, undoFloorPlan])
+  }, [canUndo, clearSelection, undoFloorPlan])
 
   const redo = useCallback(() => {
     if (!canRedo) return
     redoFloorPlan()
     clearSelection()
-    setSaved(false)
-  }, [canRedo, clearSelection, redoFloorPlan, setSaved])
+  }, [canRedo, clearSelection, redoFloorPlan])
 
   const recordSnapshot = recordFloorPlanSnapshot
 

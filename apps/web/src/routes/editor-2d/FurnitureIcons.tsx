@@ -18,6 +18,17 @@ function IconShell({ item, children }: { item: FurnitureItem; children: React.Re
     <Group>
       <Rect x={-width / 2} y={-height / 2} width={width} height={height} fill={item.color} stroke="#264d4a" strokeWidth={0.05} cornerRadius={0.12} />
       {children}
+      {item.locked && (
+        <KonvaText
+          x={width / 2 - 0.22}
+          y={-height / 2}
+          width={0.22}
+          height={0.22}
+          text="🔒"
+          fontSize={0.18}
+          listening={false}
+        />
+      )}
     </Group>
   )
 }

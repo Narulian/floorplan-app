@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { FloorPlan, Point2D, Room, Wall } from './exampleFloorPlan'
+import type { FloorPlan, FurnitureItem, Point2D, Room, Wall } from './exampleFloorPlan'
 import {
   addOpenWalls,
+  addFurnitureToRoom,
   addRoom,
   calculateArea,
   deleteWallAndMergeRooms,
   mergeCollinearWalls,
+  moveFurnitureInPlan,
   pointOnSegment,
   samePoint,
   segmentOverlapLength,
   splitExistingRoom,
+  updateFurnitureInPlan,
 } from './index'
 
 function createRoom(id: string, outline: Point2D[]): Room {
@@ -159,5 +162,54 @@ describe('room operations', () => {
 
     expect(updated.rooms).toHaveLength(1)
     expect(calculateArea(updated.rooms[0].outline)).toBe(8)
+  })
+})
+
+describe('furniture operations', () => {
+  const item: FurnitureItem = {
+    id: 'chair',
+    name: 'Silla',
+    category: 'silla',
+    position: [1, 0.4, 2],
+    size: [0.5, 0.8, 0.5],
+    color: '#ffffff',
+    note: '',
+    locked: false,
+  }
+
+  it('adds furniture immutably to the requested room', () => {
+    const room = createRoom('room-1', [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }])
+    const plan = createPlan([room])
+    const updated = addFurnitureToRoom(plan, room.id, item)
+
+    expect(updated.rooms[0].furniture).toEqual([item])
+    expect(plan.rooms[0].furniture).toEqual([])
+  })
+
+  it('moves a furniture center in x/z without changing other items', () => {
+    const other = { ...item, id: 'other', position: [3, 0.2, 3] as FurnitureItem['position'] }
+    const room = { ...createRoom('room-1', []), furniture: [item, other] }
+    const plan = createPlan([room])
+    const updated = moveFurnitureInPlan(plan, item.id, [2, item.position[1], 1])
+
+    expect(updated.rooms[0].furniture[0].position).toEqual([2, 0.4, 1])
+    expect(updated.rooms[0].furniture[1]).toBe(other)
+    expect(plan.rooms[0].furniture[0].position).toEqual(item.position)
+  })
+
+  it('does not move locked furniture', () => {
+    const locked = { ...item, locked: true }
+    const plan = createPlan([{ ...createRoom('room-1', []), furniture: [locked] }])
+
+    expect(moveFurnitureInPlan(plan, locked.id, [2, 0.4, 1])).toBe(plan)
+  })
+
+  it('updates furniture attributes immutably', () => {
+    const room = { ...createRoom('room-1', []), furniture: [item] }
+    const updatedItem = { ...item, color: '#123456', note: 'nota' }
+    const updated = updateFurnitureInPlan(createPlan([room]), updatedItem)
+
+    expect(updated.rooms[0].furniture[0]).toEqual(updatedItem)
+    expect(room.furniture[0]).toBe(item)
   })
 })

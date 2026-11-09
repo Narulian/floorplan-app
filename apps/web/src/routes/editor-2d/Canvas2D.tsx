@@ -19,6 +19,7 @@ interface Canvas2DProps {
   onSelectRoom: (roomId: string) => void
   onSelectFurniture?: (itemId: string) => void
   selectedFurnitureId: string | null
+  onFurnitureDragStart?: () => void
   onFurnitureDragMove?: (itemId: string, position: [number, number, number]) => void
   onFurnitureDragEnd?: (itemId: string, position: [number, number, number]) => void
   onWallDragStart?: (wallId: string) => void
@@ -80,6 +81,7 @@ export default function Canvas2D({
   onSelectWall,
   onSelectFurniture,
   selectedFurnitureId,
+  onFurnitureDragStart,
   onFurnitureDragMove,
   onFurnitureDragEnd,
   onWallDragStart,
@@ -204,6 +206,10 @@ export default function Canvas2D({
                   </Group>
                 )
               })}
+            </Group>
+          </Layer>
+          <Layer>
+            <Group x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
               <Group>
                 {floorPlan.rooms.flatMap((room) => room.furniture.map((item) => (
                   <Group
@@ -235,11 +241,17 @@ export default function Canvas2D({
                         y: boundedPoint.y * scale + offsetY,
                       }
                     }}
+                    onMouseDown={(event) => {
+                      if (drawing) return
+                      event.cancelBubble = true
+                      onSelectFurniture?.(item.id)
+                    }}
                     onClick={(event) => {
                       if (drawing) return
                       event.cancelBubble = true
                       onSelectFurniture?.(item.id)
                     }}
+                    onDragStart={() => onFurnitureDragStart?.()}
                     onDragMove={(event) => {
                       if (drawing || item.locked || !onFurnitureDragMove) return
                       const nextPosition: [number, number, number] = [event.target.x(), item.position[1], event.target.y()]
@@ -265,6 +277,10 @@ export default function Canvas2D({
                   </Group>
                 )))}
               </Group>
+            </Group>
+          </Layer>
+          <Layer>
+            <Group x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
               {floorPlan.walls.map((wall) => (
                 <Line
                   key={wall.id}

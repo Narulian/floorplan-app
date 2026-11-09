@@ -21,6 +21,7 @@ interface Scene3DProps {
   wallHeight: number
   furnitureDragging: boolean
   onFurnitureDraggingChange: (dragging: boolean) => void
+  onFurnitureMoveStart: () => void
   onMoveFurniture: (itemId: string, position: [number, number, number]) => void
   onSelectFurniture: (item: FurnitureItem) => void
   selectedId: string | null
@@ -31,7 +32,7 @@ interface Scene3DProps {
   selectedWallId: string | null
 }
 
-export default function Scene3D({ firstPerson, floorPlan, furnitureDragging, onFurnitureDraggingChange, onMoveFurniture, onSelectFurniture, onSelectRoom, selectedRoomId, onSelectWall, selectedWallId, selectedId, wallHeight, showRoomLabels }: Scene3DProps) {
+export default function Scene3D({ firstPerson, floorPlan, furnitureDragging, onFurnitureDraggingChange, onFurnitureMoveStart, onMoveFurniture, onSelectFurniture, onSelectRoom, selectedRoomId, onSelectWall, selectedWallId, selectedId, wallHeight, showRoomLabels }: Scene3DProps) {
   const floorBounds = getBounds(floorPlan.rooms.flatMap((room) => room.outline))
   const floorCenterX = floorBounds ? (floorBounds.minX + floorBounds.maxX) / 2 : 0
   const floorCenterY = floorBounds ? (floorBounds.minY + floorBounds.maxY) / 2 : 0
@@ -55,7 +56,7 @@ export default function Scene3D({ firstPerson, floorPlan, furnitureDragging, onF
         const centerZ = polygon.reduce((sum, point) => sum + point.y, 0) / polygon.length
         return <RoomLabel3D key={room.id} room={room} position={[centerX - floorCenterX, 2.1, centerZ - floorCenterY]} />
       })}
-      <Furniture rooms={floorPlan.rooms} onDraggingChange={onFurnitureDraggingChange} onMove={onMoveFurniture} onSelect={onSelectFurniture} selectedId={selectedId} />
+      <Furniture rooms={floorPlan.rooms} onDraggingChange={onFurnitureDraggingChange} onMoveStart={onFurnitureMoveStart} onMove={onMoveFurniture} onSelect={onSelectFurniture} selectedId={selectedId} />
       <Grid args={[20, 20]} cellSize={0.5} cellThickness={0.5} sectionSize={2} sectionThickness={1} sectionColor="#abc4c2" cellColor="#dbe6e3" fadeDistance={18} infiniteGrid />
       {firstPerson
         ? <FirstPersonView enabled={!furnitureDragging} />

@@ -10,6 +10,7 @@ import {
   getSnapPoint,
   pointOnRoomBoundary,
   samePoint,
+  type FurnitureItem,
   type FloorPlan,
   type Point2D,
   type Room,
@@ -18,6 +19,7 @@ import Button from '../../components/Button'
 import InstructionsPanel from '../../components/InstructionsPanel'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
 import WallDetailPanel from '../../components/WallDetailPanel'
+import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
@@ -30,7 +32,6 @@ export default function Editor2DScreen() {
   const [mode, setMode] = useState<EditorMode>(() => (
     location.state?.startDrawing ? 'draw-wall' : 'select'
   ))
-  const [saved, setSaved] = useState(true)
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(null)
@@ -39,7 +40,10 @@ export default function Editor2DScreen() {
   const wallDragChangedRef = useRef(false)
   const {
     floorPlan,
-    setFloorPlan,
+    updateFloorPlan: updateProjectFloorPlan,
+    hasUnsavedChanges,
+    markSaved,
+    recordFloorPlanSnapshot,
     toggleWallLock,
     toggleFloorLock,
     updateWallColor,
@@ -47,6 +51,7 @@ export default function Editor2DScreen() {
     standardizeWallColors,
     standardizeFloorColors,
     moveFurniture,
+    addFurniture,
   } = useProject()
   const { addPoint, closed, draft, reset, undo: undoDraft } = useWallDrawing()
   const clearSelection = useCallback(() => {
@@ -61,13 +66,21 @@ export default function Editor2DScreen() {
     undo: undoFloorPlan,
     redo: redoWall,
     recordSnapshot,
-  } = useFloorPlanHistory({ setSaved, clearSelection })
+  } = useFloorPlanHistory({ clearSelection })
   const area = useMemo(
     () => floorPlan.rooms.reduce((sum, room) => sum + calculateArea(room.outline), 0),
     [floorPlan.rooms],
   )
   const furnitureCount = floorPlan.rooms.reduce((sum, room) => sum + room.furniture.length, 0)
   const drawing = mode === 'draw-wall'
+  const handleFurnitureAddition = useCallback((
+    roomId: string,
+    item: FurnitureItem,
+    source: 'manual' | 'photo',
+  ) => {
+    if (source === 'manual' && !FEATURES.manualFurniture) return
+    addFurniture(roomId, item)
+  }, [addFurniture])
 
   useEffect(() => {
     if (!closed) return
@@ -76,7 +89,7 @@ export default function Editor2DScreen() {
     setMode('select')
   }, [closed, floorPlan, reset, updateFloorPlan])
 
-  const save = useCallback(() => setSaved(true), [])
+  const save = markSaved
   const commitDraft = useCallback(() => {
     if (draft.length > 1) updateFloorPlan(addOpenWalls(floorPlan, draft))
     reset()
@@ -102,7 +115,6 @@ export default function Editor2DScreen() {
     if (selectedWallId) toggleWallLock(selectedWallId)
     else if (selectedRoomId) toggleFloorLock(selectedRoomId)
     else return
-    setSaved(false)
   }, [mode, selectedRoomId, selectedWallId, toggleFloorLock, toggleWallLock])
   const deleteSelectedWall = useCallback(() => {
     if (!selectedWallId) return
@@ -186,14 +198,13 @@ export default function Editor2DScreen() {
     const snapshot = wallDragSnapshotRef.current
     if (snapshot && wallDragChangedRef.current) {
       recordSnapshot(snapshot)
-      setSaved(false)
     }
     wallDragSnapshotRef.current = null
     wallDragChangedRef.current = false
-  }, [recordSnapshot, setSaved])
+  }, [recordSnapshot])
 
   const onWallDragMove = useCallback((wallId: string, pointer: Point2D) => {
-    setFloorPlan((current) => {
+    updateProjectFloorPlan((current) => {
       const wall = current.walls.find((candidate) => candidate.id === wallId)
       if (!wall || wall.locked) return current
       const dx = wall.end.x - wall.start.x
@@ -241,7 +252,11 @@ export default function Editor2DScreen() {
         walls: current.walls.map((candidate) => candidate.id === wallId ? { ...candidate, start: movedStart, end: movedEnd } : candidate),
       }
     })
-  }, [setFloorPlan])
+  }, [updateProjectFloorPlan])
+
+  const onFurnitureDragStart = useCallback(() => {
+    recordFloorPlanSnapshot(floorPlan)
+  }, [floorPlan, recordFloorPlanSnapshot])
 
   const onFurnitureDragMove = useCallback((itemId: string, position: [number, number, number]) => {
     const item = floorPlan.rooms.flatMap((room) => room.furniture).find((candidate) => candidate.id === itemId)
@@ -260,7 +275,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{saved ? 'Guardado' : 'Guardar'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{hasUnsavedChanges ? 'Guardar' : 'Guardado'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         <aside className="sidebar">
@@ -287,7 +302,7 @@ export default function Editor2DScreen() {
             </div>
             <div className="shortcut-legend">Q seleccionar · W generar pared · E bloquear · Enter confirmar · Esc cancelar</div>
           </div>
-          <div className="sidebar-footer"><span className="status-dot" />{saved ? 'Todos los cambios guardados' : 'Cambios sin guardar'}</div>
+          <div className="sidebar-footer"><span className="status-dot" />{hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
         </aside>
         <section className="canvas-area">
           <div className="canvas-toolbar">
@@ -297,14 +312,12 @@ export default function Editor2DScreen() {
               <Button variant="secondary" disabled={!standardWallColor} onClick={() => {
                 if (!standardWallColor) return
                 standardizeWallColors(standardWallColor)
-                setSaved(false)
               }}>
                 Estandarizar paredes
               </Button>
               <Button variant="secondary" disabled={!standardFloorColor} onClick={() => {
                 if (!standardFloorColor) return
                 standardizeFloorColors(standardFloorColor)
-                setSaved(false)
               }}>Estandarizar suelos</Button>
             </div>
           </div>
@@ -334,6 +347,7 @@ export default function Editor2DScreen() {
                 setSelectedRoomId(null)
               }}
               selectedFurnitureId={selectedFurnitureId}
+              onFurnitureDragStart={onFurnitureDragStart}
               onFurnitureDragMove={onFurnitureDragMove}
               onFurnitureDragEnd={onFurnitureDragEnd}
               onWallDragStart={onWallDragStart}
@@ -357,7 +371,6 @@ export default function Editor2DScreen() {
                 color={getWallColor(selectedWall, floorPlan.rooms)}
                 onColorChange={(color) => {
                   updateWallColor(selectedWall.id, color)
-                  setSaved(false)
                 }}
                 onToggleLock={toggleSelectedLock}
               />
@@ -372,7 +385,6 @@ export default function Editor2DScreen() {
                 onRecognizeFromPhoto={() => setPhotoRoomId(selectedRoom.id)}
                 onFloorColorChange={(color) => {
                   updateFloorColor(selectedRoom.id, color)
-                  setSaved(false)
                 }}
                 onToggleFloorLock={toggleSelectedLock}
               />
@@ -398,8 +410,8 @@ export default function Editor2DScreen() {
         <FurnitureFromPhotoModal
           roomId={photoRoomId}
           roomBounds={getBounds(photoRoom.outline)}
+          onAddFurniture={handleFurnitureAddition}
           onClose={() => setPhotoRoomId(null)}
-          onComplete={() => setSaved(false)}
         />
       )}
     </main>

@@ -1,20 +1,23 @@
 import { createContext, useCallback, useContext, useReducer, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { detectRoomType, exampleFloorPlan, getRoomKindFromType, getWallColor, type FloorPlan, type FurnitureItem, type Room, type Wall } from '@floorplan/shared'
+import { addFurnitureToRoom, detectRoomType, exampleFloorPlan, getRoomKindFromType, getWallColor, moveFurnitureInPlan, updateFurnitureInPlan, type FloorPlan, type FurnitureItem, type Room, type Wall } from '@floorplan/shared'
 
 interface ProjectContextValue {
   floorPlan: FloorPlan
   hasUnsavedChanges: boolean
   canUndo: boolean
   canRedo: boolean
-  setFloorPlan: Dispatch<SetStateAction<FloorPlan>>
+  updateFloorPlan: Dispatch<SetStateAction<FloorPlan>>
   commitFloorPlan: Dispatch<SetStateAction<FloorPlan>>
   recordFloorPlanSnapshot: (snapshot: FloorPlan) => void
   undoFloorPlan: () => void
   redoFloorPlan: () => void
+  markSaved: () => void
   loadGenericHome: () => void
   initializeBlankCanvas: () => void
   addFurniture: (roomId: string, furniture: FurnitureItem) => void
+  updateFurniture: (furniture: FurnitureItem) => void
   moveFurniture: (itemId: string, position: [number, number, number]) => void
+  updateWallHeight: (height: number) => void
   updateRoomColors: (roomId: Room['id'], colors: Partial<Pick<Room, 'wallColor' | 'floorColor'>>) => void
   updateWallColor: (wallId: Wall['id'], color: string) => void
   updateFloorColor: (roomId: Room['id'], color: string) => void
@@ -38,6 +41,7 @@ type ProjectAction =
   | { type: 'update'; update: SetStateAction<FloorPlan> }
   | { type: 'commit'; update: SetStateAction<FloorPlan> }
   | { type: 'record'; snapshot: FloorPlan }
+  | { type: 'saved' }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'load'; floorPlan: FloorPlan }
@@ -53,6 +57,10 @@ function projectReducer(state: ProjectState, action: ProjectAction): ProjectStat
       past: [...state.past, action.snapshot].slice(-100),
       future: [],
     }
+  }
+
+  if (action.type === 'saved') {
+    return state.hasUnsavedChanges ? { ...state, hasUnsavedChanges: false } : state
   }
 
   if (action.type === 'undo') {
@@ -97,6 +105,7 @@ function createEmptyFloorPlan(): FloorPlan {
     level: 1,
     rooms: [],
     walls: [],
+    wallHeightMeters: 2.3,
   }
 }
 
@@ -124,7 +133,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     future: [],
   })
   const { floorPlan, hasUnsavedChanges, past, future } = state
-  const setFloorPlan = useCallback<Dispatch<SetStateAction<FloorPlan>>>((update) => {
+  const updateFloorPlan = useCallback<Dispatch<SetStateAction<FloorPlan>>>((update) => {
     dispatch({ type: 'update', update })
   }, [])
   const commitFloorPlan = useCallback<Dispatch<SetStateAction<FloorPlan>>>((update) => {
@@ -135,6 +144,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }, [])
   const undoFloorPlan = useCallback(() => dispatch({ type: 'undo' }), [])
   const redoFloorPlan = useCallback(() => dispatch({ type: 'redo' }), [])
+  const markSaved = useCallback(() => dispatch({ type: 'saved' }), [])
   const loadGenericHome = useCallback(() => {
     dispatch({ type: 'load', floorPlan: classifyPlan(exampleFloorPlan) })
   }, [])
@@ -142,23 +152,21 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'load', floorPlan: createEmptyFloorPlan() })
   }, [])
   const addFurniture = (roomId: string, furniture: FurnitureItem) => {
-    setFloorPlan((current) => classifyPlan({
-      ...current,
-      rooms: current.rooms.map((room) => (
-        room.id === roomId
-          ? { ...room, furniture: [...room.furniture, furniture] }
-          : room
-      )),
-    }))
+    commitFloorPlan((current) => {
+      const next = addFurnitureToRoom(current, roomId, furniture)
+      return next === current ? current : classifyPlan(next)
+    })
+  }
+  const updateFurniture = (furniture: FurnitureItem) => {
+    commitFloorPlan((current) => classifyPlan(updateFurnitureInPlan(current, furniture)))
   }
   const moveFurniture = (itemId: string, position: [number, number, number]) => {
-    setFloorPlan((current) => classifyPlan({
-      ...current,
-      rooms: current.rooms.map((room) => ({
-        ...room,
-        furniture: room.furniture.map((item) => item.id === itemId ? { ...item, position } : item),
-      })),
-    }))
+    updateFloorPlan((current) => classifyPlan(moveFurnitureInPlan(current, itemId, position)))
+  }
+  const updateWallHeight = (height: number) => {
+    commitFloorPlan((current) => current.wallHeightMeters === height
+      ? current
+      : { ...current, wallHeightMeters: height })
   }
   const updateRoomColors = (roomId: Room['id'], colors: Partial<Pick<Room, 'wallColor' | 'floorColor'>>) => {
     commitFloorPlan((current) => {
@@ -239,15 +247,18 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       hasUnsavedChanges,
       canUndo: past.length > 0,
       canRedo: future.length > 0,
-      setFloorPlan,
+      updateFloorPlan,
       commitFloorPlan,
       recordFloorPlanSnapshot,
       undoFloorPlan,
       redoFloorPlan,
+      markSaved,
       loadGenericHome,
       initializeBlankCanvas,
       addFurniture,
+      updateFurniture,
       moveFurniture,
+      updateWallHeight,
       updateRoomColors,
       updateWallColor,
       updateFloorColor,

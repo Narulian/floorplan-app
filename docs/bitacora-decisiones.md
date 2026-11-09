@@ -1,5 +1,14 @@
 # Bitácora de decisiones
 
+## 2026-11-09 — Fuente de verdad e historial compartidos entre editores 2D y 3D (Fase 4)
+
+- **Decisión:** Mantener el plano, el historial y el estado de guardado en `ProjectContext`; las pantallas 2D y 3D consumen y actualizan ese estado. Las operaciones puras de mobiliario se extraen a `packages/shared` y se cubren con Vitest.
+- **Alternativas evaluadas:** duplicar el plano en cada pantalla; conservar el estado local y sincronizar al navegar; centralizar el estado compartido en el contexto. Se eligió el contexto, que ya se encuentra por encima de las rutas, para evitar copias divergentes y pérdida de cambios al cambiar de vista.
+- **Motivo:** asegurar que la posición y las propiedades del plano sobrevivan a la navegación, y que las operaciones que modifican el plano participen del historial y marquen cambios sin guardar.
+- **Resultado:** las altas detectadas desde foto, ediciones de muebles y altura de muros usan el historial compartido; los movimientos conservan una instantánea por gesto; las capas 2D separan rellenos, muebles y muros; colores, bloqueos y altura de muros viven en el plano compartido.
+- **Verificación real:** `pnpm --filter @floorplan/shared test` (14 pruebas), `pnpm -r typecheck` (shared, mobile, api y web) y `pnpm --filter web build` pasaron. El build muestra la advertencia existente de chunks mayores a 500 kB. En el navegador se comprobó el movimiento de un mueble de 2D a 3D y de 3D a 2D, deshacer/rehacer esos movimientos desde la otra vista, selección por clic en 2D sin mover el mueble, cambio de color de un mueble en 3D reflejado en su icono 2D, persistencia de la altura de muro al alternar vistas y diez navegaciones alternadas sin errores de consola.
+- **Limitaciones de la verificación:** no se probaron en navegador todas las operaciones de muros, colores de paredes/suelos, estandarización, bloqueos ni reconocimiento por foto; no se afirma que esos casos queden verificados manualmente. No se verificó la secuencia completa de aceptación D1–D10.
+
 ## 2026-11-09 — Reconocimiento por foto delimitado por habitación y selección flexible de color
 
 - **Decisión:** Mover la acción de detección por foto de la pantalla general de inicio al panel de detalle de cada habitación (`RoomDetailPanel`), ajustando la regla de puntuación de color a un rango de 1 a 3 puntos con auto-avance de objetivo (pared → suelo).
@@ -151,3 +160,30 @@ cve.org, nvd.nist.gov y GitHub Security Advisories.
 
 **Decisión:** se documenta como checklist de seguridad recurrente, a revisar antes de
 cada hito — no es un cambio de stack, es una práctica que se incorpora al proceso.
+
+## 2026-11-09 — Pausa del agregado manual de muebles (Fase 3)
+
+- **Decisión:** mantener `manualFurniture: false` en `apps/web/src/config/features.ts`
+  y comprobar esa bandera en los manejadores de interfaz antes de aceptar una inserción
+  de origen manual. Las inserciones identificadas explícitamente como provenientes de
+  una foto no se bloquean.
+- **Alternativas evaluadas:** borrar el código (descartada porque elimina la posibilidad
+  de reactivarlo y contradice la conservación de funcionalidades); ocultar solo la
+  interfaz (descartada como protección insuficiente frente a llamadas al manejador);
+  usar una bandera (elegida para centralizar la pausa sin modificar la función
+  `addFurniture` del contexto que utiliza el reconocimiento por foto).
+- **Motivo:** la fase requiere pausar, no eliminar, el agregado manual, preservando el
+  reconocimiento fotográfico y las demás operaciones del mobiliario.
+- **Resultado:** existe una bandera desactivada y los manejadores de interfaz rechazan
+  explícitamente las solicitudes etiquetadas como manuales; el flujo fotográfico se
+  etiqueta como tal y conserva su llamada al contexto. El botón fotográfico se presenta
+  como «Reconocer muebles desde foto».
+- **Cómo reactivarlo:** cambiar `manualFurniture` a `true` y volver a exponer o
+  implementar la interfaz manual correspondiente. Después de probarla, restaurar la
+  bandera a `false` si la pausa debe continuar.
+- **Limitaciones:** el diagnóstico de esta fase no encontró botones, catálogos, listas
+  arrastrables ni atajos de inserción manual en 2D o 3D. Por tanto, no hay una
+  funcionalidad manual existente que reaparezca al cambiar la bandera; la bandera
+  guarda el punto de control en los manejadores y cualquier nueva entrada manual debe
+  invocarlos con origen `manual`. El estado inicial no requería ocultar controles
+  manuales ni desactivar un atajo de inserción.

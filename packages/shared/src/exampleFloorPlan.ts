@@ -64,6 +64,7 @@ export interface FloorPlan {
   level: number
   rooms: Room[]
   walls: Wall[]
+  wallHeightMeters?: number
 }
 
 const wall = (
@@ -85,6 +86,7 @@ export const exampleFloorPlan: FloorPlan = {
   id: 'casa-valle-norte',
   name: 'Hogar genérico',
   level: 1,
+  wallHeightMeters: 2.3,
   rooms: [
     {
       id: 'living',

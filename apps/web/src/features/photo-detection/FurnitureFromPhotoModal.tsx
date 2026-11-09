@@ -8,6 +8,7 @@ import { RegionMarker } from './RegionMarker'
 interface FurnitureFromPhotoModalProps {
   roomId: string
   roomBounds: ReturnType<typeof getBounds>
+  onAddFurniture: (roomId: string, furniture: FurnitureItem, source: 'manual' | 'photo') => void
   onClose: () => void
   onComplete?: () => void
 }
@@ -106,10 +107,11 @@ function getFurnitureSize(category: FurnitureDetectionCategory): [number, number
 export function FurnitureFromPhotoModal({
   roomId,
   roomBounds,
+  onAddFurniture,
   onClose,
   onComplete,
 }: FurnitureFromPhotoModalProps) {
-  const { addFurniture, floorPlan, updateRoomColors } = useProject()
+  const { floorPlan, updateRoomColors } = useProject()
   const { analyzeImage, isProcessing, error } = usePhotoFurnitureDetection()
   const [step, setStep] = useState<'upload' | 'mark' | 'review'>('upload')
   const [sourceFile, setSourceFile] = useState<File | null>(null)
@@ -196,7 +198,7 @@ export function FurnitureFromPhotoModal({
       if (!placement) return
       const itemName = `${CATEGORY_LABELS[item.categoria]} ${index + 1}`
 
-      addFurniture(roomId, {
+      onAddFurniture(roomId, {
         id: item.id,
         name: itemName,
         category: item.categoria,
@@ -206,7 +208,7 @@ export function FurnitureFromPhotoModal({
         note: `Detectado por IA (${Math.round(item.confianza * 100)}% de confianza)`,
         photo: item.recorteDataURL,
         locked: false,
-      } satisfies FurnitureItem)
+      } satisfies FurnitureItem, 'photo')
     })
 
     onComplete?.()

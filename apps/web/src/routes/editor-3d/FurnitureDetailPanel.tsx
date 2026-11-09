@@ -8,9 +8,10 @@ import { FurnitureFromPhotoModal } from '../../features/photo-detection/Furnitur
 interface FurnitureDetailPanelProps {
   item: FurnitureItem | null
   onChange: (next: FurnitureItem) => void
+  onAddFurniture: (roomId: string, furniture: FurnitureItem, source: 'manual' | 'photo') => void
 }
 
-export default function FurnitureDetailPanel({ item, onChange }: FurnitureDetailPanelProps) {
+export default function FurnitureDetailPanel({ item, onChange, onAddFurniture }: FurnitureDetailPanelProps) {
   const { floorPlan } = useProject()
   const [showPhotoModal, setShowPhotoModal] = useState(false)
   const targetRoom = useMemo(() => (
@@ -45,12 +46,12 @@ export default function FurnitureDetailPanel({ item, onChange }: FurnitureDetail
         <div className="furniture-size">Tamaño · {item.size[0].toFixed(2)} × {item.size[2].toFixed(2)} m</div>
         <div className="detail-actions">
           <Button variant="secondary" className="full-button" onClick={() => setShowPhotoModal(true)} disabled={!canAddFromPhoto}>
-            Agregar muebles desde foto
+            Reconocer muebles desde foto
           </Button>
         </div>
       </aside>
       {showPhotoModal && targetRoom && roomBounds && (
-        <FurnitureFromPhotoModal roomId={targetRoom.id} roomBounds={roomBounds} onClose={() => setShowPhotoModal(false)} />
+        <FurnitureFromPhotoModal roomId={targetRoom.id} roomBounds={roomBounds} onAddFurniture={onAddFurniture} onClose={() => setShowPhotoModal(false)} />
       )}
     </>
   )

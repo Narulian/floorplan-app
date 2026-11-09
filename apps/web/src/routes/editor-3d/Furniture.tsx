@@ -9,6 +9,7 @@ import ProceduralFurniture from './ProceduralFurniture'
 interface FurnitureProps {
   rooms: Room[]
   onMove: (itemId: string, position: [number, number, number]) => void
+  onMoveStart: () => void
   onDraggingChange: (dragging: boolean) => void
   onSelect: (item: FurnitureItem) => void
   selectedId: string | null
@@ -25,6 +26,7 @@ interface DragState {
   roomId: string
   startX: number
   startZ: number
+  historyRecorded: boolean
   y: number
 }
 
@@ -46,7 +48,7 @@ function getWorldBounds(outline: Point2D[], centerX: number, centerY: number) {
   }
 }
 
-export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, selectedId }: FurnitureProps) {
+export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart, onSelect, selectedId }: FurnitureProps) {
   const dragState = useRef<DragState | null>(null)
   const suppressNextClick = useRef(false)
   const roomsRef = useRef(rooms)
@@ -76,6 +78,10 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
       const z = floorPoint.z + dragging.offsetZ
       if (Math.hypot(floorPoint.x - dragging.startX, floorPoint.z - dragging.startZ) > 0.04) {
         suppressNextClick.current = true
+        if (!dragging.historyRecorded) {
+          onMoveStart()
+          dragging.historyRecorded = true
+        }
       }
       const minX = dragging.bounds.minX + dragging.itemSize[0] / 2
       const maxX = dragging.bounds.maxX - dragging.itemSize[0] / 2
@@ -106,7 +112,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
       canvas.removeEventListener('pointerup', handlePointerEnd)
       canvas.removeEventListener('pointercancel', handlePointerEnd)
     }
-  }, [camera, canvas, floorPlane, onDraggingChange, onMove, raycaster])
+  }, [camera, canvas, floorPlane, onDraggingChange, onMove, onMoveStart, raycaster])
 
   return (
     <group>
@@ -134,6 +140,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onSelect, s
                 roomId: room.id,
                 startX: floorPoint.x,
                 startZ: floorPoint.z,
+                historyRecorded: false,
                 y: item.position[1],
               }
               suppressNextClick.current = false
