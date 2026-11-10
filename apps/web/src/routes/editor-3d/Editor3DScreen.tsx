@@ -23,6 +23,12 @@ export default function Editor3DScreen() {
     recordFloorPlanSnapshot,
     hasUnsavedChanges,
     markSaved,
+    lastSavedAt,
+    isSaving,
+    saveError,
+    saveNow,
+    newProject,
+    renameCurrentProject,
     canUndo,
     canRedo,
     undoFloorPlan,
@@ -125,7 +131,7 @@ export default function Editor3DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={save}>{hasUnsavedChanges ? 'Guardar' : 'Guardado'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={saveNow}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         <aside className="sidebar">
@@ -144,7 +150,7 @@ export default function Editor3DScreen() {
               {showRoomLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
             </Button>
           </div>
-          <div className="sidebar-footer"><span className="status-dot" />{hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
+          <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
         </aside>
         <section className="canvas-area">
           <div className="canvas-toolbar">

@@ -43,6 +43,12 @@ export default function Editor2DScreen() {
     updateFloorPlan: updateProjectFloorPlan,
     hasUnsavedChanges,
     markSaved,
+    lastSavedAt,
+    isSaving,
+    saveError,
+    saveNow,
+    newProject,
+    renameCurrentProject,
     recordFloorPlanSnapshot,
     toggleWallLock,
     toggleFloorLock,
@@ -89,7 +95,7 @@ export default function Editor2DScreen() {
     setMode('select')
   }, [closed, floorPlan, reset, updateFloorPlan])
 
-  const save = markSaved
+  const save = saveNow
   const commitDraft = useCallback(() => {
     if (draft.length > 1) updateFloorPlan(addOpenWalls(floorPlan, draft))
     reset()
@@ -275,7 +281,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{hasUnsavedChanges ? 'Guardar' : 'Guardado'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         <aside className="sidebar">
@@ -302,7 +308,7 @@ export default function Editor2DScreen() {
             </div>
             <div className="shortcut-legend">Q seleccionar · W generar pared · E bloquear · Enter confirmar · Esc cancelar</div>
           </div>
-          <div className="sidebar-footer"><span className="status-dot" />{hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
+          <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
         </aside>
         <section className="canvas-area">
           <div className="canvas-toolbar">

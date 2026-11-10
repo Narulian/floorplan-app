@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useProject } from '../context/ProjectContext'
 
 export default function HomeScreen() {
+  const navigate = useNavigate()
+  const { projects, openProject, deleteProjectById } = useProject()
   return (
     <main className="entry-page">
       <header className="entry-header">
@@ -13,6 +16,27 @@ export default function HomeScreen() {
           <h1>Imagina tu hogar.<br /><em>Hazlo realidad.</em></h1>
           <p>Diseña, organiza y recorre tus espacios con herramientas simples y una vista 3D que te ayuda a decidir.</p>
         </div>
+
+        {projects.length > 0 && (
+          <div className="projects-section">
+            <div className="section-heading">Mis proyectos guardados</div>
+            <div className="projects-grid">
+              {projects.map((p) => (
+                <div key={p.id} className="project-card">
+                  <div className="project-card-body">
+                    <strong className="project-card-name">{p.name}</strong>
+                    <small className="project-card-date">{new Date(p.savedAt).toLocaleString()}</small>
+                  </div>
+                  <div className="project-card-actions">
+                    <button type="button" className="button button-primary" onClick={() => { openProject(p.id); navigate('/editor-2d') }}>Abrir</button>
+                    <button type="button" className="button button-secondary" onClick={() => deleteProjectById(p.id)}>Eliminar</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="entry-cards">
           <Link className="entry-card entry-card-tutorial" to="/tutorial">
             <span className="entry-card-icon" aria-hidden="true">▤</span>
