@@ -1,5 +1,13 @@
 ﻿# Bitácora de decisiones
 
+## 2026-11-10 — Cambio de PostgreSQL a MySQL y uso de DataGrip
+
+- **Decisión:** para el Hito 2, el equipo decide usar MySQL con Prisma ORM y DataGrip como cliente gráfico de administración. Se cambia el proveedor del esquema Prisma a `mysql`; DataGrip no es un servidor ni determina el proveedor de base de datos.
+- **Trazabilidad:** la propuesta comercial del Hito 1 especificaba PostgreSQL en Azure Database for PostgreSQL. El equipo cambia a MySQL porque FSUni ya tiene experiencia con este motor y se enfocará en la capa de datos; esta razón debe reflejarse en los documentos del Hito 2 y su tabla de trazabilidad. DataGrip es solo el cliente de administración. La selección del proveedor/servidor MySQL queda pendiente.
+- **Alcance actual:** cambiar el proveedor Prisma no equivale a disponer de persistencia funcional. La instancia MySQL, la conexión desde la API, las migraciones versionadas en `/db` y las operaciones de lectura/escritura siguen pendientes. El cliente web conserva su persistencia local en `localStorage`.
+- **Configuración y credenciales:** `DATABASE_URL` debe apuntar a MySQL mediante variables de entorno. Los valores del `.env.example` y `local.settings.json.example` son marcadores ficticios; no deben incluirse credenciales reales en el repositorio.
+- **Verificación:** el esquema Prisma y los ejemplos de configuración se actualizaron para MySQL; `pnpm db:generate` generó correctamente Prisma Client 6.19.3. No se conectó a un servidor MySQL; la aplicación de migraciones y la verificación de persistencia real siguen pendientes.
+
 ## 2026-11-09 �?" Soporte multi-proyecto (lista de proyectos guardados)
 
 - **Decisión:** pasar de un único proyecto guardado (`floorplan.autosave.v1`) a una lista de proyectos (`floorplan.projects.v2` con `currentId`), con migración automática del formato anterior. Home muestra la lista de proyectos (nombre, fecha, Abrir, Eliminar) y un botón "Nuevo proyecto"; los editores incluyen botones "Renombrar" y "Nuevo".

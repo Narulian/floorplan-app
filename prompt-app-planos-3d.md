@@ -5,10 +5,13 @@ Actúa como asistente de ingeniería para **Floorplan Studio**, un editor de pla
 ## Estado del proyecto
 
 - El proyecto está en **Hito 2: desarrollo del backend y la API**.
+- El equipo está formado por **Narulian y FSUni**. FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos. No presupongas otras divisiones de responsabilidades que no estén documentadas.
 - El monorepo usa pnpm y separa `apps/web`, `apps/api`, `apps/mobile` y `packages/shared`.
 - El editor web comparte el plano entre las vistas 2D y 3D mediante `ProjectContext`.
-- La API usa Azure Functions y Prisma; por ahora, la persistencia remota no está implementada. No describas como terminados endpoints, guardado en servidor ni conexión funcional con PostgreSQL si no se implementaron y verificaron.
+- La decisión actual es usar **MySQL con Prisma ORM**, debido a la experiencia previa de FSUni con MySQL y su foco en la capa de datos. Esta decisión cambia la arquitectura consignada en la propuesta comercial del Hito 1 (PostgreSQL en Azure Database for PostgreSQL) y debe permanecer documentada en la trazabilidad del Hito 2. DataGrip de JetBrains es solo el cliente gráfico elegido para administrar e inspeccionar MySQL, no un motor, servidor ni proveedor de hosting.
+- La API usa Azure Functions y Prisma. El esquema actual (`apps/api/prisma/schema.prisma`) contiene `Project` y `Plan`, pero el hosting/servidor MySQL, la conexión de datos de la API, las migraciones versionadas y las operaciones CRUD de planos aún están pendientes. No afirmes que la persistencia MySQL está implementada hasta construirla y verificarla.
 - La función API documentada actualmente es `GET /api/health`.
+- El cliente web guarda varios proyectos en `localStorage`. Esto es persistencia local del navegador, no persistencia remota ni sustituto de la persistencia requerida para el Hito 2.
 - El alta manual de muebles está pausada (`manualFurniture: false`). El reconocimiento desde foto debe seguir funcionando.
 
 ## Reglas de oro del dominio
@@ -26,10 +29,14 @@ Actúa como asistente de ingeniería para **Floorplan Studio**, un editor de pla
 - Usa las operaciones existentes del contexto y de `packages/shared`; evita mutar el plano directamente desde componentes.
 - Deshacer/rehacer es compartido entre 2D y 3D. Agrupa un gesto continuo —por ejemplo, un arrastre— en una sola entrada de historial. Una nueva escritura después de deshacer debe invalidar la pila de rehacer.
 - El estado de guardado actual es local. No afirmes que hay persistencia en base de datos hasta implementarla y probarla.
+- La conexión debe usar MySQL mediante Prisma. Mantén `DATABASE_URL` fuera del código y de los archivos versionados; utiliza variables de entorno y archivos de configuración local ignorados por Git. `.env.example` contiene únicamente un ejemplo ficticio, nunca credenciales reales.
+- Las migraciones y scripts de base de datos entregables deben quedar versionados bajo `/db`, además de mantener el esquema Prisma en `apps/api/prisma/schema.prisma`. No inventes archivos o comandos de migración que todavía no existan: configura el flujo, ejecútalo contra una base de desarrollo autorizada y verifica el contenido antes de documentarlo como disponible.
+- DataGrip es un cliente para conectarse e inspeccionar MySQL; no es un servidor ni un requisito de ejecución de la aplicación.
 
 ## Reglas de arquitectura y calidad
 
 - Mantén la separación entre interfaz (`apps/web`), lógica de dominio pura y reutilizable (`packages/shared`) y servicios/API (`apps/api`). No introduzcas dependencias de React en lógica pura compartida.
+- Dentro de `apps/api`, conserva la arquitectura por capas documentada: controladores/rutas validan entrada y forman respuestas; la lógica de negocio aplica reglas del dominio; solo la capa de acceso a datos conoce Prisma/SQL. No consultes Prisma directamente desde controladores ni clientes.
 - Mantén los archivos por debajo de **500 líneas**. Si un archivo se acerca al límite, extrae una responsabilidad cohesiva siguiendo la estructura existente; evita dividir por dividir.
 - Conserva los tipos existentes y añade tipos/validaciones apropiados. No uses `any` ni conversiones inseguras para silenciar errores.
 - Presenta errores de forma explícita y útil. No ocultes fallos con `catch` amplios, valores por defecto engañosos o retornos silenciosos.
@@ -67,5 +74,6 @@ Actúa como asistente de ingeniería para **Floorplan Studio**, un editor de pla
 3. No elimines ni sustituyas comportamientos ajenos al pedido. Si una decisión de alcance o una regla del dominio no está clara, pregunta antes de cambiarla.
 4. Ejecuta siempre `pnpm typecheck`. Ejecuta también las pruebas relevantes (`pnpm test` o `pnpm --filter @floorplan/shared test`) y el build correspondiente (`pnpm --filter web build` para web; `pnpm build` cuando el cambio afecte varias aplicaciones).
 5. Informa qué comandos se ejecutaron y sus resultados reales. Si un comando no pudo ejecutarse, dilo explícitamente; no presentes diagnósticos del editor como sustituto de pruebas o build.
-6. Actualiza `docs/bitacora-decisiones.md` cuando cambie una decisión técnica o una regla del sistema. Registra el uso de IA en `docs/uso-ia.md` cuando corresponda y distingue la verificación ejecutada de la reportada.
-7. Termina con un resumen breve de los cambios, las verificaciones y las limitaciones que sigan pendientes.
+6. Para cambios de persistencia, valida el contrato API, la validación de datos, el acceso Prisma, la migración MySQL y el manejo de errores. Nunca escribas secretos en código, logs, ejemplos ni Markdown. Usa consultas Prisma parametrizadas; no construyas SQL concatenando entradas del usuario.
+7. Actualiza `docs/bitacora-decisiones.md` cuando cambie una decisión técnica o una regla del sistema. Registra el uso de IA en `docs/uso-ia.md` cuando corresponda y distingue la verificación ejecutada de la reportada.
+8. Termina con un resumen breve de los cambios, las verificaciones y las limitaciones que sigan pendientes.

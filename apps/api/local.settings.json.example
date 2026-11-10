@@ -3,6 +3,6 @@
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "node",
-    "DATABASE_URL": "postgresql://usuario:password@localhost:5432/floorplan"
+    "DATABASE_URL": "mysql://USER:PASSWORD@localhost:3306/floorplan"
   }
 }

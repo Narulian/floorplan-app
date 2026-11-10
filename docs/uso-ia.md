@@ -4,7 +4,8 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Responsabilidad y criterio de verificación
 
-- El estudiante (Narulian, único integrante) define el alcance, decide qué se acepta y es responsable de todo lo entregado. Debe poder explicar cualquier archivo del repositorio en la defensa.
+- El equipo (Narulian y FSUni) define el alcance, decide qué se acepta y es responsable de lo entregado. Ambos integrantes deben poder explicar el material del repositorio en la defensa.
+- Las entradas históricas que mencionan que Narulian era el único integrante corresponden al estado anterior a la incorporación de FSUni.
 - Ninguna salida de IA se da por correcta por sí sola. En cada entrada se distingue entre verificación **ejecutada por el estudiante** y verificación **reportada por la herramienta**. Lo que no se ejecutó se declara como no verificado.
 - Un diagnóstico del editor sin errores no sustituye a `pnpm test`, `pnpm -r typecheck` ni `pnpm --filter web build`.
 - Los marcadores `[completar]` indican datos que el estudiante debe confirmar antes de la entrega.
@@ -18,6 +19,12 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 | Gemini | Redacción de prompts y análisis, según declara el estudiante | [completar] |
 
 ## Sesiones con GitHub Copilot
+
+### 2026-11-10 — Actualización de decisión de base de datos y equipo
+
+- **Solicitud:** actualizar la decisión del Hito 2 para utilizar MySQL con Prisma ORM y DataGrip como cliente, y reflejar a FSUni como integrante del equipo junto a Narulian.
+- **Generado o ajustado:** configuración del proveedor en el esquema Prisma y ejemplos de `DATABASE_URL`; README, prompt maestro, documentación de base de datos, diagrama de arquitectura, bitácora y este registro.
+- **Verificación:** la generación del cliente Prisma con `pnpm db:generate` pasó usando Prisma 6.19.3. No se conectó a un servidor MySQL ni se ejecutaron migraciones, operaciones de persistencia o pruebas CRUD. FSUni aporta experiencia previa con MySQL y se enfocará en la capa de datos; el proveedor/servidor MySQL sigue pendiente de decisión. DataGrip no aloja la base de datos.
 
 ### 2026-11-10 �?" Actualización de documentación base para el Hito 2 (README y Prompt Maestro)
 

@@ -1,90 +1,98 @@
-﻿# Floorplan Studio
+# Floorplan Studio
 
-**Floorplan Studio** es una aplicación para personas que planifican una vivienda y necesitan editar su distribución en 2D y comprenderla en 3D, con apoyo para reconocer muebles desde una foto.
+**Floorplan Studio** ayuda a quienes diseñan o planifican una vivienda a editar su distribución en 2D y explorarla en 3D, con reconocimiento de muebles desde fotografías.
 
 ## Estado del proyecto
 
-**Hito 2 �?" Desarrollo del backend y la API.** El editor web permite trabajar con un plano compartido entre las vistas 2D y 3D. La API y el esquema Prisma están en desarrollo: actualmente hay un endpoint de salud, pero la persistencia remota todavía no está implementada. La creación del servidor PostgreSQL en Azure está pendiente.
+**Hito 2 — Desarrollo del backend y la API.** El editor web permite crear y editar planos en vistas 2D y 3D y guardar varios proyectos en el almacenamiento local del navegador (`localStorage`). La persistencia local no reemplaza la persistencia real requerida para el Hito 2: la API todavía no guarda ni recupera proyectos desde la base de datos.
 
-## Autor
+La decisión actual para datos remotos es **MySQL, accedido mediante Prisma ORM** y administrado desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: el proveedor/servidor MySQL todavía está por definir. Las operaciones de persistencia del backend y las migraciones versionadas aún deben implementarse. El endpoint disponible actualmente es una comprobación de salud.
 
-- **Narulian** �?" desarrollador único.
+## Equipo
+
+- [Narulian](https://github.com/Narulian)
+- [FSUni](https://github.com/FSUni) — integrante del equipo; cuenta con experiencia en MySQL y se enfocará en la capa de datos.
 
 ## Stack tecnológico
 
-- **Workspace:** pnpm 10.12.4; monorepo TypeScript.
-- **Web:** React 19, TypeScript 5.8, Vite 6 y React Router 7.
+- **Workspace:** pnpm 10.12.4 y TypeScript.
+- **Web:** React 19, Vite 6 y React Router 7.
 - **Editor 2D:** Konva 9 y `react-konva`.
 - **Editor 3D:** Three.js, React Three Fiber y Drei.
-- **Reconocimiento desde foto:** TensorFlow.js y COCO-SSD; el procesamiento de la imagen ocurre en el navegador.
-- **API:** Node.js, TypeScript, Azure Functions v4 y Prisma 6.
-- **Base de datos:** PostgreSQL. El esquema Prisma define proyectos y planos; la persistencia remota está pendiente.
-- **Móvil:** Expo 53 y React Native 0.79.
-- **Código compartido:** TypeScript en `packages/shared`; pruebas con Vitest.
+- **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador.
+- **API:** Node.js, TypeScript y Azure Functions v4.
+- **Datos remotos (arquitectura objetivo del Hito 2):** MySQL y Prisma ORM. El esquema actual define proyectos y planos; conexión, proveedor, migraciones y persistencia de la API están pendientes. Se cambia desde PostgreSQL porque FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; véase la bitácora de decisiones.
+- **Persistencia disponible en el cliente:** `localStorage`, con autosave y gestión de varios proyectos en el navegador actual.
+- **Aplicación móvil:** Expo 53 y React Native 0.79.
+- **Código compartido:** paquete TypeScript `@floorplan/shared`, con pruebas Vitest.
 
 ## Estructura del repositorio
 
 ```text
 floorplan-app/
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ README.md
-â”œâ”€â”€ prompt-app-planos-3d.md
-â”œâ”€â”€ iniciar-app.bat
-â”œâ”€â”€ package.json
-â”œâ”€â”€ pnpm-lock.yaml
-â”œâ”€â”€ pnpm-workspace.yaml
-â”œâ”€â”€ apps/
-â”‚   â”œâ”€â”€ api/
-â”‚   â”‚   â”œâ”€â”€ host.json
-â”‚   â”‚   â”œâ”€â”€ local.settings.json.example
-â”‚   â”‚   â”œâ”€â”€ package.json
-â”‚   â”‚   â”œâ”€â”€ prisma/
-â”‚   â”‚   â”‚   â””â”€â”€ schema.prisma
-â”‚   â”‚   â””â”€â”€ src/functions/
-â”‚   â”‚       â””â”€â”€ health.ts
-â”‚   â”œâ”€â”€ mobile/
-â”‚   â”‚   â”œâ”€â”€ App.tsx
-â”‚   â”‚   â””â”€â”€ package.json
-â”‚   â””â”€â”€ web/
-â”‚       â”œâ”€â”€ package.json
-â”‚       â””â”€â”€ src/
-â”‚           â”œâ”€â”€ components/
-â”‚           â”œâ”€â”€ config/
-â”‚           â”œâ”€â”€ context/
-â”‚           â”œâ”€â”€ features/
-â”‚           â”œâ”€â”€ hooks/
-â”‚           â””â”€â”€ routes/
-â”‚               â”œâ”€â”€ editor-2d/
-â”‚               â””â”€â”€ editor-3d/
-â”œâ”€â”€ db/
-â”‚   â””â”€â”€ README.md
-â”œâ”€â”€ docs/
-â”‚   â”œâ”€â”€ bitacora-decisiones.md
-â”‚   â”œâ”€â”€ diagrama-arquitectura.md
-â”‚   â”œâ”€â”€ instalacion-portatil.md
-â”‚   â”œâ”€â”€ mapa-producto.md
-â”‚   â””â”€â”€ uso-ia.md
-â””â”€â”€ packages/
-    â””â”€â”€ shared/
-        â”œâ”€â”€ package.json
-        â””â”€â”€ src/
-            â”œâ”€â”€ floorplan/
-            â”œâ”€â”€ geometry.ts
-            â”œâ”€â”€ normativa.ts
-            â”œâ”€â”€ roomClassification.ts
-            â””â”€â”€ floorplan.test.ts
+├── .env.example
+├── README.md
+├── prompt-app-planos-3d.md
+├── iniciar-app.bat
+├── package.json
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+├── apps/
+│   ├── api/
+│   │   ├── host.json
+│   │   ├── local.settings.json.example
+│   │   ├── package.json
+│   │   ├── prisma/
+│   │   │   └── schema.prisma
+│   │   └── src/functions/
+│   │       └── health.ts
+│   ├── mobile/
+│   │   ├── App.tsx
+│   │   └── package.json
+│   └── web/
+│       ├── package.json
+│       └── src/
+│           ├── components/
+│           ├── config/
+│           ├── context/
+│           ├── features/
+│           ├── hooks/
+│           ├── lib/
+│           └── routes/
+│               ├── editor-2d/
+│               └── editor-3d/
+├── db/
+│   ├── README.md
+│   └── .gitkeep
+├── docs/
+│   ├── bitacora-decisiones.md
+│   ├── diagrama-arquitectura.md
+│   ├── instalacion-portatil.md
+│   ├── mapa-producto.md
+│   └── uso-ia.md
+└── packages/
+    └── shared/
+        ├── package.json
+        └── src/
+            ├── floorplan/
+            ├── geometry.ts
+            ├── normativa.ts
+            ├── roomClassification.ts
+            └── floorplan.test.ts
 ```
+
+`apps/api/prisma/schema.prisma` contiene actualmente el modelo de datos Prisma. La carpeta `/db` todavía no contiene scripts ni migraciones; debe alojar los artefactos SQL/migraciones versionados que exige la entrega del Hito 2.
 
 ## Instalación y ejecución
 
 ### Requisitos
 
-- Node.js LTS.
-- Corepack, incluido con las versiones actuales de Node.js, para habilitar pnpm.
-- Para ejecutar la API localmente: Azure Functions Core Tools v4.
-- Para usar Prisma con una base de datos: PostgreSQL local o una instancia accesible. No se necesita PostgreSQL para iniciar el editor web.
+- Node.js LTS y Corepack.
+- pnpm 10.12.4 (se puede activar con Corepack).
+- Azure Functions Core Tools v4 para ejecutar la API localmente.
+- Un servidor MySQL accesible para aplicar migraciones y probar la persistencia del backend. El editor web puede ejecutarse sin un servidor MySQL.
 
-### Preparar el workspace en Windows
+### Preparar el entorno en Windows
 
 Desde PowerShell, en la raíz del repositorio:
 
@@ -93,15 +101,18 @@ corepack enable pnpm
 corepack prepare pnpm@10.12.4 --activate
 pnpm install --frozen-lockfile
 Copy-Item .env.example .env
-```
-
-Revisa `.env` y reemplaza los valores de ejemplo por valores locales cuando corresponda. No publiques `.env` ni `apps/api/local.settings.json`: pueden contener credenciales. Para la ejecución local de Azure Functions, prepara también su configuración:
-
-```powershell
 Copy-Item apps/api/local.settings.json.example apps/api/local.settings.json
 ```
 
-Configura `DATABASE_URL` con la dirección de tu PostgreSQL cuando vayas a trabajar con Prisma. El archivo de configuración local de Azure Functions también contiene su propio `DATABASE_URL`; mantenlo coherente con el entorno local.
+Configura `DATABASE_URL` con la cadena MySQL del servidor de desarrollo. El formato local de ejemplo es `mysql://USER:PASSWORD@HOST:3306/DATABASE`; codifica los caracteres reservados de usuario o contraseña según el formato URL. No copies credenciales a código, documentación ni al repositorio; `.env` y `apps/api/local.settings.json` son archivos locales y no deben versionarse. DataGrip de JetBrains es un cliente opcional para conectarse e inspeccionar MySQL; no es el servidor de base de datos.
+
+El esquema Prisma actual puede generar el cliente:
+
+```powershell
+pnpm db:generate
+```
+
+**Migraciones:** aún no hay migraciones ni comando de migración configurados en este repositorio. Antes de declarar completa la persistencia del Hito 2, agrega las migraciones versionadas bajo `/db`, configura y prueba su flujo Prisma contra una base MySQL. No ejecutes una migración en una base compartida sin autorización y respaldo.
 
 ### Ejecutar la aplicación web
 
@@ -109,18 +120,17 @@ Configura `DATABASE_URL` con la dirección de tu PostgreSQL cuando vayas a traba
 pnpm dev:web
 ```
 
-Vite mostrará en la terminal la dirección local de la aplicación, normalmente `http://localhost:5173`.
+Vite muestra la dirección local en la terminal, normalmente `http://localhost:5173`.
 
-### Ejecutar la API local
+### Ejecutar la API
 
 Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado:
 
 ```powershell
-pnpm db:generate
 pnpm dev:api
 ```
 
-La función disponible actualmente es `GET http://localhost:7071/api/health`. La API aún no implementa operaciones CRUD ni persistencia del plano.
+La función disponible actualmente es `GET http://localhost:7071/api/health`. No hay todavía operaciones de lectura/escritura de proyectos contra MySQL.
 
 ### Ejecutar la aplicación móvil
 
@@ -128,7 +138,7 @@ La función disponible actualmente es `GET http://localhost:7071/api/health`. La
 pnpm dev:mobile
 ```
 
-### Verificaciones del proyecto
+### Verificaciones
 
 ```powershell
 pnpm test
@@ -136,7 +146,7 @@ pnpm typecheck
 pnpm --filter web build
 ```
 
-`pnpm test` ejecuta las pruebas del paquete compartido. El build puede mostrar una advertencia de Vite sobre el tamaño de algunos chunks; esa advertencia no equivale por sí sola a un fallo de compilación.
+`pnpm test` ejecuta las pruebas del paquete compartido. El build web puede advertir sobre chunks grandes; una advertencia no bloqueante no significa por sí sola que la compilación haya fallado.
 
 ## Enlaces clave
 
@@ -144,12 +154,14 @@ pnpm --filter web build
 - [Mapa del producto](docs/mapa-producto.md)
 - [Bitácora de decisiones](docs/bitacora-decisiones.md)
 - [Registro de uso de IA](docs/uso-ia.md)
-- [Instalación portátil en Windows](docs/instalacion-portatil.md)
+- [Guía de instalación portátil en Windows](docs/instalacion-portatil.md)
 - [Esquema de datos Prisma](apps/api/prisma/schema.prisma)
-- **Colección de pruebas de API:** pendiente de creación. La API disponible actualmente solo incluye el endpoint de salud.
+- [Carpeta de entregables de base de datos](db/)
+- [Historial de contribuciones de FSUni](https://github.com/Narulian/floorplan-app/commits?author=FSUni)
+- **Colección de pruebas de API:** pendiente de creación.
 
 ## Alcance y licencias
 
-El estado del plano se guarda automaticamente en el navegador (localStorage) con un pequeno retraso tras cada cambio y se restaura al volver a abrir la app, soportando varios proyectos guardados (lista en la pantalla de inicio). El boton Guardar ahora fuerza el guardado inmediato. La deteccion desde foto identifica muebles de forma aproximada y no reconstruye automaticamente su posicion real. El primer uso del modelo puede requerir descargar sus pesos desde un host externo.
+Los proyectos se guardan automáticamente en el `localStorage` del navegador y se restauran al abrir la aplicación en ese mismo navegador. Este almacenamiento no sincroniza datos entre dispositivos ni sustituye la persistencia en MySQL. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio.
 
-El paquete del proyecto declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos correspondientes.
+El paquete declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos.
