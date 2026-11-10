@@ -134,7 +134,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   latestCurrentIdRef.current = currentProjectId
 
   const persistNow = useCallback((plan: FloorPlan) => {
-    console.log('[autosave] persistNow', { currentId: latestCurrentIdRef.current, rooms: plan.rooms.length, walls: plan.walls.length })
     setIsSaving(true)
     setSaveError(null)
     try {
@@ -170,10 +169,9 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }, [persistNow])
 
   useEffect(() => {
-    if (!shouldSave) { console.log('[autosave] skip (shouldSave false)'); return }
+    if (!shouldSave) return
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     setIsSaving(true)
-    console.log('[autosave] scheduled', { rooms: floorPlan.rooms.length, walls: floorPlan.walls.length })
     saveTimerRef.current = setTimeout(() => { persistNow(floorPlan) }, 500)
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current) }
   }, [floorPlan, persistNow, shouldSave])
