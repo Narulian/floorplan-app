@@ -7,14 +7,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Usuario registrado en la aplicación.
+/// `passwordHash` debe almacenar un hash (bcrypt/argon2), nunca la contraseña en texto plano.
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+}
+
+/// Proyecto de plano. Cada proyecto pertenece a un único usuario.
+/// Toda consulta de la API debe filtrar por `userId` para impedir el acceso entre usuarios.
 model Project {
   id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   plans     Plan[]
+
+  @@index([userId, updatedAt])
 }
 
+/// Contenido de un plano. La propiedad se hereda del proyecto:
+/// las consultas deben verificar `project.userId` antes de leer o modificar el plan.
 model Plan {
   id        String   @id @default(cuid())
   name      String

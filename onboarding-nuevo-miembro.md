@@ -30,7 +30,7 @@
 |---|---|
 | Web | React + TypeScript + Vite + react-three-fiber (Three.js) + react-konva (Canvas 2D) |
 | Backend | Azure Functions (Node/TypeScript) + Prisma (ORM) — monolito, todas las rutas bajo `/api/v1/...` |
-| Base de datos | PostgreSQL (Azure Database for PostgreSQL flexible server) — **aún no creado** |
+| Base de datos | MySQL 8.x + Prisma ORM; DataGrip como cliente. Servidor MySQL **aún no creado**; esquema inicial y migración ya versionados |
 | Almacenamiento | Azure Blob Storage (fotos de muebles) |
 | Móvil | Expo (React Native + TypeScript) — esqueleto, sin funcionalidad real todavía |
 | Compartido | `packages/shared` (tipos y geometría pura) |
@@ -53,7 +53,7 @@ floorplan-app/
 │   └── mobile/       # Expo (esqueleto)
 ├── packages/
 │   └── shared/       # tipos + geometría pura (funciones testeadas con Vitest)
-├── db/               # modelo de datos y script (pendiente)
+├── db/               # init.sql (DDL para DataGrip) + documentación de la base
 ├── docs/             # bitácora, uso de IA, mapa del producto, diagrama, propuesta
 ├── .env.example
 ├── .gitignore
@@ -88,8 +88,8 @@ floorplan-app/
 
 ## 6. Lo que NO está hecho (siguientes hitos)
 
-- **Hito 2 (backend):** sin CRUD real, sin autenticación, sin conexión web↔API, sin persistencia. La API es un esqueleto con un endpoint de salud y un esquema Prisma inicial.
-- **Base de datos PostgreSQL:** no creada aún.
+- **Hito 2 (backend):** esquema Prisma y migración inicial creados (`User`, `Project`, `Plan`), pero sin CRUD real, sin autenticación, sin conexión web↔API y sin persistencia verificada. La API es un esqueleto con un endpoint de salud.
+- **Base de datos MySQL:** servidor no creado aún. El DDL está en `db/init.sql` y la migración en `apps/api/prisma/migrations/`; falta aplicarlos a una instancia real.
 - **Hito 3 (integración):** el dato no sobrevive a recargar; no hay validación cliente/servidor; sin deploy.
 - **App móvil (Expo):** solo esqueleto, sin medición manual asistida.
 - **Tests:** solo los 10 de geometría en `shared`; sin tests de componentes ni de la API.

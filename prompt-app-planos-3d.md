@@ -9,7 +9,7 @@ Actúa como asistente de ingeniería para **Floorplan Studio**, un editor de pla
 - El monorepo usa pnpm y separa `apps/web`, `apps/api`, `apps/mobile` y `packages/shared`.
 - El editor web comparte el plano entre las vistas 2D y 3D mediante `ProjectContext`.
 - La decisión actual es usar **MySQL con Prisma ORM**, debido a la experiencia previa de FSUni con MySQL y su foco en la capa de datos. Esta decisión cambia la arquitectura consignada en la propuesta comercial del Hito 1 (PostgreSQL en Azure Database for PostgreSQL) y debe permanecer documentada en la trazabilidad del Hito 2. DataGrip de JetBrains es solo el cliente gráfico elegido para administrar e inspeccionar MySQL, no un motor, servidor ni proveedor de hosting.
-- La API usa Azure Functions y Prisma. El esquema actual (`apps/api/prisma/schema.prisma`) contiene `Project` y `Plan`, pero el hosting/servidor MySQL, la conexión de datos de la API, las migraciones versionadas y las operaciones CRUD de planos aún están pendientes. No afirmes que la persistencia MySQL está implementada hasta construirla y verificarla.
+- La API usa Azure Functions y Prisma. El esquema actual (`apps/api/prisma/schema.prisma`) contiene `User`, `Project` y `Plan`, y la migración inicial está versionada en `apps/api/prisma/migrations/`. El hosting/servidor MySQL, la conexión de datos de la API y las operaciones CRUD siguen pendientes. No afirmes que la persistencia MySQL está implementada hasta construirla y verificarla contra una instancia real.
 - La función API documentada actualmente es `GET /api/health`.
 - El cliente web guarda varios proyectos en `localStorage`. Esto es persistencia local del navegador, no persistencia remota ni sustituto de la persistencia requerida para el Hito 2.
 - El alta manual de muebles está pausada (`manualFurniture: false`). El reconocimiento desde foto debe seguir funcionando.
@@ -30,7 +30,7 @@ Actúa como asistente de ingeniería para **Floorplan Studio**, un editor de pla
 - Deshacer/rehacer es compartido entre 2D y 3D. Agrupa un gesto continuo —por ejemplo, un arrastre— en una sola entrada de historial. Una nueva escritura después de deshacer debe invalidar la pila de rehacer.
 - El estado de guardado actual es local. No afirmes que hay persistencia en base de datos hasta implementarla y probarla.
 - La conexión debe usar MySQL mediante Prisma. Mantén `DATABASE_URL` fuera del código y de los archivos versionados; utiliza variables de entorno y archivos de configuración local ignorados por Git. `.env.example` contiene únicamente un ejemplo ficticio, nunca credenciales reales.
-- Las migraciones y scripts de base de datos entregables deben quedar versionados bajo `/db`, además de mantener el esquema Prisma en `apps/api/prisma/schema.prisma`. No inventes archivos o comandos de migración que todavía no existan: configura el flujo, ejecútalo contra una base de desarrollo autorizada y verifica el contenido antes de documentarlo como disponible.
+- La migración inicial está versionada en `apps/api/prisma/migrations/` y el DDL para DataGrip en `db/init.sql`; el esquema canónico se mantiene en `apps/api/prisma/schema.prisma`. Para cambios futuros, genera una nueva migración y mantén ambos artefactos sincronizados. No declares aplicada una migración ni una persistencia que no hayas ejecutado y verificado contra una base de desarrollo autorizada.
 - DataGrip es un cliente para conectarse e inspeccionar MySQL; no es un servidor ni un requisito de ejecución de la aplicación.
 
 ## Reglas de arquitectura y calidad

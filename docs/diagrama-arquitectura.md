@@ -20,7 +20,7 @@ flowchart TB
         NEGOCIO --> DATOS
     end
 
-    DB[("MySQL (proveedor por definir)<br/>proyectos y planos")]
+    DB[("MySQL (proveedor por definir)<br/>usuarios, proyectos y planos")]
     BLOB[("Azure Blob Storage<br/>fotos adjuntas a cada mueble")]
 
     WEB -- "HTTPS / JSON" --> RUTAS
@@ -48,6 +48,6 @@ flowchart TB
 
 ## Cambio de motor de base de datos
 
-La propuesta comercial del Hito 1 definió Azure Database for PostgreSQL. Para el Hito 2, el equipo decidió cambiar a **MySQL** porque FSUni ya tiene experiencia con ese motor y se enfocará en la capa de datos. **DataGrip** de JetBrains será el cliente de administración, no el servidor ni el proveedor de hosting. El proveedor MySQL aún no está definido. La decisión debe quedar reflejada en la documentación y tabla de trazabilidad del Hito 2. El esquema Prisma, las migraciones, la conexión real y la persistencia de la API deben ajustarse y verificarse antes de considerar implementada la arquitectura.
+La propuesta comercial del Hito 1 definió Azure Database for PostgreSQL. Para el Hito 2, el equipo decidió cambiar a **MySQL** porque FSUni ya tiene experiencia con ese motor y se enfocará en la capa de datos. **DataGrip** de JetBrains será el cliente de administración, no el servidor ni el proveedor de hosting. El proveedor MySQL aún no está definido. La decisión debe quedar reflejada en la documentación y tabla de trazabilidad del Hito 2. El esquema Prisma y la migración inicial de `User`, `Project` y `Plan` ya están versionados; el servidor MySQL, la conexión real y la persistencia de la API siguen pendientes y deben verificarse antes de considerar implementada la arquitectura.
 
 *Este diagrama refleja la arquitectura objetivo y el alcance real construido hasta ahora. La conexión real Cliente ↔ API ↔ Base de Datos está pendiente.*

@@ -1,5 +1,13 @@
 ﻿# Bitácora de decisiones
 
+## 2026-11-10 — Esquema inicial de usuarios, proyectos y planes en MySQL
+
+- **Decisión:** definir el modelo relacional del Hito 2 en MySQL con Prisma: `User` (email único y hash de contraseña), `Project` (propietario `userId` con borrado en cascada) y `Plan` (contenido JSON con borrado en cascada desde el proyecto).
+- **Artefactos:** `apps/api/prisma/schema.prisma`, migración `20261110120000_init_users_projects`, `migration_lock.toml` y `db/init.sql` para ejecutar el DDL desde DataGrip. Se agregan los comandos `db:migrate`, `db:migrate:dev`, `db:studio` y `prisma:validate`.
+- **Aislamiento entre usuarios:** el esquema por sí solo no impide accesos indebidos; la capa de servicios debe filtrar siempre por el `userId` de la sesión y responder `404` ante recursos ajenos. Las relaciones con `ON DELETE CASCADE` evitan proyectos y planes huérfanos.
+- **Verificación:** `prisma validate` y `prisma migrate diff` se ejecutaron correctamente con Prisma 6.19.3. La migración no se aplicó a un servidor real porque aún no hay una instancia MySQL disponible; la conexión de la API, el CRUD y las pruebas de aislamiento siguen pendientes.
+- **DataGrip:** es el cliente para conectarse, ejecutar el DDL e inspeccionar las tablas; no es el servidor ni el proveedor de hosting. La elección del servidor MySQL continúa pendiente.
+
 ## 2026-11-10 — Cambio de PostgreSQL a MySQL y uso de DataGrip
 
 - **Decisión:** para el Hito 2, el equipo decide usar MySQL con Prisma ORM y DataGrip como cliente gráfico de administración. Se cambia el proveedor del esquema Prisma a `mysql`; DataGrip no es un servidor ni determina el proveedor de base de datos.

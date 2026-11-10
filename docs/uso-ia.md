@@ -20,6 +20,12 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 2026-11-10 — Esquema inicial de usuarios, proyectos y planes en MySQL
+
+- **Solicitud:** preparar la base de datos MySQL del Hito 2 con usuarios, proyectos por usuario y planes, dejando el DDL listo para ejecutar desde DataGrip.
+- **Generado o ajustado:** `apps/api/prisma/schema.prisma` (`User`, `Project`, `Plan`), migración inicial y `migration_lock.toml`, `db/init.sql`, scripts `db:*`, `db/README.md`, README, onboarding, diagrama de arquitectura, mapa del producto, prompt maestro, bitácora y este registro.
+- **Verificación:** `prisma validate` y `prisma migrate diff --from-empty --to-schema-datamodel` se ejecutaron con Prisma 6.19.3 y generaron el SQL sin errores. No se conectó a un servidor MySQL ni se aplicó la migración; no hay CRUD ni pruebas de aislamiento todavía. DataGrip no se usó para crear un servidor.
+
 ### 2026-11-10 — Actualización de decisión de base de datos y equipo
 
 - **Solicitud:** actualizar la decisión del Hito 2 para utilizar MySQL con Prisma ORM y DataGrip como cliente, y reflejar a FSUni como integrante del equipo junto a Narulian.

@@ -10,7 +10,10 @@
     "build": "pnpm -r build",
     "test": "pnpm --filter @floorplan/shared test",
     "typecheck": "pnpm -r typecheck",
-    "db:generate": "pnpm --filter api prisma:generate"
+    "db:generate": "pnpm --filter api prisma:generate",
+    "db:migrate": "pnpm --filter api prisma:migrate",
+    "db:migrate:dev": "pnpm --filter api prisma:migrate:dev",
+    "db:studio": "pnpm --filter api prisma:studio"
   },
   "keywords": [],
   "author": "Narulian",

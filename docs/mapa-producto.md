@@ -44,14 +44,14 @@ flowchart TB
 6. **Clasificación de habitaciones** — el tipo de recinto (por ejemplo baño o dormitorio) se deduce de los muebles que contiene y se muestra en el panel de detalle de la habitación y en las etiquetas 3D.
 7. **Modos y bloqueo** — en el editor 2D, Q selecciona y W activa el dibujo de muro; Enter confirma y Escape cancela el trazo en curso. E bloquea o desbloquea el muro seleccionado. Los elementos bloqueados no se pueden mover ni eliminar. Un muro bloqueado puede recibir la unión de un muro nuevo, pero no se fragmenta para conectarlo. Los atajos no se activan mientras el foco está en un campo de texto.
 
-Las vistas comparten el estado del plano en memoria mediante React Context. El botón Guardar solo actualiza el indicador local de la interfaz; todavía no hay persistencia remota ni backend conectado.
+Las vistas comparten el estado del plano en memoria mediante React Context. El cliente guarda varios proyectos en `localStorage` con autosave; todavía no hay persistencia remota ni backend conectado.
 
 ## Alcance por hito
 
 | Hito | Qué entra | Qué NO entra todavía |
 |---|---|---|
 | Hito 1 | Prototipo navegable con datos de ejemplo, piso con varias habitaciones, editores 2D y 3D, operaciones de muros y recintos, detección de muebles desde foto, documentación de producto y arquitectura | Backend conectado, base de datos persistente, autenticación y despliegue de producción |
-| Hito 2 | Backend con CRUD real, modelo de datos, autenticación y persistencia en PostgreSQL | Integración de producción con todos los clientes |
+| Hito 2 | Backend con CRUD real, modelo de datos, autenticación y persistencia en MySQL | Integración de producción con todos los clientes |
 | Hito 3 | Web integrada con la API y la base de datos (flujo principal completo y persistente), despliegue, manual y video; cliente móvil si el tiempo lo permite | Cobro real y reconstrucción de la geometría desde fotografías |
 
 ## Fuera de alcance (por ahora)
