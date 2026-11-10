@@ -19,6 +19,17 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 2026-11-10 — Actualización de documentación base para el Hito 2 (README y Prompt Maestro)
+
+- **Solicitud:**
+  Actualizar los archivos `README.md` y `prompt-app-planos-3d.md`, los cuales tenían más de un mes de antigüedad y no reflejaban el estado actual del proyecto. Se instruyó a la IA para que usara exclusivamente `docs/bitacora-decisiones.md` y `docs/usoia.md` como la única fuente de verdad, con el objetivo de preparar el repositorio para la evaluación del Hito 2 (Backend) y reflejar que el desarrollo es realizado por un único integrante (Narulian).
+- **Generado o ajustado:**
+  - `README.md`: Reescritura completa para cumplir con el Anexo B del reglamento. Incluye la promesa de valor actual, estado del proyecto (Hito 2), stack tecnológico real, estructura de directorios actualizada y pasos de instalación para una "máquina limpia".
+  - `prompt-app-planos-3d.md`: Síntesis de las reglas de dominio extraídas de la bitácora (manejo de coordenadas en metros, capas de Konva, `ProjectContext` como fuente de verdad, historial unificado) y directrices estrictas para futuras sesiones de generación de código (ej. "no borrar funcionalidades", "ejecutar typecheck").
+- **Verificación:**
+  - *Ejecutada por el estudiante:* Revisión manual línea por línea y validación cruzada contra la `bitacora-decisiones.md` para asegurar que no se incluyeron alucinaciones ni tecnologías descartadas. Se verificó que el nuevo README cumple con todos los puntos obligatorios del Anexo B.
+  - *Limitación:* Al ser archivos de documentación (Markdown), no se requirió ejecución de `pnpm build` o `typecheck` para este cambio específico, pero se validó que los comandos de instalación descritos en el nuevo README coinciden con los que actualmente funcionan en el proyecto.
+
 ### 2026-11-09 — Reconocimiento por foto por habitación, selección flexible de color e historial unificado (Fase 2)
 
 - **Solicitud:**

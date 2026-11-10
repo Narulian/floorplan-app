@@ -1,5 +1,17 @@
 # Bitácora de decisiones
 
+## 2026-11-10 — Actualización de documentación base (README y Prompt Maestro) para alineación con Hito 2
+
+- **Decisión:** Utilizar asistencia de IA (GitHub Copilot/LLM) para sintetizar y reescribir desde cero el `README.md` y el `prompt-app-planos-3d.md`, tomando como única fuente de verdad los archivos `bitacora-decisiones.md` y `usoia.md` ya existentes.
+- **Alternativas evaluadas:** 
+  1. Reescritura manual completa (alto riesgo de omitir decisiones técnicas previas o detalles de configuración). 
+  2. Mantener los archivos obsoletos (incumplimiento del Anexo B y pérdida de contexto para la IA en futuras sesiones). 
+  3. Síntesis asistida por IA basada en los logs existentes (elegida).
+- **Motivo:** Los archivos originales tenían más de un mes de antigüedad. No reflejaban la realidad del desarrollo individual (sin equipo), el cambio de enfoque hacia el Backend (Hito 2), ni el stack tecnológico consolidado. Era crucial tener un "Prompt Maestro" actualizado para evitar que la IA alucine características descartadas en las próximas sesiones de codificación del API.
+- **Resultado:** Se generaron versiones actualizadas y coherentes de ambos archivos. El README ahora especifica claramente la estructura de carpetas, el stack y las instrucciones para levantar el proyecto en una máquina limpia. El prompt maestro captura las reglas de oro del dominio (ej. `ProjectContext` como fuente de verdad, conversión de coordenadas) y las restricciones de arquitectura.
+- **Verificación real:** Revisión visual y validación cruzada por parte del desarrollador (Narulian) de que toda la información extraída de la bitácora es precisa, que no se inventaron funcionalidades, y que el formato del README cumple estrictamente con los requisitos del Anexo B del reglamento INGT1003.
+- **Limitaciones de la verificación:** La verificación es puramente documental. No se ejecutó un build del proyecto como consecuencia directa de este cambio, ya que solo se modificaron archivos de texto/markdown. Se asume que las instrucciones de build contenidas en el nuevo README son las mismas que ya estaban funcionando.
+
 ## 2026-11-09 — Fuente de verdad e historial compartidos entre editores 2D y 3D (Fase 4)
 
 - **Decisión:** Mantener el plano, el historial y el estado de guardado en `ProjectContext`; las pantallas 2D y 3D consumen y actualizan ese estado. Las operaciones puras de mobiliario se extraen a `packages/shared` y se cubren con Vitest.

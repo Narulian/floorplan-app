@@ -1,51 +1,155 @@
-# Floorplan App
+# Floorplan Studio
 
-Prototipo para explorar un piso residencial de varias habitaciones, editar sus muros en 2D y revisar la distribución en una vista 3D navegable.
+**Floorplan Studio** es una aplicación para personas que planifican una vivienda y necesitan editar su distribución en 2D y comprenderla en 3D, con apoyo para reconocer muebles desde una foto.
 
-## Inicio de la app
+## Estado del proyecto
 
-Al abrir `/`, elige **Tutorial** (actualmente un placeholder) o **Empezar**. En **Empezar** puedes generar a partir de una imagen para detectar muebles, o abrir un **Canvas en blanco** que inicia directamente en el editor 2D con el modo de dibujo activo. El plano residencial precargado está disponible como enlace secundario **Cargar plano de ejemplo (demo)**. Si ya hay habitaciones o muros, la app pide confirmación antes de reemplazar el plano.
+**Hito 2 — Desarrollo del backend y la API.** El editor web permite trabajar con un plano compartido entre las vistas 2D y 3D. La API y el esquema Prisma están en desarrollo: actualmente hay un endpoint de salud, pero la persistencia remota todavía no está implementada. La creación del servidor PostgreSQL en Azure está pendiente.
 
-## Integrante
+## Autor
 
-- Narulian: [@Narulian](https://github.com/Narulian)
+- **Narulian** — desarrollador único.
 
-## Estructura
+## Stack tecnológico
 
-- `apps/web`: aplicación web React y TypeScript con React Router, editor 2D en Konva y escena 3D con Three.js.
-- `apps/api`: API monolítica con Azure Functions, TypeScript y Prisma.
-- `apps/mobile`: aplicación Expo para Android e iOS.
-- `packages/shared`: tipos compartidos entre las aplicaciones.
-- `db`: esquema y recursos de base de datos.
-- `docs`: decisiones, uso de IA y entregables del ramo.
+- **Workspace:** pnpm 10.12.4; monorepo TypeScript.
+- **Web:** React 19, TypeScript 5.8, Vite 6 y React Router 7.
+- **Editor 2D:** Konva 9 y `react-konva`.
+- **Editor 3D:** Three.js, React Three Fiber y Drei.
+- **Reconocimiento desde foto:** TensorFlow.js y COCO-SSD; el procesamiento de la imagen ocurre en el navegador.
+- **API:** Node.js, TypeScript, Azure Functions v4 y Prisma 6.
+- **Base de datos:** PostgreSQL. El esquema Prisma define proyectos y planos; la persistencia remota está pendiente.
+- **Móvil:** Expo 53 y React Native 0.79.
+- **Código compartido:** TypeScript en `packages/shared`; pruebas con Vitest.
 
-## Requisitos
+## Estructura del repositorio
 
-- Node.js LTS y pnpm.
-- Azure Functions Core Tools para ejecutar la API localmente.
-- PostgreSQL local o un servidor PostgreSQL de Azure. El servidor Azure aún está pendiente de creación.
+```text
+floorplan-app/
+├── .env.example
+├── README.md
+├── prompt-app-planos-3d.md
+├── iniciar-app.bat
+├── package.json
+├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
+├── apps/
+│   ├── api/
+│   │   ├── host.json
+│   │   ├── local.settings.json.example
+│   │   ├── package.json
+│   │   ├── prisma/
+│   │   │   └── schema.prisma
+│   │   └── src/functions/
+│   │       └── health.ts
+│   ├── mobile/
+│   │   ├── App.tsx
+│   │   └── package.json
+│   └── web/
+│       ├── package.json
+│       └── src/
+│           ├── components/
+│           ├── config/
+│           ├── context/
+│           ├── features/
+│           ├── hooks/
+│           └── routes/
+│               ├── editor-2d/
+│               └── editor-3d/
+├── db/
+│   └── README.md
+├── docs/
+│   ├── bitacora-decisiones.md
+│   ├── diagrama-arquitectura.md
+│   ├── instalacion-portatil.md
+│   ├── mapa-producto.md
+│   └── uso-ia.md
+└── packages/
+    └── shared/
+        ├── package.json
+        └── src/
+            ├── floorplan/
+            ├── geometry.ts
+            ├── normativa.ts
+            ├── roomClassification.ts
+            └── floorplan.test.ts
+```
 
-## Instalación y desarrollo
+## Instalación y ejecución
 
-```bash
-pnpm install
+### Requisitos
+
+- Node.js LTS.
+- Corepack, incluido con las versiones actuales de Node.js, para habilitar pnpm.
+- Para ejecutar la API localmente: Azure Functions Core Tools v4.
+- Para usar Prisma con una base de datos: PostgreSQL local o una instancia accesible. No se necesita PostgreSQL para iniciar el editor web.
+
+### Preparar el workspace en Windows
+
+Desde PowerShell, en la raíz del repositorio:
+
+```powershell
+corepack enable pnpm
+corepack prepare pnpm@10.12.4 --activate
+pnpm install --frozen-lockfile
 Copy-Item .env.example .env
+```
+
+Revisa `.env` y reemplaza los valores de ejemplo por valores locales cuando corresponda. No publiques `.env` ni `apps/api/local.settings.json`: pueden contener credenciales. Para la ejecución local de Azure Functions, prepara también su configuración:
+
+```powershell
+Copy-Item apps/api/local.settings.json.example apps/api/local.settings.json
+```
+
+Configura `DATABASE_URL` con la dirección de tu PostgreSQL cuando vayas a trabajar con Prisma. El archivo de configuración local de Azure Functions también contiene su propio `DATABASE_URL`; mantenlo coherente con el entorno local.
+
+### Ejecutar la aplicación web
+
+```powershell
 pnpm dev:web
 ```
 
-También puedes iniciar el prototipo web haciendo doble clic en `iniciar-app.bat`, sin ejecutar los comandos manualmente en la terminal.
+Vite mostrará en la terminal la dirección local de la aplicación, normalmente `http://localhost:5173`.
 
-Para iniciar otros servicios, usa `pnpm dev:api` o `pnpm dev:mobile`. Configura las variables de `.env` solo con credenciales locales/de desarrollo; no subas ese archivo al repositorio.
+### Ejecutar la API local
 
-## Documentación
+Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado:
 
+```powershell
+pnpm db:generate
+pnpm dev:api
+```
+
+La función disponible actualmente es `GET http://localhost:7071/api/health`. La API aún no implementa operaciones CRUD ni persistencia del plano.
+
+### Ejecutar la aplicación móvil
+
+```powershell
+pnpm dev:mobile
+```
+
+### Verificaciones del proyecto
+
+```powershell
+pnpm test
+pnpm typecheck
+pnpm --filter web build
+```
+
+`pnpm test` ejecuta las pruebas del paquete compartido. El build puede mostrar una advertencia de Vite sobre el tamaño de algunos chunks; esa advertencia no equivale por sí sola a un fallo de compilación.
+
+## Enlaces clave
+
+- [Diagrama de arquitectura](docs/diagrama-arquitectura.md)
+- [Mapa del producto](docs/mapa-producto.md)
 - [Bitácora de decisiones](docs/bitacora-decisiones.md)
-- [Uso de herramientas de IA](docs/uso-ia.md)
-- [Mapa del producto](docs/mapa-producto.md) — alcance del prototipo multi-habitación y sus limitaciones actuales.
-- [Diagrama de arquitectura por capas](docs/diagrama-arquitectura.md)
+- [Registro de uso de IA](docs/uso-ia.md)
 - [Instalación portátil en Windows](docs/instalacion-portatil.md)
-- Video de demostración: pendiente de realizar.
+- [Esquema de datos Prisma](apps/api/prisma/schema.prisma)
+- **Colección de pruebas de API:** pendiente de creación. La API disponible actualmente solo incluye el endpoint de salud.
 
-## Licencias
+## Alcance y licencias
 
-El paquete de la aplicación declara `UNLICENSED` en `package.json`: el código propio no se ofrece bajo una licencia abierta ni se concede por este README permiso de redistribución. Las dependencias de terceros conservan sus licencias y avisos correspondientes; las dependencias principales del editor web verificadas para el Hito 1 —React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber` y `@react-three/drei`— declaran MIT. Antes de distribuir, conserva los avisos de copyright y revisa las licencias de las dependencias transitivas y los recursos externos, incluidas las fuentes cargadas desde Google Fonts.
+El estado del plano se mantiene en memoria durante la sesión; el botón de guardar no representa persistencia remota. La detección desde foto identifica muebles de forma aproximada y no reconstruye automáticamente su posición real. El primer uso del modelo puede requerir descargar sus pesos desde un host externo.
+
+El paquete del proyecto declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos correspondientes.
