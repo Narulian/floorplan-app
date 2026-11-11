@@ -16,7 +16,8 @@ import {
   type Room,
 } from '@floorplan/shared'
 import Button from '../../components/Button'
-import InstructionsPanel from '../../components/InstructionsPanel'
+import LayerIcon from '../../components/LayerIcon'
+import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
 import WallDetailPanel from '../../components/WallDetailPanel'
 import { FEATURES } from '../../config/features'
@@ -26,6 +27,7 @@ import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '..
 import Canvas2D from './Canvas2D'
 import { useFloorPlanHistory } from './useFloorPlanHistory'
 import { useWallDrawing } from './useWallDrawing'
+import '../../components/editorWorkspace.css'
 
 export default function Editor2DScreen() {
   const location = useLocation()
@@ -36,6 +38,9 @@ export default function Editor2DScreen() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(null)
   const [photoRoomId, setPhotoRoomId] = useState<string | null>(null)
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true)
+  const [rightPanelOpen, setRightPanelOpen] = useState(true)
+  const [guideOpen, setGuideOpen] = useState(Boolean(location.state?.showOnboarding))
   const wallDragSnapshotRef = useRef<FloorPlan | null>(null)
   const wallDragChangedRef = useRef(false)
   const {
@@ -52,6 +57,7 @@ export default function Editor2DScreen() {
     recordFloorPlanSnapshot,
     toggleWallLock,
     toggleFloorLock,
+    toggleFurnitureLock,
     updateWallColor,
     updateFloorColor,
     standardizeWallColors,
@@ -120,8 +126,9 @@ export default function Editor2DScreen() {
     if (mode !== 'select') return
     if (selectedWallId) toggleWallLock(selectedWallId)
     else if (selectedRoomId) toggleFloorLock(selectedRoomId)
+    else if (selectedFurnitureId) toggleFurnitureLock(selectedFurnitureId)
     else return
-  }, [mode, selectedRoomId, selectedWallId, toggleFloorLock, toggleWallLock])
+  }, [mode, selectedFurnitureId, selectedRoomId, selectedWallId, toggleFloorLock, toggleFurnitureLock, toggleWallLock])
   const deleteSelectedWall = useCallback(() => {
     if (!selectedWallId) return
     const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId)
@@ -284,10 +291,11 @@ export default function Editor2DScreen() {
         <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
-        <aside className="sidebar">
+        {leftPanelOpen ? <aside className="sidebar">
+          <button className="panel-collapse" type="button" aria-label="Contraer panel de capas" onClick={() => setLeftPanelOpen(false)}>‹</button>
           <div className="eyebrow">PROYECTO</div><h1>{floorPlan.name}</h1>
           <div className="mode-switch"><Link className="active" to="/editor-2d">2D</Link><Link to="/editor-3d">3D</Link></div>
-          <div className="panel-section"><div className="section-heading">Capas</div><button className="layer selected"><span className="layer-dot walls" />Muros <small>{floorPlan.walls.length}</small></button><button className="layer"><span className="layer-dot furniture" />Mobiliario <small>{furnitureCount}</small></button><button className="layer"><span className="layer-dot openings" />Aberturas <small>0</small></button></div>
+          <div className="panel-section"><div className="section-heading">Capas</div><button className="layer selected"><LayerIcon kind="walls" />Muros <small>{floorPlan.walls.length}</small></button><button className="layer"><LayerIcon kind="furniture" />Mobiliario <small>{furnitureCount}</small></button><button className="layer"><LayerIcon kind="openings" />Aberturas <small>0</small></button></div>
           <div className="panel-section tools">
             <div className="section-heading">Modos de edición</div>
             <div className="active-mode-label" role="status">Modo activo: {drawing ? 'Generar pared' : 'Seleccionar'}</div>
@@ -306,14 +314,14 @@ export default function Editor2DScreen() {
                   : `🔒 Bloquear ${selectedWall ? 'pared' : 'piso'}`}
               </Button>
             </div>
-            <div className="shortcut-legend">Q seleccionar · W generar pared · E bloquear · Enter confirmar · Esc cancelar</div>
           </div>
           <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
-        </aside>
+        </aside> : <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
         <section className="canvas-area">
           <div className="canvas-toolbar">
             <div className="toolbar-title">PISO {floorPlan.level} · VISTA SUPERIOR</div>
             <div className="zoom-controls">
+              <Button variant="secondary" onClick={() => setGuideOpen(true)}>Guía rápida</Button>
               <span>{floorPlan.rooms.length} habitaciones</span>
               <Button variant="secondary" disabled={!standardWallColor} onClick={() => {
                 if (!standardWallColor) return
@@ -328,7 +336,6 @@ export default function Editor2DScreen() {
             </div>
           </div>
           <div className="scene scene-2d" style={{ position: 'relative' }}>
-            <InstructionsPanel editor="2d" />
             <div className="drawing-grid" />
             <Canvas2D
               drawing={drawing}
@@ -366,7 +373,8 @@ export default function Editor2DScreen() {
             {!drawing && <div className="canvas-hint">Clic en pared o recinto para seleccionar · <kbd>Supr</kbd> eliminar · <kbd>E</kbd> bloquear</div>}
           </div>
         </section>
-        <aside className="detail-sidebar">
+        {rightPanelOpen ? <aside className="detail-sidebar">
+          <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
           <div className="eyebrow">RESUMEN</div><h2>{selectedWall ? 'Muro seleccionado' : selectedRoom ? 'Recinto seleccionado' : 'Piso completo'}</h2>
           <div className="area-card"><span>Superficie total</span><strong>{area.toFixed(2)} <small>m²</small></strong></div>
           {selectedWall ? (
@@ -410,8 +418,9 @@ export default function Editor2DScreen() {
             </>
           )}
           <Link className="button button-primary full-button" to="/editor-3d">Ver en 3D <span>→</span></Link>
-        </aside>
+        </aside> : <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
+      {guideOpen && <QuickGuideModal editor="2d" onClose={() => setGuideOpen(false)} />}
       {photoRoom && photoRoomId && (
         <FurnitureFromPhotoModal
           roomId={photoRoomId}

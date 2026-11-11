@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { calculateArea, getBounds, getWallColor } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
 import type { FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
-import InstructionsPanel from '../../components/InstructionsPanel'
+import LayerIcon from '../../components/LayerIcon'
+import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
 import WallDetailPanel from '../../components/WallDetailPanel'
 import { FEATURES } from '../../config/features'
@@ -13,8 +14,10 @@ import { FurnitureFromPhotoModal } from '../../features/photo-detection/Furnitur
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import FurnitureDetailPanel from './FurnitureDetailPanel'
 import Scene3D from './Scene3D'
+import '../../components/editorWorkspace.css'
 
 export default function Editor3DScreen() {
+  const location = useLocation()
   const {
     floorPlan,
     moveFurniture,
@@ -50,6 +53,9 @@ export default function Editor3DScreen() {
   const [showRoomLabels, setShowRoomLabels] = useState(true)
   const [furnitureDragging, setFurnitureDragging] = useState(false)
   const [wallHeightInput, setWallHeightInput] = useState(String(floorPlan.wallHeightMeters ?? ALTURA_MINIMA_RECINTO_HABITABLE))
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true)
+  const [rightPanelOpen, setRightPanelOpen] = useState(true)
+  const [guideOpen, setGuideOpen] = useState(Boolean(location.state?.showOnboarding))
   const furniture = useMemo(() => floorPlan.rooms.flatMap((room) => room.furniture), [floorPlan.rooms])
   const furnitureCount = furniture.length
   const wallHeight = Number(wallHeightInput)
@@ -110,6 +116,13 @@ export default function Editor3DScreen() {
   }, [canRedo, redoFloorPlan])
   useKeyboardShortcuts({
     mode: 'select',
+    onModeChange: (nextMode) => {
+      if (nextMode === 'select') {
+        setSelectedId(null)
+        setSelectedRoomId(null)
+        setSelectedWallId(null)
+      }
+    },
     onCancel: () => {
       setSelectedId(null)
       setSelectedRoomId(null)
@@ -134,14 +147,15 @@ export default function Editor3DScreen() {
         <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={saveNow}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
-        <aside className="sidebar">
+        {leftPanelOpen ? <aside className="sidebar">
+          <button className="panel-collapse" type="button" aria-label="Contraer panel de capas" onClick={() => setLeftPanelOpen(false)}>‹</button>
           <div className="eyebrow">PROYECTO</div><h1>{floorPlan.name}</h1>
           <div className="mode-switch"><Link to="/editor-2d">2D</Link><Link className="active" to="/editor-3d">3D</Link></div>
           <div className="panel-section">
             <div className="section-heading">Capas</div>
-            <button className="layer"><span className="layer-dot walls" />Muros <small>{floorPlan.walls.length}</small></button>
-            <button className="layer selected"><span className="layer-dot furniture" />Mobiliario <small>{furnitureCount}</small></button>
-            <button className="layer"><span className="layer-dot openings" />Aberturas <small>0</small></button>
+            <button className="layer"><LayerIcon kind="walls" />Muros <small>{floorPlan.walls.length}</small></button>
+            <button className="layer selected"><LayerIcon kind="furniture" />Mobiliario <small>{furnitureCount}</small></button>
+            <button className="layer"><LayerIcon kind="openings" />Aberturas <small>0</small></button>
           </div>
           <div className="panel-section tools"><div className="section-heading">Cámara</div><Button className={`tool ${!firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(false)}>◎ Orbital</Button><Button className={`tool ${firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(true)}>⌖ Primera persona</Button></div>
           <div className="panel-section tools">
@@ -151,13 +165,14 @@ export default function Editor3DScreen() {
             </Button>
           </div>
           <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
-        </aside>
+        </aside> : <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
         <section className="canvas-area">
           <div className="canvas-toolbar">
             <div className="toolbar-title">PISO {floorPlan.level} · VISTA 3D</div>
             <div className="canvas-toolbar-controls">
               <label className="wall-height-control">Altura de muros<input aria-label="Altura de muros en metros" type="number" min="0.1" step="0.1" value={wallHeightInput} onChange={(event) => setWallHeightInput(event.currentTarget.value)} onBlur={handleWallHeightBlur} /><span>m</span></label>
               {wallHeightWarning && <div className="wall-height-warning" role="status"><span aria-hidden="true">⚠</span> Bajo el mínimo OGUC para recintos habitables (2,30 m)</div>}
+              <Button variant="secondary" onClick={() => setGuideOpen(true)}>Guía rápida</Button>
               <div className="zoom-controls">
                 <Button variant="secondary" disabled={!standardWallColor} onClick={() => {
                   if (!standardWallColor) return
@@ -172,7 +187,6 @@ export default function Editor3DScreen() {
             </div>
           </div>
           <div className="scene" style={{ position: 'relative' }}>
-            <InstructionsPanel editor="3d" />
             <Scene3D
               firstPerson={firstPerson}
               floorPlan={floorPlan}
@@ -201,10 +215,10 @@ export default function Editor3DScreen() {
               selectedId={selectedId}
               showRoomLabels={showRoomLabels}
             />
-            <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>W</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear · 🔒 los bloqueados no se mueven</div>
+            <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>Q</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear</div>
           </div>
         </section>
-        {selectedWall ? (
+        {rightPanelOpen ? selectedWall ? (
           <aside className="detail-sidebar">
             <div className="eyebrow">RESUMEN</div>
             <h2>Muro seleccionado</h2>
@@ -237,8 +251,9 @@ export default function Editor3DScreen() {
               }}
             />
           </aside>
-        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} />}
+        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} /> : <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
+      {guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
       {photoRoom && photoRoomId && (
         <FurnitureFromPhotoModal
           roomId={photoRoomId}

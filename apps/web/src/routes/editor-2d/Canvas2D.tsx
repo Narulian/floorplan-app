@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
+import { Circle, Group, Label, Layer, Line, Rect, Stage, Tag, Text } from 'react-konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { getBounds, getWallColor, type FloorPlan, type FurnitureItem, type Point2D } from '@floorplan/shared'
 import FurnitureIcon from './FurnitureIcons'
@@ -92,6 +92,8 @@ export default function Canvas2D({
 }: Canvas2DProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
+  const [pointerWorld, setPointerWorld] = useState<Point2D | null>(null)
+  const [floorPattern, setFloorPattern] = useState<HTMLImageElement | null>(null)
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -100,6 +102,11 @@ export default function Canvas2D({
     })
     observer.observe(container)
     return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    const image = new Image()
+    image.onload = () => setFloorPattern(image)
+    image.src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M-4 4 4-4M0 16 16 0M12 20 20 12" stroke="#45685e" stroke-opacity=".36" stroke-width="1"/></svg>')}`
   }, [])
 
   const bounds = useMemo(
@@ -159,9 +166,10 @@ export default function Canvas2D({
             }
           }}
           onMouseMove={(event) => {
+            const position = event.target.getStage()?.getPointerPosition()
+            if (drawing && position) setPointerWorld(toWorldPoint(position))
             const draggingWallId = draggingWallIdRef.current
             if (!draggingWallId || !onWallDragMove || !dragOriginRef.current) return
-            const position = event.target.getStage()?.getPointerPosition()
             if (!position) return
             const worldPoint = toWorldPoint(position)
             const distance = Math.hypot(worldPoint.x - dragOriginRef.current.x, worldPoint.y - dragOriginRef.current.y)
@@ -183,13 +191,29 @@ export default function Canvas2D({
                       closed
                       fill={room.floorColor ?? '#e7f0eb'}
                       stroke={room.id === selectedRoomId ? '#e17d52' : room.wallColor ?? '#c5d8d1'}
-                      strokeWidth={1.5 / scale}
+                      strokeWidth={room.id === selectedRoomId ? 3 / scale : 1.5 / scale}
                       onClick={(event) => {
                         if (drawing) return
                         event.cancelBubble = true
                         onSelectRoom(room.id)
                       }}
                     />
+                    {floorPattern && <Line
+                      points={room.outline.flatMap((point) => [point.x, point.y])}
+                      closed
+                      fillPatternImage={floorPattern}
+                      fillPatternScaleX={1 / scale}
+                      fillPatternScaleY={1 / scale}
+                      listening={false}
+                    />}
+                    {room.floorLocked && <Line
+                      points={room.outline.flatMap((point) => [point.x, point.y])}
+                      closed
+                      stroke="#315f5a"
+                      strokeWidth={2 / scale}
+                      dash={[5 / scale, 4 / scale]}
+                      listening={false}
+                    />}
                     {roomBounds && (
                       <Text
                         x={(roomBounds.minX + roomBounds.maxX) / 2}
@@ -270,10 +294,17 @@ export default function Canvas2D({
                       width={item.size[0]}
                       height={item.size[2]}
                       stroke="#e17d52"
-                      strokeWidth={0.04}
+                      strokeWidth={0.06}
                       visible={item.id === selectedFurnitureId}
                       listening={false}
                     />
+                    {item.locked && <Text
+                      x={-5 / scale}
+                      y={-item.size[2] / 2 - 15 / scale}
+                      text="🔒"
+                      fontSize={12 / scale}
+                      listening={false}
+                    />}
                   </Group>
                 )))}
               </Group>
@@ -302,6 +333,9 @@ export default function Canvas2D({
                     onSelectWall(wall.id)
                   }}
                 />
+              ))}
+              {floorPlan.walls.filter((wall) => wall.id === selectedWallId).map((wall) => (
+                <WallDimension key={`dimension-${wall.id}`} start={wall.start} end={wall.end} scale={scale} />
               ))}
               {floorPlan.walls.filter((wall) => wall.locked).map((wall) => (
                 <Text
@@ -340,10 +374,27 @@ export default function Canvas2D({
                   ))}
                 </>
               )}
+              {drawing && pointerWorld && draft.length > 0 && (
+                <WallDimension start={draft[draft.length - 1]} end={pointerWorld} scale={scale} />
+              )}
+              {drawing && draft.slice(1).map((point, index) => (
+                <WallDimension key={`draft-dimension-${index}`} start={draft[index]} end={point} scale={scale} />
+              ))}
             </Group>
           </Layer>
         </Stage>
       )}
     </div>
+  )
+}
+
+function WallDimension({ start, end, scale }: { start: Point2D; end: Point2D; scale: number }) {
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  if (length < 0.01) return null
+  return (
+    <Label x={(start.x + end.x) / 2} y={(start.y + end.y) / 2} offsetY={13 / scale} listening={false}>
+      <Tag fill="#ffffff" stroke="#c9d9d5" strokeWidth={1 / scale} cornerRadius={3 / scale} />
+      <Text text={`${length.toFixed(2)} m`} fontSize={11 / scale} padding={4 / scale} fill="#123b4a" />
+    </Label>
   )
 }
