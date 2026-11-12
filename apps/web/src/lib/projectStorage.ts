@@ -3,7 +3,7 @@
 // esté lista, este módulo se puede reemplazar por llamadas a /api/v1/projects
 // sin tocar el resto del código.
 
-import type { FloorPlan } from '@floorplan/shared'
+import { getFloorNames, type FloorPlan } from '@floorplan/shared'
 
 const STORAGE_KEY = 'floorplan.projects.v2'
 const SCHEMA_VERSION = 2
@@ -119,6 +119,32 @@ export function renameProject(id: string, name: string): void {
     p.floorPlan = { ...p.floorPlan, name }
     writeStore(store)
   }
+}
+
+export function duplicateProjectAsFloorTwo(id: string): SavedProject | null {
+  const store = readStore()
+  const source = store.projects.find((project) => project.id === id)
+  if (!source) return null
+
+  const names = getFloorNames(source.name)
+  source.name = names.firstFloorName
+  source.floorPlan = { ...source.floorPlan, name: names.firstFloorName }
+
+  const copyId = `project-${crypto.randomUUID()}`
+  const copy: SavedProject = {
+    id: copyId,
+    name: names.secondFloorName,
+    savedAt: new Date().toISOString(),
+    floorPlan: {
+      ...source.floorPlan,
+      id: copyId,
+      name: names.secondFloorName,
+      level: 2,
+    },
+  }
+  store.projects.push(copy)
+  writeStore(store)
+  return copy
 }
 
 export function clearAllProjects(): void {

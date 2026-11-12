@@ -22,6 +22,28 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 12-11-2026 — Plantillas inmobiliarias (Estudio y 2D+2B) y duplicación por niveles
+
+- **Solicitud:** incorporar tipologías residenciales predefinidas (*Depto Estudio* y *Depto 2D + 2B*) junto al *Hogar genérico* en la pantalla de inicio, y habilitar la duplicación de proyectos como *Piso 2* dentro del gestor multi-proyecto existente sin modificar el esquema de datos ni Prisma.
+- **Generado o ajustado:**
+  - `packages/shared/src/floorplan/templates/studioApartment.ts` y `twoBedroomApartment.ts`: nuevas plantillas con contornos cerrados, muros compartidos únicos, muebles centrados y vanos representados mediante segmentos de muro ausentes.
+  - `packages/shared/src/templates.test.ts`: pruebas unitarias de geometría y clasificación de recintos para las nuevas plantillas.
+  - `apps/web/src/context/ProjectContext.tsx` y `apps/web/src/routes/StartScreen.tsx`: unificación de carga mediante `loadTemplate(id)` para las cuatro opciones de inicio.
+  - `apps/web/src/lib/projectStorage.ts`, `apps/web/src/lib/projectNames.ts` y `apps/web/src/routes/HomeScreen.tsx`: acción «Duplicar como Piso 2» con asignación de nuevo ID, `level: 2` y normalización de nombres entre Piso 1 y Piso 2.
+- **Verificación:**
+  - *Reportada por la herramienta:* `pnpm test` pasó (20 pruebas en total), `pnpm typecheck` pasó sin errores y `pnpm --filter web build` completó la compilación (con la advertencia previa de bundles mayores a 500 kB).
+  - *Limitaciones:* no se realizó prueba manual de interacción en el navegador ni verificación extremo a extremo del guardado de duplicados en `localStorage`; queda pendiente de ejecución por el estudiante.
+
+### 12-11-2026 — Correcciones puntuales de UI en paneles laterales y detalle de mueble
+
+- **Solicitud:** corregir el solapamiento del botón colapsador sobre el encabezado `RESUMEN` en el editor 2D, separar visualmente las herramientas de modo (`Q`/`W`) de la acción instantánea de bloqueo (`E`), y delimitar el botón global de reconocimiento fotográfico respecto a la foto de referencia individual en el inspector de muebles.
+- **Generado o ajustado:**
+  - `apps/web/src/routes/editor-2d/Editor2DScreen.tsx` y `apps/web/src/components/editorWorkspace.css`: alineación en fila compartida para `RESUMEN` y su botón colapsador, separación entre grupos `Herramienta` y `Acción`, y reflejo de estado bloqueado/deshabilitado incluyendo muebles seleccionados.
+  - `apps/web/src/routes/editor-3d/FurnitureDetailPanel.tsx` y `apps/web/src/styles.css`: incorporación de divisor y subtítulo aclaratorio para separar el escaneo IA del recinto de la foto individual del mueble.
+- **Verificación:**
+  - *Reportada por la herramienta:* diagnóstico estático del editor (Pylance) sin errores en los cuatro archivos modificados y verificación de tamaño bajo 500 líneas por archivo.
+  - *Limitaciones:* `pnpm typecheck` y `pnpm --filter web build` no pudieron ejecutarse durante esta sesión por ausencia de `pnpm`/`corepack` en el `PATH` de ese entorno, ni se realizó prueba visual en navegador; queda pendiente de verificación por el estudiante.
+
 ### 10-11-2026 — Rediseño de UI/UX, accesibilidad y layout en editores web
 
 - **Solicitud:** rediseñar la interfaz de usuario en `apps/web` solucionando problemas de diseño, accesibilidad (compatibilidad para daltonismo) y disposición del lienzo. Implementar paneles colapsables, cotas dinámicas en 2D, tramado de suelos, iconografía visual de capas y unificar atajos e instrucciones, eliminando la pantalla de tutorial vacía.

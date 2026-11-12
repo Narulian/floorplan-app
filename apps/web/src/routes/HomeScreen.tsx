@@ -3,7 +3,7 @@ import { useProject } from '../context/ProjectContext'
 
 export default function HomeScreen() {
   const navigate = useNavigate()
-  const { projects, openProject, deleteProjectById } = useProject()
+  const { projects, openProject, deleteProjectById, duplicateProjectAsFloorTwo } = useProject()
   return (
     <main className="entry-page">
       <header className="entry-header">
@@ -29,6 +29,7 @@ export default function HomeScreen() {
                   </div>
                   <div className="project-card-actions">
                     <button type="button" className="button button-primary" onClick={() => { openProject(p.id); navigate('/editor-2d') }}>Abrir</button>
+                    <button type="button" className="button button-secondary" onClick={() => duplicateProjectAsFloorTwo(p.id)}>Duplicar como Piso 2</button>
                     <button type="button" className="button button-secondary" onClick={() => deleteProjectById(p.id)}>Eliminar</button>
                   </div>
                 </div>

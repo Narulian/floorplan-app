@@ -44,10 +44,11 @@ export default function FurnitureDetailPanel({ item, onChange, onAddFurniture }:
         </label>
         <input className="visually-hidden" id="furniture-photo" type="file" accept="image/*" onChange={updatePhoto} />
         <div className="furniture-size">Tamaño · {item.size[0].toFixed(2)} × {item.size[2].toFixed(2)} m</div>
-        <div className="detail-actions">
+        <div className="detail-actions photo-recognition-section">
           <Button variant="secondary" className="full-button" onClick={() => setShowPhotoModal(true)} disabled={!canAddFromPhoto}>
             Reconocer muebles desde foto
           </Button>
+          <p>Detecta muebles en una foto y los agrega a esta habitación</p>
         </div>
       </aside>
       {showPhotoModal && targetRoom && roomBounds && (

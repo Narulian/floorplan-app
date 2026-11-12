@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useReducer, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { addFurnitureToRoom, detectRoomType, exampleFloorPlan, getRoomKindFromType, getWallColor, moveFurnitureInPlan, updateFurnitureInPlan, type FloorPlan, type FurnitureItem, type Room, type Wall } from '@floorplan/shared'
-import { deleteProject, getCurrentProjectId, getProject, listProjects, renameProject, setCurrentProjectId, upsertProject, type SavedProject } from '../lib/projectStorage'
+import { addFurnitureToRoom, createStudioApartment, createTwoBedroomApartment, detectRoomType, exampleFloorPlan, getRoomKindFromType, getWallColor, moveFurnitureInPlan, updateFurnitureInPlan, type FloorPlan, type FurnitureItem, type Room, type Wall } from '@floorplan/shared'
+import { deleteProject, duplicateProjectAsFloorTwo, getCurrentProjectId, getProject, listProjects, renameProject, setCurrentProjectId, upsertProject, type SavedProject } from '../lib/projectStorage'
+
+export type ProjectTemplateId = 'blank-canvas' | 'generic-home' | 'studio-apartment' | 'two-bedroom-apartment'
 
 interface ProjectContextValue {
   floorPlan: FloorPlan
@@ -23,9 +25,9 @@ interface ProjectContextValue {
   newProject: () => void
   openProject: (id: string) => void
   deleteProjectById: (id: string) => void
+  duplicateProjectAsFloorTwo: (id: string) => void
   renameCurrentProject: (name: string) => void
-  loadGenericHome: () => void
-  initializeBlankCanvas: () => void
+  loadTemplate: (id: ProjectTemplateId) => boolean
   addFurniture: (roomId: string, furniture: FurnitureItem) => void
   updateFurniture: (furniture: FurnitureItem) => void
   moveFurniture: (itemId: string, position: [number, number, number]) => void
@@ -239,14 +241,38 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [currentProjectId, openProject, newProject, refreshProjects])
+  const duplicateProjectToSecondFloor = useCallback((id: string) => {
+    const copy = duplicateProjectAsFloorTwo(id)
+    if (!copy) return
+    if (currentProjectId === id) {
+      const source = getProject(id)
+      if (source && floorPlan.name !== source.name) {
+        dispatch({ type: 'update', update: (current) => ({ ...current, name: source.name }) })
+        dispatch({ type: 'saved' })
+      }
+    }
+    refreshProjects()
+  }, [currentProjectId, floorPlan.name, refreshProjects])
   const renameCurrentProject = useCallback((name: string) => {
     if (!currentProjectId) return
     renameProject(currentProjectId, name)
     dispatch({ type: 'update', update: (fp) => ({ ...fp, name }) })
     refreshProjects()
   }, [currentProjectId, refreshProjects])
-  const loadGenericHome = useCallback(() => { dispatch({ type: 'setCurrent', id: null }); latestCurrentIdRef.current = null; dispatch({ type: 'load', floorPlan: classifyPlan(exampleFloorPlan) }) }, [])
-  const initializeBlankCanvas = useCallback(() => { dispatch({ type: 'setCurrent', id: null }); latestCurrentIdRef.current = null; dispatch({ type: 'load', floorPlan: createEmptyFloorPlan() }) }, [])
+  const loadTemplate = useCallback((id: ProjectTemplateId): boolean => {
+    if (hasUnsavedChanges && !window.confirm('Se perderá el plano actual. ¿Quieres continuar?')) return false
+    const floorPlan = id === 'blank-canvas'
+      ? createEmptyFloorPlan()
+      : id === 'generic-home'
+        ? exampleFloorPlan
+        : id === 'studio-apartment'
+          ? createStudioApartment()
+          : createTwoBedroomApartment()
+    dispatch({ type: 'setCurrent', id: null })
+    latestCurrentIdRef.current = null
+    dispatch({ type: 'load', floorPlan: classifyPlan(floorPlan) })
+    return true
+  }, [hasUnsavedChanges])
   const addFurniture = (roomId: string, furniture: FurnitureItem) => { commitFloorPlan((current) => { const next = addFurnitureToRoom(current, roomId, furniture); return next === current ? current : classifyPlan(next) }) }
   const updateFurniture = (furniture: FurnitureItem) => { commitFloorPlan((current) => classifyPlan(updateFurnitureInPlan(current, furniture))) }
   const moveFurniture = (itemId: string, position: [number, number, number]) => { updateFloorPlan((current) => classifyPlan(moveFurnitureInPlan(current, itemId, position))) }
@@ -271,7 +297,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       floorPlan, hasUnsavedChanges, canUndo: past.length > 0, canRedo: future.length > 0, currentProjectId, projects, hasSavedProject,
       updateFloorPlan, commitFloorPlan, recordFloorPlanSnapshot, undoFloorPlan, redoFloorPlan, markSaved,
       lastSavedAt, isSaving, saveError, saveNow, newProject, openProject, deleteProjectById, renameCurrentProject,
-      loadGenericHome, initializeBlankCanvas, addFurniture, updateFurniture, moveFurniture, updateWallHeight,
+      duplicateProjectAsFloorTwo: duplicateProjectToSecondFloor, loadTemplate, addFurniture, updateFurniture, moveFurniture, updateWallHeight,
       updateRoomColors, updateWallColor, updateFloorColor, standardizeWallColors, standardizeFloorColors,
       toggleFurnitureLock, toggleWallLock, toggleFloorLock,
     }}>

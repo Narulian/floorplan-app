@@ -2,6 +2,21 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 12-11-2026 — Reorientación comercial inmobiliaria (Home Staging Virtual) y acotamiento de alcance
+
+- **Decisión:** reenfocar la propuesta de valor de **Floorplan Studio** hacia el sector inmobiliario (recorridos 3D remotos y amoblado virtual para compradores a distancia), acotando el alcance inmediato de desarrollo para no alterar el modelo de datos compartido (`@floorplan/shared`) ni el esquema Prisma/MySQL antes de la entrega.
+- **Alternativas evaluadas:**
+  - *Construir un segundo piso vertical real en 3D:* descartado para esta iteración porque exige modificar las entidades geométricas compartidas, resolver losas de entrepiso, vanos de escalera y navegación vertical en Three.js, con alto riesgo de romper el contrato con el backend en desarrollo.
+  - *Reconstrucción automática de planos 2D/CAD mediante COCO-SSD:* descartado por inviabilidad técnica; COCO-SSD está entrenado para perspectiva cotidiana y no detecta muros, aberturas, escalas métricas ni simbología arquitectónica en vista de planta.
+  - *Eliminar la edición manual de muros:* descartado para conservar la flexibilidad ante tabiques interiores y terrazas, optando por envolverla con plantillas predefinidas y trazado asistido.
+- **Motivo:** asegurar la estabilidad del núcleo geométrico y la compatibilidad con la capa de persistencia en MySQL (a cargo de FSUni), maximizando el valor demostrable para inmobiliarias mediante funcionalidades realizables en el cliente web.
+- **Resultado (Alcance definido para implementación y hoja de ruta):**
+  - **Plantillas inmobiliarias:** incorporación de tipologías residenciales prearmadas (*Depto Estudio* y *Depto 2D + 2B*) junto al *Hogar genérico*, permitiendo gestionar múltiples niveles como planos independientes dentro del gestor de proyectos existente.
+  - **Modo Calco en canvas 2D:** diseño de una capa transitoria en Konva para cargar imágenes de planos CAD o folletos comerciales como fondo semitransparente calibrable en metros, facilitando el trazado rápido con `Generar pared [W]` sin serializar imágenes pesadas en `localStorage`.
+  - **Modo Presentación en 3D y pulido de UI:** habilitación de vista limpia sin paneles laterales para recorridos de clientes, corrección de solapamiento del botón colapsador sobre el encabezado `RESUMEN`, separación visual entre herramientas de modo (`Q`/`W`) y acciones instantáneas (`E`), y clarificación del alcance de reconocimiento IA en el inspector de muebles.
+  - **Hoja de ruta futura:** se documenta para etapas posteriores la arquitectura multi-planta real (`levels[]`), la extracción de planos CAD desde el backend mediante modelos multimodales de visión (Vision LLM) con salida JSON estructurada y los enlaces compartibles de solo lectura.
+- **Verificación:** revisión de arquitectura y definición documental del prompt maestro de implementación; los cambios de código asociados quedan pendientes de ejecución y validación con `pnpm test`, `pnpm typecheck` y `pnpm --filter web build`.
+
 ## 10-11-2026 — Optimización de UI/UX, cotas dinámicas 2D y accesibilidad
 
 - **Decisión:** refactorizar la arquitectura de interfaz en `apps/web` para maximizar el área de trabajo útil del canvas (2D/3D), eliminar pantallas inconclusas y adaptar la UI a estándares de accesibilidad visual (daltonismo) e ingeniería de usabilidad.

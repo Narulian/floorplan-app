@@ -1,25 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useProject } from '../context/ProjectContext'
+import { useProject, type ProjectTemplateId } from '../context/ProjectContext'
 
 export default function StartScreen() {
   const navigate = useNavigate()
   const {
-    hasUnsavedChanges,
-    initializeBlankCanvas,
-    loadGenericHome,
+    loadTemplate,
   } = useProject()
-  const confirmReplace = () => !hasUnsavedChanges || window.confirm('Se perderá el plano actual. ¿Quieres continuar?')
 
-  const startBlankCanvas = () => {
-    if (!confirmReplace()) return
-    initializeBlankCanvas()
-    navigate('/editor-2d', { state: { startDrawing: true } })
-  }
-
-  const startWithSample = () => {
-    if (!confirmReplace()) return
-    loadGenericHome()
-    navigate('/editor-2d')
+  const startWithTemplate = (id: ProjectTemplateId) => {
+    if (!loadTemplate(id)) return
+    navigate('/editor-2d', id === 'blank-canvas' ? { state: { startDrawing: true } } : undefined)
   }
 
   return (
@@ -35,22 +25,25 @@ export default function StartScreen() {
           <p>Elige una forma de llevar tu espacio al plano.</p>
         </div>
         <div className="start-options">
-          <button className="entry-card entry-card-start start-option" onClick={startBlankCanvas}>
-            <span className="entry-card-icon" aria-hidden="true">⌁</span>
-            <span className="entry-card-copy">
-              <strong>Canvas en blanco</strong>
-              <small>Dibuja los muros y crea tu habitación desde cero.</small>
-            </span>
-            <span className="entry-card-arrow" aria-hidden="true">→</span>
-          </button>
-          <button className="entry-card start-option" onClick={startWithSample}>
-            <span className="entry-card-icon" aria-hidden="true">⌂</span>
-            <span className="entry-card-copy">
-              <strong>Hogar genérico</strong>
-              <small>Explora una planta con cuatro habitaciones y mobiliario básico.</small>
-            </span>
-            <span className="entry-card-arrow" aria-hidden="true">→</span>
-          </button>
+          {([
+            ['blank-canvas', '⌁', 'Canvas en blanco', 'Dibuja los muros y crea tu habitación desde cero.'],
+            ['generic-home', '⌂', 'Hogar genérico', 'Explora una planta con cuatro habitaciones y mobiliario básico.'],
+            ['studio-apartment', '▱', 'Departamento Estudio', 'Una planta compacta de 30 m² con cocina integrada y baño cerrado.'],
+            ['two-bedroom-apartment', '▦', 'Departamento 2D + 2B', 'Una planta de 58,5 m² con dos dormitorios y dos baños.'],
+          ] as const).map(([id, icon, title, description]) => (
+            <button
+              key={id}
+              className={`entry-card ${id === 'blank-canvas' ? 'entry-card-start' : ''} start-option`}
+              onClick={() => startWithTemplate(id)}
+            >
+              <span className="entry-card-icon" aria-hidden="true">{icon}</span>
+              <span className="entry-card-copy">
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              <span className="entry-card-arrow" aria-hidden="true">→</span>
+            </button>
+          ))}
         </div>
       </section>
     </main>

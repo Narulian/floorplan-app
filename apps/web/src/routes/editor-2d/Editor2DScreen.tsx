@@ -191,6 +191,7 @@ export default function Editor2DScreen() {
   ), [floorPlan.rooms])
   const selectedWall = floorPlan.walls.find((wall) => wall.id === selectedWallId) ?? null
   const selectedRoom = floorPlan.rooms.find((room) => room.id === selectedRoomId) ?? null
+  const selectedFurniture = floorPlan.rooms.flatMap((room) => room.furniture).find((item) => item.id === selectedFurnitureId) ?? null
   const photoRoom = floorPlan.rooms.find((room) => room.id === photoRoomId) ?? null
   const standardWallColor = selectedWall
     ? getWallColor(selectedWall, floorPlan.rooms)
@@ -296,24 +297,29 @@ export default function Editor2DScreen() {
           <div className="eyebrow">PROYECTO</div><h1>{floorPlan.name}</h1>
           <div className="mode-switch"><Link className="active" to="/editor-2d">2D</Link><Link to="/editor-3d">3D</Link></div>
           <div className="panel-section"><div className="section-heading">Capas</div><button className="layer selected"><LayerIcon kind="walls" />Muros <small>{floorPlan.walls.length}</small></button><button className="layer"><LayerIcon kind="furniture" />Mobiliario <small>{furnitureCount}</small></button><button className="layer"><LayerIcon kind="openings" />Aberturas <small>0</small></button></div>
-          <div className="panel-section tools">
-            <div className="section-heading">Modos de edición</div>
+          <div className="panel-section editor-mode-section">
+            <div className="section-heading" id="editor-tools-heading">Herramienta</div>
             <div className="active-mode-label" role="status">Modo activo: {drawing ? 'Generar pared' : 'Seleccionar'}</div>
-            <div className="editor-mode-toolbar" aria-label="Modos del editor">
+            <div className="editor-mode-toolbar" role="group" aria-labelledby="editor-tools-heading">
               <Button aria-pressed={!drawing} className={`tool ${!drawing ? 'active' : ''}`} onClick={selectMode} shortcut={EDITOR_MODE_SHORTCUTS.select.toUpperCase()} title="Seleccionar paredes y recintos">◉ Seleccionar</Button>
               <Button aria-pressed={drawing} className={`tool ${drawing ? 'active' : ''}`} onClick={startDrawing} shortcut={EDITOR_MODE_SHORTCUTS.drawWall.toUpperCase()} title="Generar pared; ajusta los extremos a paredes o esquinas cercanas">⌁ Generar pared</Button>
-              <Button
-                className={`tool ${selectedWall?.locked ? 'active' : ''}`}
-                onClick={toggleSelectedLock}
-                shortcut={EDITOR_MODE_SHORTCUTS.toggleLock.toUpperCase()}
-                disabled={(!selectedWall && !selectedRoom) || drawing}
-                title="Bloquear o desbloquear el color seleccionado"
-              >
-                {selectedWall?.locked || selectedRoom?.floorLocked
-                  ? `🔒 Desbloquear ${selectedWall ? 'pared' : 'piso'}`
-                  : `🔒 Bloquear ${selectedWall ? 'pared' : 'piso'}`}
-              </Button>
             </div>
+          </div>
+          <div className="panel-section editor-action-section" role="group" aria-labelledby="editor-action-heading">
+            <div className="section-heading" id="editor-action-heading">Acción</div>
+            <Button
+              className="lock-action-button"
+              onClick={toggleSelectedLock}
+              shortcut={EDITOR_MODE_SHORTCUTS.toggleLock.toUpperCase()}
+              disabled={(!selectedWall && !selectedRoom && !selectedFurniture) || drawing}
+              title="Bloquear o desbloquear el elemento seleccionado"
+            >
+              {!selectedWall && !selectedRoom && !selectedFurniture
+                ? 'Selecciona un elemento'
+                : selectedWall?.locked || selectedRoom?.floorLocked || selectedFurniture?.locked
+                  ? `Bloqueado · Desbloquear ${selectedWall ? 'muro' : selectedRoom ? 'suelo' : 'mueble'}`
+                  : `Desbloqueado · Bloquear ${selectedWall ? 'muro' : selectedRoom ? 'suelo' : 'mueble'}`}
+            </Button>
           </div>
           <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
         </aside> : <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
@@ -374,8 +380,11 @@ export default function Editor2DScreen() {
           </div>
         </section>
         {rightPanelOpen ? <aside className="detail-sidebar">
-          <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
-          <div className="eyebrow">RESUMEN</div><h2>{selectedWall ? 'Muro seleccionado' : selectedRoom ? 'Recinto seleccionado' : 'Piso completo'}</h2>
+          <div className="detail-panel-header">
+            <div className="eyebrow">RESUMEN</div>
+            <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
+          </div>
+          <h2>{selectedWall ? 'Muro seleccionado' : selectedRoom ? 'Recinto seleccionado' : 'Piso completo'}</h2>
           <div className="area-card"><span>Superficie total</span><strong>{area.toFixed(2)} <small>m²</small></strong></div>
           {selectedWall ? (
             <>
