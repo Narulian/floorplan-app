@@ -1,17 +1,29 @@
 -- Floorplan Studio — esquema inicial de MySQL
 --
 -- Uso previsto: crear la base y sus tablas desde DataGrip (o cualquier cliente
--- MySQL) en un servidor de desarrollo vacío.
+-- MySQL) en un servidor de desarrollo vacío, sea local o Azure Database for MySQL.
 --
 -- Este archivo es una copia legible del DDL. La migración canónica de Prisma
 -- está en:
 --   apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql
+-- Si este archivo y la migración difieren, manda la migración.
 --
 -- Elige UNA de las dos rutas:
 --   A) DataGrip / SQL manual: ejecuta este archivo una sola vez.
 --   B) Prisma Migrate: crea solo la base vacía y ejecuta `pnpm db:migrate`.
 --      No ejecutes este archivo antes de `prisma migrate deploy`, porque las
 --      tablas ya existirían y Prisma detectaría un esquema no registrado.
+--
+-- Estado: la ruta B es la que se aplicó al servidor de Azure el 12-11-2026.
+-- Esta copia manual se mantiene sincronizada con la migración, pero no es la
+-- ruta que se ejecutó contra Azure.
+--
+-- Nombres de tablas: este DDL escribe User, Project y Plan. Si el servidor usa
+-- lower_case_table_names = 1 (es el caso del servidor de Azure, valor que solo
+-- se puede fijar al crear el servidor), MySQL guarda los nombres en minúsculas
+-- (user, project, plan). El valor por defecto depende del sistema operativo
+-- (en Windows es 1, en Linux es 0). Prisma funciona en ambos casos, pero los
+-- scripts manuales deben usar la capitalización que muestra el servidor.
 --
 -- No incluyas credenciales reales en este archivo ni en el repositorio.
 

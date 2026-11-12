@@ -2,8 +2,10 @@
 
 Esta guía deja Floorplan Studio funcionando en un computador de la universidad sin instalar nada como administrador. Hay dos caminos:
 
-- **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app.
+- **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app web.
 - **Camino B (manual):** terminal Git Bash dentro de VS Code, para trabajar con git y correr comandos a mano.
+
+El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` levanta solo la web.
 
 En esta guía, `<TU_USUARIO>` es tu usuario de Windows. No pongas tu nombre real ni tu correo en archivos que se suban al repositorio.
 
@@ -16,6 +18,8 @@ Todo se descomprime o se instala en tu carpeta de usuario, sin permisos de admin
 | Node.js | El **ZIP** de Windows x64 de la versión LTS vigente desde [nodejs.org](https://nodejs.org/en/download). Ha funcionado con Node 24 y 26 | `C:\Users\<TU_USUARIO>\Downloads\node-v...-win-x64\` **o** `floorplan-app\tools\node-portable\` (ahí `node.exe` debe quedar directamente) |
 | PortableGit | El paquete portátil de [Git for Windows](https://git-scm.com/download/win) | `C:\Users\<TU_USUARIO>\Downloads\PortableGit\` |
 | Visual Studio Code | El **User Installer** desde [code.visualstudio.com](https://code.visualstudio.com/Download); evita el System Installer | Se instala solo en tu perfil |
+| Azure Functions Core Tools v4 (solo para la API) | El **ZIP** de Windows x64 de la versión 4 desde la página oficial de lanzamientos de Azure Functions Core Tools | `floorplan-app\tools\azure-functions-core-tools\` (ahí debe quedar `func.exe`) |
+| DataGrip (opcional) | Cliente gráfico de MySQL, con la licencia educativa de JetBrains | Solo si el PC permite instalarlo sin administrador; no es necesario para ejecutar la app |
 
 La carpeta `tools/` está excluida de git. Si dejas varias carpetas `node-v*` en Descargas, el lanzador elige la última por nombre; conviene borrar las versiones antiguas.
 
@@ -142,7 +146,66 @@ Ejecuta los comandos **desde la carpeta del repositorio** (`floorplan-app`), no 
 
 **Detección de muebles por foto:** la primera vez descarga el modelo de reconocimiento (unos 20 MB). Antes de una demo, ábrela una vez con Internet para que quede en la caché del navegador, y comprueba en ese PC que la red de la universidad permite la descarga.
 
-## 7. Problemas frecuentes
+## 7. Backend: API y base de datos
+
+La API (Azure Functions + Prisma) se conecta a una base MySQL. La web todavía no consume la API: sigue guardando en `localStorage`. Esta sección sirve para levantar la API y probar la persistencia en otro equipo.
+
+### 7.1 Qué necesitas
+
+1. **Node y pnpm** instalados como en las secciones 1 a 3.
+2. **Azure Functions Core Tools v4** (comando `func`). Descomprime el ZIP en `tools\azure-functions-core-tools\` y agrega esa carpeta al PATH de la sesión, por ejemplo en Git Bash:
+
+   ```bash
+   export PATH="$PWD/tools/azure-functions-core-tools:$PATH"
+   func --version
+   ```
+
+3. **Una base MySQL accesible**: el servidor de desarrollo en Azure o un MySQL local. El detalle está en [`db/README-DB.md`](../db/README-DB.md).
+4. **Dos archivos locales de configuración**, que no se suben a git. Usa `.env.example` de la raíz y `apps/api/local.settings.json.example` como guía de las variables:
+   - `apps/api/.env`, que lee Prisma (`pnpm db:generate`, `pnpm db:migrate`).
+   - `apps/api/local.settings.json`, que lee Azure Functions Core Tools al ejecutar la API. `DATABASE_URL` y el secreto de firma de sesión deben estar en ambos lugares donde corresponda.
+
+Pide las credenciales a quien administra el servidor por un canal privado. No las pegues en el repositorio, en el chat ni en capturas.
+
+### 7.2 Acceso al servidor de Azure desde otra red
+
+El servidor MySQL de Azure solo acepta conexiones desde los rangos de IP autorizados en su firewall. Desde la red de la universidad la conexión va a fallar hasta que esa IP se autorice:
+
+1. Quien administra el servidor entra al portal de Azure, abre el servidor MySQL y va a **Redes**.
+2. Agrega la IP pública del PC desde donde vas a trabajar (el portal ofrece agregar la IP del cliente actual).
+3. Al terminar la sesión, esa regla se elimina.
+
+Si no es posible autorizar la IP, la alternativa es un MySQL local siguiendo la Ruta B de [`db/README-DB.md`](../db/README-DB.md). Un servidor local sin permisos de administrador (por ejemplo, el ZIP de MySQL Community Server) no se ha probado todavía en los PC de la universidad.
+
+**Costo:** el servidor de Azure consume el crédito de Azure for Students mientras esté encendido. Se detiene desde el portal cuando no se usa.
+
+### 7.3 Levantar la API
+
+Desde la carpeta del repositorio:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm db:generate     # genera el cliente de Prisma
+pnpm db:migrate      # aplica las migraciones; solo si la base es nueva o hay migraciones pendientes
+pnpm dev:api         # levanta la API con Azure Functions Core Tools
+```
+
+No ejecutes `pnpm db:migrate` contra el servidor compartido sin avisar al equipo.
+
+Para comprobar que la API responde, desde otra terminal:
+
+```bash
+curl -i http://localhost:7071/api/health
+```
+
+Debe devolver el código `200`. Esa ruta no usa la base de datos, así que un `200` no prueba que la conexión a MySQL funcione. Para eso, registra un usuario de prueba y crea un proyecto desde el cliente de pruebas de la API, y revisa que aparezca en las tablas `user` y `project`. Usa siempre datos ficticios.
+
+### 7.4 Inspeccionar la base de datos
+
+- **DataGrip** (si está disponible): conéctate con SSL activado, según [`db/README-DB.md`](../db/README-DB.md).
+- **Sin DataGrip:** `pnpm --filter api exec prisma studio` abre una interfaz en el navegador para ver las tablas. No se ha probado en los PC de la universidad.
+
+## 8. Problemas frecuentes
 
 | Síntoma | Causa y solución |
 |---|---|
@@ -155,7 +218,13 @@ Ejecuta los comandos **desde la carpeta del repositorio** (`floorplan-app`), no 
 | `fatal: not a git repository` | Estás fuera de la carpeta del repositorio |
 | `git push` rechazado | No tienes acceso al repositorio o la rama no existe en el remoto |
 | El archivo `.bat` falla con errores raros | Debe tener finales de línea CRLF; agrega `*.bat text eol=crlf` a `.gitattributes` |
+| `func` no se reconoce | Falta agregar la carpeta de Core Tools al PATH (7.1) |
+| Prisma `P1001` (no se puede alcanzar el servidor de base de datos) | El firewall de Azure no autoriza tu IP, o el servidor está detenido (7.2); revisa también el host de `DATABASE_URL` |
+| Prisma `P1000` (autenticación fallida) | Usuario o contraseña incorrectos en `DATABASE_URL`; recuerda codificar los caracteres reservados |
+| Error de TLS o de certificado al conectar | El servidor exige TLS: revisa que `DATABASE_URL` incluya el parámetro de SSL indicado en `db/README-DB.md` |
+| Prisma `P3005` al migrar (el esquema no está vacío) | Las tablas ya existen sin registro de migración: usa `prisma migrate resolve`, según `db/README-DB.md` |
+| La API arranca pero responde error de base de datos | `DATABASE_URL` falta en `apps/api/local.settings.json` (7.1) |
 
-## 8. Qué no se sube a git
+## 9. Qué no se sube a git
 
-`.env`, `local.settings.json`, credenciales, `node_modules/`, `dist/` y `tools/`. Los archivos de ejemplo son `.env.example` y `local.settings.json.example`.
+`.env`, `apps/api/.env`, `local.settings.json`, credenciales, cadenas de conexión, `node_modules/`, `dist/` y `tools/`. Los archivos de ejemplo son `.env.example` y `local.settings.json.example`.
