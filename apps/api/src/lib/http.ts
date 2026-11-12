@@ -1,0 +1,84 @@
+import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions'
+import { badRequest, HttpError, tooLarge } from './errors.js'
+
+/** Cuerpo máximo aceptado para un plano (1 MB de JSON). */
+const MAX_BODY_BYTES = 1_000_000
+
+export type RouteHandler = (
+  request: HttpRequest,
+  context: InvocationContext,
+) => Promise<HttpResponseInit>
+
+export function jsonResponse(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): HttpResponseInit {
+  return {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', ...headers },
+    body: JSON.stringify(body),
+  }
+}
+
+export function emptyResponse(status: number, headers: Record<string, string> = {}): HttpResponseInit {
+  return { status, headers }
+}
+
+/**
+ * Envuelve un manejador para convertir `HttpError` en su respuesta JSON y
+ * cualquier otro fallo en un 500 genérico (sin filtrar detalles ni el stack).
+ */
+export function handle(handler: RouteHandler): RouteHandler {
+  return async (request, context) => {
+    try {
+      return await handler(request, context)
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return jsonResponse(error.status, { error: error.message })
+      }
+      context.error('Error no controlado en la API', error)
+      return jsonResponse(500, { error: 'Error interno del servidor' })
+    }
+  }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Lee y valida que el cuerpo sea un objeto JSON. */
+export async function readJsonObject(request: HttpRequest): Promise<Record<string, unknown>> {
+  let raw: string
+  try {
+    raw = await request.text()
+  } catch {
+    throw badRequest('No se pudo leer el cuerpo de la petición')
+  }
+
+  if (raw.length > MAX_BODY_BYTES) {
+    throw tooLarge(`El cuerpo supera el máximo permitido (${MAX_BODY_BYTES} caracteres)`)
+  }
+  if (raw.trim() === '') {
+    throw badRequest('El cuerpo de la petición es obligatorio')
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw badRequest('El cuerpo debe ser JSON válido')
+  }
+  if (!isPlainObject(parsed)) {
+    throw badRequest('El cuerpo debe ser un objeto JSON')
+  }
+  return parsed
+}
+
+export function getRouteParam(request: HttpRequest, name: string): string {
+  const value = request.params?.[name]
+  if (!value) {
+    throw badRequest(`Falta el parámetro de ruta "${name}"`)
+  }
+  return value
+}

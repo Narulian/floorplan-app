@@ -17,6 +17,54 @@
   - **Hoja de ruta futura:** se documenta para etapas posteriores la arquitectura multi-planta real (`levels[]`), la extracción de planos CAD desde el backend mediante modelos multimodales de visión (Vision LLM) con salida JSON estructurada y los enlaces compartibles de solo lectura.
 - **Verificación:** revisión de arquitectura y definición documental del prompt maestro de implementación; los cambios de código asociados quedan pendientes de ejecución y validación con `pnpm test`, `pnpm typecheck` y `pnpm --filter web build`.
 
+## 12-11-2026 — API de autenticación y CRUD de proyectos y planos
+
+- **Decisión:** implementar la API del Hito 2 sobre Azure Functions v4 con Prisma, usando **JWT firmado (HS256) en cookie `httpOnly`** para la sesión y **bcryptjs** para el hash de contraseñas. Todos los recursos se filtran por el usuario de la sesión y un recurso ajeno responde `404`.
+- **Motivo:** la cookie `httpOnly` impide que JavaScript lea el token (mitiga XSS) y `SameSite=Lax` reduce el riesgo de CSRF en peticiones cruzadas. Se descartó guardar el token en `localStorage` por exposición a XSS y se descartó una tabla de sesiones por el costo de tiempo frente al plazo del hito; queda como mejora futura si se requiere revocación inmediata.
+- **Aplicación:**
+  - **Dependencias:** `jose` (firma/verificación JWT) y `bcryptjs` (hash con 12 rondas) en `apps/api`.
+  - **Capa compartida en `apps/api/src/lib`:** `prisma.ts` (instancia única por proceso), `errors.ts` (`HttpError`), `http.ts` (respuestas JSON, lectura de cuerpo con límite de 1 MB, envoltorio de errores), `validation.ts` (email, contraseña de 8–72 caracteres, nombre y JSON del plano), `session.ts` (hash, firma, lectura de cookie, expiración de 7 días) y `access.ts` (consultas de proyecto/plano restringidas al propietario).
+  - **Rutas en `apps/api/src/functions`:** `auth.ts` (`register`, `login`, `logout`, `me`), `projects.ts` (listar, crear, obtener, renombrar, eliminar) y `plans.ts` (listar y crear por proyecto; obtener, actualizar y eliminar por plano). Todas cuelgan de `/api/v1/*`.
+  - **Compilación:** `apps/api/tsconfig.json` ahora emite a `dist/` y `package.json` declara `"main": "dist/functions/*.js"`, requisito del modelo de programación v4 para cargar las funciones. `pnpm --filter api build` compila; `pnpm dev:api` ejecuta.
+  - **Ejecución local sin permisos de administrador:** `iniciar-app.bat api` compila y arranca la API usando Azure Functions Core Tools instaladas en `tools/func` (ignorado por Git); el modo está documentado en el propio lanzador.
+  - **Configuración:** `SESSION_SECRET` (mínimo 32 caracteres) se agrega a `apps/api/local.settings.json.example`; los valores reales se guardan solo en `apps/api/.env` y `apps/api/local.settings.json`, ambos ignorados por Git. La cookie lleva `Secure` cuando `WEBSITE_SITE_NAME` está definido (Azure) o `NODE_ENV=production`.
+  - **Documentación:** README (tabla de rutas y pasos de ejecución) y `db/README.md` (estado de verificación) actualizados.
+- **Verificación:**
+  - *Pruebas de integración contra Azure MySQL, con la API en ejecución:* 33 comprobaciones, **33 exitosas**. Cubren health check, 401 sin sesión, registro (201, sin `passwordHash` en la respuesta, cookie `HttpOnly`), login correcto e incorrecto (401), email duplicado (409), validaciones (400), CRUD de proyectos y planos con persistencia del JSON, conteo de planos, aislamiento entre dos usuarios (404 al leer, renombrar, crear o borrar recursos ajenos), borrado en cascada del plano al eliminar el proyecto y logout con `me` posterior en 401.
+  - *Ejecutada por la herramienta:* `pnpm -r typecheck` sin errores en los 4 paquetes, `pnpm test` con 14/14 pruebas del paquete compartido y `pnpm --filter api build` generando `dist/functions/*.js`.
+  - *Limpieza:* los dos usuarios y sus proyectos/planes de prueba se eliminaron; la base quedó con 0 filas en `user`, `project` y `plan`.
+- **Limitaciones:**
+  - No hay límite de intentos de login ni bloqueo por fuerza bruta, ni recuperación de contraseña.
+  - El token no se puede revocar antes de expirar (logout borra la cookie, pero un token copiado seguiría siendo válido hasta 7 días).
+  - No se configuró CORS: el cliente web aún no consume la API y sigue con persistencia en `localStorage`.
+  - La protección CSRF se apoya solo en `SameSite=Lax`; si la web y la API quedan en dominios distintos habrá que definir `SameSite=None; Secure` y una política CORS explícita.
+  - Las pruebas son un guion de integración manual ejecutado una vez, no una suite automatizada en el repositorio.
+
+## 12-11-2026 — Servidor MySQL en Azure y migración aplicada
+
+- **Decisión:** desplegar la base de datos del Hito 2 en **Azure Database for MySQL Flexible Server** (beneficio Azure for Students) y aplicar la migración de Prisma contra ese servidor con `prisma migrate deploy`.
+- **Configuración del servidor:**
+  - Nombre `floorplan-dev-fsuni`, región Chile Central, MySQL **8.4**, grupo de recursos `rg-floorplan-dev`.
+  - Nivel **Burstable B1ms** (1 vCore, 2 GiB de RAM), 20 GiB con crecimiento automático, alta disponibilidad y redundancia geográfica deshabilitadas, retención de respaldo de 7 días.
+  - **Acceso público** con reglas de firewall acotadas y TLS 1.2 obligatorio; se mantiene deshabilitado el acceso desde servicios de Azure.
+  - `lower_case_table_names = 1`: en Azure MySQL 8.0+ solo se admiten los valores `1` y `2`, y el parámetro solo se puede fijar al crear el servidor. Se eligió el valor por defecto de Azure.
+- **Aplicación:**
+  - Base `floorplan` creada desde DataGrip con `CHARACTER SET utf8mb4` y `COLLATE utf8mb4_unicode_ci`.
+  - `apps/api/.env` (ignorado por git) con `DATABASE_URL` hacia el servidor y `sslaccept=strict`.
+  - `pnpm db:migrate` (que ejecuta `prisma migrate deploy`) y `pnpm db:generate` ejecutados desde el equipo de desarrollo.
+- **Verificación (ejecutada contra el servidor real):**
+  - `prisma migrate deploy` aplicó la migración `20261110120000_init_users_projects`.
+  - Consulta a `information_schema` mediante Prisma Client: existen las tablas `user`, `project`, `plan` y `_prisma_migrations`; las llaves foráneas `Project_userId_fkey` y `Plan_projectId_fkey` están activas; las tres tablas tienen 0 filas.
+  - `SHOW VARIABLES LIKE 'lower_case_table_names'` devuelve `1`.
+  - Prisma Client 6.19.3 ejecutó `SELECT 1` correctamente (16–355 ms) y la migración quedó registrada con fecha `2026-11-12T13:15:49Z`.
+  - Conectividad: 20/20 conexiones TCP al puerto 3306 y 3/3 ejecuciones de `prisma db execute` exitosas con las reglas de firewall definitivas.
+- **Consecuencias y limitaciones:**
+  - Por `lower_case_table_names = 1`, MySQL almacena `User`, `Project` y `Plan` como `user`, `project` y `plan`. Las consultas de Prisma siguen funcionando porque la comparación es insensible a mayúsculas. Si un futuro `prisma migrate dev` reporta *drift* de esquema, se resolverá agregando `@@map` en minúsculas al modelo (cambio pendiente y a coordinar con el autor del esquema).
+  - El firewall se restringió a los rangos del proveedor de Internet del desarrollador (`191.125.0.0/16` y `186.189.97.0/24`) porque su IP pública rota entre varias direcciones; con una sola IP la conexión fallaba de forma intermitente. Es una concesión **exclusiva de desarrollo**: antes de producción debe reemplazarse por red virtual/*private endpoint* o por IPs fijas.
+  - El plan Azure for Students no mostró la etiqueta de evaluación gratuita para MySQL en Chile Central, por lo que el servidor consume el crédito de la suscripción. Se recomienda detenerlo cuando no se use.
+  - La contraseña del administrador se guarda solo en el archivo `.env` local; no se registra en el repositorio, en la documentación ni en el chat.
+- **Pendiente en ese momento:** autenticación, CRUD de proyectos y planos, y pruebas de aislamiento entre usuarios (completados el mismo día; véase la entrada de la API).
+
 ## 10-11-2026 — Optimización de UI/UX, cotas dinámicas 2D y accesibilidad
 
 - **Decisión:** refactorizar la arquitectura de interfaz en `apps/web` para maximizar el área de trabajo útil del canvas (2D/3D), eliminar pantallas inconclusas y adaptar la UI a estándares de accesibilidad visual (daltonismo) e ingeniería de usabilidad.

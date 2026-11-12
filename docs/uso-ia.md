@@ -19,6 +19,39 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 | GitHub Copilot (VS Code) | Escribir y modificar código y documentación del repositorio; auditoría de solo lectura | Sí: lee y edita archivos del workspace. En algunas sesiones no pudo ejecutar Node ni pnpm |
 | Claude (claude.ai, chat) | Redactar prompts para Copilot; revisar y diagnosticar código y resultados pegados; redactar los documentos del Hito 1; revisión de seguridad de dependencias; análisis de alcance | No. Solo ve lo que el estudiante pega o adjunta; no ejecuta el proyecto ni modifica el repositorio |
 | Gemini | Redacción de prompts y análisis, según declara el estudiante | [completar] |
+| OpenCode (agente de IA) | Configurar y verificar la base de datos del Hito 2: guía del portal de Azure, archivo de conexión local, ejecución de migraciones y diagnóstico de conectividad | Sí: lee y edita archivos del workspace y ejecuta comandos en el equipo del estudiante (Node portátil y pnpm incluidos) |
+
+## Sesiones con OpenCode (agente de IA)
+
+### 12-11-2026 — API de autenticación y CRUD de proyectos y planos
+
+- **Solicitud:** implementar el backend del Hito 2 sobre la base MySQL ya desplegada: registro e inicio de sesión, sesión persistente, CRUD de proyectos y planos, y aislamiento de datos entre usuarios, verificando todo contra el servidor real.
+- **Generado o ajustado:**
+  - Dependencias `jose` y `bcryptjs` en `apps/api`.
+  - Capa compartida en `apps/api/src/lib`: conexión Prisma única, manejo de errores HTTP, validación de entrada, sesión con JWT en cookie `httpOnly` y consultas restringidas al propietario.
+  - Rutas en `apps/api/src/functions`: `auth.ts`, `projects.ts` y `plans.ts` (13 endpoints bajo `/api/v1`, más el health check existente).
+  - Ajuste de compilación (`dist/` + `main: dist/functions/*.js`), modo `api` en `iniciar-app.bat`, `SESSION_SECRET` en `local.settings.json.example`, README y `db/README.md`.
+  - Entradas correspondientes en `docs/bitacora-decisiones.md`.
+- **Verificación:**
+  - *Ejecutada por la herramienta en el equipo del estudiante:* instalación de Azure Functions Core Tools de forma portátil en `tools/func`, arranque del host, y guion de integración con **33 comprobaciones exitosas** contra Azure MySQL (autenticación, validación, CRUD, persistencia del JSON del plano, aislamiento entre dos usuarios, borrado en cascada y logout).
+  - *Ejecutada por la herramienta:* `pnpm -r typecheck` (4 paquetes sin errores), `pnpm test` (14/14) y `pnpm --filter api build` (emite `dist`).
+  - *Ejecutada por la herramienta:* eliminación de los datos de prueba; la base quedó con 0 filas en `user`, `project` y `plan`.
+- **Decisiones tomadas por el estudiante:** mecanismo de sesión (JWT en cookie `httpOnly` frente a sesiones en base de datos o `localStorage`) y alcance de la sesión (autenticación + proyectos + planos, no solo autenticación).
+- **Limitaciones:** el guion de pruebas no quedó versionado como suite automatizada; no se implementaron límite de intentos de login, recuperación de contraseña ni CORS; la revocación de sesiones no es inmediata; la contraseña y los secretos nunca se compartieron con la IA.
+
+### 12-11-2026 — Despliegue de Azure MySQL y verificación de la migración
+
+- **Solicitud:** crear la base de datos MySQL del Hito 2 en Azure for Students, conectarla desde DataGrip, aplicar la migración versionada de Prisma y comprobar que la persistencia funciona contra el servidor real.
+- **Generado o ajustado:**
+  - Guía paso a paso para crear el *Flexible Server* (región, nivel Burstable B1ms, almacenamiento, alta disponibilidad, reglas de firewall y `lower_case_table_names`).
+  - `apps/api/.env` local (ignorado por git) con `DATABASE_URL` y `sslaccept=strict`, sin credenciales en el repositorio.
+  - Comandos de migración (`pnpm db:migrate`, `pnpm db:generate`) y de verificación (`prisma db execute`, consultas a `information_schema`).
+  - Diagnóstico de conectividad: pruebas TCP al puerto 3306, comparación de la IP pública y detección de que el proveedor rota direcciones, que explicaba los `Connection timed out` y los errores `P1001`.
+  - Entrada correspondiente en `docs/bitacora-decisiones.md`.
+- **Verificación:**
+  - *Ejecutada por el estudiante:* creación del servidor en el portal, guardado de la contraseña, conexión del data source en DataGrip y ejecución de `CREATE DATABASE floorplan`.
+  - *Ejecutada por la herramienta en el equipo del estudiante:* `prisma migrate deploy` aplicó `20261110120000_init_users_projects`; la consulta a `information_schema` confirmó las tablas `user`, `project`, `plan` y `_prisma_migrations`, ambas llaves foráneas y 0 filas; `SELECT 1` con Prisma Client 6.19.3 respondió correctamente; 20/20 conexiones TCP y 3/3 `prisma db execute` exitosas con el firewall definitivo.
+- **Limitaciones:** no se crearon datos de prueba ni se ejecutaron operaciones CRUD. La contraseña del administrador nunca se compartió con la IA. El diagnóstico de red se hizo desde la red del estudiante y puede variar en otra red o en la red de la universidad. La estabilidad de la conexión depende de las reglas de firewall acotadas a los rangos del proveedor; es una configuración de desarrollo.
 
 ## Sesiones con GitHub Copilot
 

@@ -3,6 +3,7 @@
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "node",
-    "DATABASE_URL": "mysql://USER:PASSWORD@localhost:3306/floorplan"
+    "DATABASE_URL": "mysql://USER:PASSWORD@localhost:3306/floorplan",
+    "SESSION_SECRET": "replace-with-at-least-32-characters-of-local-entropy"
   }
 }

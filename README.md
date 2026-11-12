@@ -131,13 +131,31 @@ Vite muestra la dirección local en la terminal, normalmente `http://localhost:5
 
 ### Ejecutar la API
 
-Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado:
+La API compila TypeScript a `apps/api/dist` y Azure Functions carga las funciones desde ahí, así que hay que compilar antes de arrancar. Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado (`DATABASE_URL` y `SESSION_SECRET` de al menos 32 caracteres):
 
 ```powershell
+pnpm --filter api build
 pnpm dev:api
 ```
 
-La función disponible actualmente es `GET http://localhost:7071/api/health`. No hay todavía operaciones de lectura/escritura de proyectos contra MySQL.
+Si no puedes instalar Core Tools con permisos de administrador, el lanzador portátil `iniciar-app.bat api` lo usa desde `tools/func` (esa carpeta está en `.gitignore`).
+
+Endpoints disponibles (todas las rutas cuelgan de `/api/v1`, salvo el health check):
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | Estado del servicio |
+| POST | `/api/v1/auth/register` | Crea la cuenta e inicia sesión |
+| POST | `/api/v1/auth/login` | Inicia sesión con email y contraseña |
+| POST | `/api/v1/auth/logout` | Cierra la sesión actual |
+| GET | `/api/v1/auth/me` | Devuelve el usuario de la sesión |
+| GET/POST | `/api/v1/projects` | Lista o crea proyectos del usuario |
+| GET/PATCH/DELETE | `/api/v1/projects/{projectId}` | Consulta, renombra o elimina un proyecto |
+| GET/POST | `/api/v1/projects/{projectId}/plans` | Lista o crea planos del proyecto |
+| GET/PATCH/DELETE | `/api/v1/plans/{planId}` | Consulta, actualiza o elimina un plano |
+
+La sesión es un JWT firmado (HS256) que viaja en la cookie `fp_session` con `HttpOnly` y `SameSite=Lax`; el cliente nunca ve el token. Todas las consultas se filtran por el usuario de la sesión y un recurso ajeno responde `404` para no revelar su existencia. El contenido del plano (`data`) se guarda como JSON en MySQL.
+
 
 ### Ejecutar la aplicación móvil
 

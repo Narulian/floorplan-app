@@ -133,5 +133,6 @@ La cadena de conexión MySQL se configura mediante `DATABASE_URL` en el entorno 
 ## Estado de verificación
 
 - `prisma validate` y `prisma migrate diff` se ejecutaron correctamente sobre el esquema actual.
-- La migración inicial está versionada, pero **todavía no se aplicó a un servidor MySQL real** en este entorno.
-- La API aún no tiene operaciones CRUD de usuarios o proyectos; el único endpoint es la comprobación de salud. No declares completada la persistencia hasta probar el flujo completo contra MySQL.
+- La migración inicial se aplicó a una instancia real de Azure Database for MySQL (12-11-2026): existen las tablas `user`, `project`, `plan` y `_prisma_migrations`, con ambas llaves foráneas activas. Los nombres aparecen en minúsculas porque el servidor usa `lower_case_table_names = 1`.
+- La API ya implementa autenticación y CRUD de proyectos y planos. El flujo completo (registro, login, CRUD, aislamiento entre usuarios y borrado en cascada) se ejecutó contra ese servidor con 33 comprobaciones exitosas. Los datos de prueba se eliminaron al terminar.
+

@@ -7,6 +7,7 @@ set "MODE=%~1"
 :: ==========================================================================
 :: Floorplan Studio - lanzador de un clic (Windows, sin permisos de administrador)
 ::   iniciar-app.bat             instala dependencias y abre la app web
+::   iniciar-app.bat api         compila y ejecuta la API (Azure Functions, puerto 7071)
 ::   iniciar-app.bat verificar   corre pruebas, verificacion de tipos y build
 :: No modifica .npmrc de forma permanente (ver docs\instalacion-portatil.md).
 :: ==========================================================================
@@ -92,6 +93,7 @@ echo Instalacion lista. Si git muestra pnpm-lock.yaml modificado, revisalo antes
 
 :deps_ready
 if /i "%MODE%"=="verificar" goto verify
+if /i "%MODE%"=="api" goto api
 
 :: 6. Iniciar la aplicacion web
 echo.
@@ -117,6 +119,52 @@ if errorlevel 1 goto verify_failed
 echo.
 echo Verificacion completa: pruebas, tipos y build sin errores.
 goto finish
+
+:api
+if exist "tools\func\node_modules\azure-functions-core-tools\bin\func.exe" (
+    set "PATH=%CD%\tools\func\node_modules\azure-functions-core-tools\bin;!PATH!"
+)
+where func >nul 2>nul
+if errorlevel 1 goto func_missing
+if not exist "apps\api\local.settings.json" goto api_settings_missing
+
+echo.
+echo === Compilando la API ===
+call %PNPM_CMD% --filter api build
+if errorlevel 1 goto api_failed
+
+echo.
+echo Iniciando la API en http://localhost:7071 (Ctrl+C para detenerla).
+call %PNPM_CMD% --filter api start
+if errorlevel 1 goto api_failed
+goto finish
+
+:func_missing
+echo =========================================================================
+echo ERROR: No se encontro Azure Functions Core Tools (func).
+echo Instalacion portatil, sin permisos de administrador:
+echo   npm install --prefix tools/func azure-functions-core-tools@4 --allow-scripts=azure-functions-core-tools
+echo Si el ejecutable no aparece en tools\func\node_modules\azure-functions-core-tools\bin:
+echo   node tools\func\node_modules\azure-functions-core-tools\lib\install.js
+echo =========================================================================
+set "EXIT_CODE=1"
+goto finish
+
+:api_settings_missing
+echo =========================================================================
+echo ERROR: Falta apps\api\local.settings.json
+echo Copialo desde el ejemplo y completa DATABASE_URL y SESSION_SECRET:
+echo   copy apps\api\local.settings.json.example apps\api\local.settings.json
+echo =========================================================================
+set "EXIT_CODE=1"
+goto finish
+
+:api_failed
+echo.
+echo ERROR: La API no pudo iniciarse. Revisa los mensajes anteriores.
+set "EXIT_CODE=1"
+goto finish
+
 
 :node_missing
 echo =========================================================================
