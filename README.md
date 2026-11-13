@@ -6,9 +6,9 @@
 
 **Hito 2 — Desarrollo del backend y la API.**
 
-- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (13 endpoints), con contraseñas en bcrypt y sesión en una cookie HttpOnly con JWT. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
+- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt y sesión en una cookie HttpOnly con JWT. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
 - **Editor web:** permite crear y editar planos en vistas 2D y 3D y guardar varios proyectos en el almacenamiento local del navegador (`localStorage`). **Todavía no consume la API**, por lo que esa persistencia sigue siendo local al navegador.
-- **Pendiente:** conectar la web a la API, desplegar la API en Azure, la tabla de la API, la colección de pruebas de la API y el documento técnico del Hito 2.
+- **Pendiente:** conectar la web a la API, desplegar la API en Azure, la colección de pruebas de la API y el documento técnico del Hito 2.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -134,13 +134,16 @@ Vite muestra la dirección local en la terminal, normalmente `http://localhost:5
 
 ### Ejecutar la API
 
-Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado:
+Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado (`DATABASE_URL` y `SESSION_SECRET` de al menos 32 caracteres):
 
 ```powershell
-pnpm dev:api
+pnpm --filter api build   # compila TypeScript a apps/api/dist
+pnpm dev:api              # levanta Azure Functions en el puerto 7071
 ```
 
-La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La tabla con todos los endpoints está pendiente (`docs/api.md`).
+El paso de compilación es obligatorio: `func start` carga las funciones desde `apps/api/dist` (campo `main` de `apps/api/package.json`), que no se versiona por estar en `.gitignore`; si esa carpeta no existe, no hay funciones que registrar. Si no puedes instalar Core Tools con permisos de administrador, `iniciar-app.bat api` compila y ejecuta la API usando la copia portátil de `tools/func`.
+
+La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La tabla completa de endpoints, con cuerpos de petición y códigos de respuesta, está en [`docs/api.md`](docs/api.md).
 
 ### Ejecutar la aplicación móvil
 
@@ -165,11 +168,11 @@ pnpm --filter web build
 - [Bitácora de decisiones](docs/bitacora-decisiones.md)
 - [Registro de uso de IA](docs/uso-ia.md)
 - [Guía de instalación portátil en Windows](docs/instalacion-portatil.md)
+- [API: endpoints y contratos](docs/api.md)
 - [Base de datos: guía y modelo](db/README-DB.md)
 - [Esquema de datos Prisma](apps/api/prisma/schema.prisma)
 - [Script SQL del esquema](db/init.sql)
 - [Historial de contribuciones de FSUni](https://github.com/Narulian/floorplan-app/commits?author=FSUni)
-- **Tabla de la API:** pendiente de creación.
 - **Colección de pruebas de API:** pendiente de creación.
 
 ## Alcance y licencias

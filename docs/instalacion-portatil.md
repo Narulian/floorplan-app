@@ -5,7 +5,7 @@ Esta guía deja Floorplan Studio funcionando en un computador de la universidad 
 - **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app web.
 - **Camino B (manual):** terminal Git Bash dentro de VS Code, para trabajar con git y correr comandos a mano.
 
-El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` levanta solo la web.
+El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` sin argumentos levanta solo la web; `iniciar-app.bat api` compila y levanta la API.
 
 En esta guía, `<TU_USUARIO>` es tu usuario de Windows. No pongas tu nombre real ni tu correo en archivos que se suban al repositorio.
 
@@ -187,8 +187,11 @@ Desde la carpeta del repositorio:
 pnpm install --frozen-lockfile
 pnpm db:generate     # genera el cliente de Prisma
 pnpm db:migrate      # aplica las migraciones; solo si la base es nueva o hay migraciones pendientes
+pnpm --filter api build   # compila la API a apps/api/dist
 pnpm dev:api         # levanta la API con Azure Functions Core Tools
 ```
+
+El build es obligatorio: `func start` carga las funciones desde `apps/api/dist` (campo `main` de `apps/api/package.json`), que no se versiona; sin esa carpeta no hay funciones que registrar. Si instalaste Core Tools de forma portátil, `iniciar-app.bat api` hace el build y arranca por ti.
 
 No ejecutes `pnpm db:migrate` contra el servidor compartido sin avisar al equipo.
 

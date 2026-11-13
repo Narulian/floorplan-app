@@ -23,14 +23,29 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 13-11-2026 — Integración de los cambios del compañero y contrato de la API
+
+- **Solicitud:** incorporar los commits que el compañero subió a GitHub (`e5ba813` plantillas inmobiliarias y `99286b4` reorganización de la documentación de base de datos) sin perder el trabajo local de la API, y corregir la documentación que había quedado desactualizada o con enlaces rotos.
+- **Generado o ajustado:**
+  - Rebase del commit local de la API sobre `origin/main` para mantener historial lineal; resolución del conflicto en `docs/bitacora-decisiones.md` conservando las entradas de ambas partes y arreglo automático en `docs/uso-ia.md`.
+  - Nuevo `docs/api.md` con el contrato completo de la API (sesión, errores, validaciones, endpoints y ejemplo).
+  - `README.md`: paso de compilación restaurado antes de `pnpm dev:api`, enlace a `docs/api.md` y lista de pendientes actualizada.
+  - `docs/instalacion-portatil.md`: build en la sección 7.3 y mención de `iniciar-app.bat api`.
+  - Referencias `db/README.md` → `db/README-DB.md` corregidas en la bitácora y en este registro.
+- **Verificación:**
+  - *Ejecutada por la herramienta:* `pnpm -r typecheck` (4 paquetes), `pnpm test` (20/20 en 2 archivos), `pnpm --filter api build` y `pnpm --filter web build` después del rebase.
+  - *Ejecutada por la herramienta:* comprobación de que no quedaban marcadores de conflicto, de que los archivos nuevos del remoto estaban presentes y de que los enlaces apuntaban a archivos existentes.
+  - *Limitaciones:* no se repitió el arranque de la API ni la prueba de integración contra Azure en esta sesión; los cambios son de documentación. La afirmación sobre la necesidad del build se deduce de `main: dist/functions/*.js` y del `.gitignore`.
+- **Contexto del incidente:** la actualización anterior se había aplicado copiando la carpeta de GitHub encima del proyecto, lo que sobrescribió en disco archivos ya commiteados. Se restauraron desde el commit y se dejó registrada la regla de usar `git fetch` + `merge --ff-only` o rebase.
+
 ### 12-11-2026 — API de autenticación y CRUD de proyectos y planos
 
 - **Solicitud:** implementar el backend del Hito 2 sobre la base MySQL ya desplegada: registro e inicio de sesión, sesión persistente, CRUD de proyectos y planos, y aislamiento de datos entre usuarios, verificando todo contra el servidor real.
 - **Generado o ajustado:**
   - Dependencias `jose` y `bcryptjs` en `apps/api`.
   - Capa compartida en `apps/api/src/lib`: conexión Prisma única, manejo de errores HTTP, validación de entrada, sesión con JWT en cookie `httpOnly` y consultas restringidas al propietario.
-  - Rutas en `apps/api/src/functions`: `auth.ts`, `projects.ts` y `plans.ts` (13 endpoints bajo `/api/v1`, más el health check existente).
-  - Ajuste de compilación (`dist/` + `main: dist/functions/*.js`), modo `api` en `iniciar-app.bat`, `SESSION_SECRET` en `local.settings.json.example`, README y `db/README.md`.
+  - Rutas en `apps/api/src/functions`: `auth.ts`, `projects.ts` y `plans.ts` (14 endpoints bajo `/api/v1`, más el health check existente).
+  - Ajuste de compilación (`dist/` + `main: dist/functions/*.js`), modo `api` en `iniciar-app.bat`, `SESSION_SECRET` en `local.settings.json.example`, README y `db/README-DB.md`.
   - Entradas correspondientes en `docs/bitacora-decisiones.md`.
 - **Verificación:**
   - *Ejecutada por la herramienta en el equipo del estudiante:* instalación de Azure Functions Core Tools de forma portátil en `tools/func`, arranque del host, y guion de integración con **33 comprobaciones exitosas** contra Azure MySQL (autenticación, validación, CRUD, persistencia del JSON del plano, aislamiento entre dos usuarios, borrado en cascada y logout).
@@ -96,7 +111,7 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 ### 10-11-2026 — Esquema inicial de usuarios, proyectos y planes en MySQL
 
 - **Solicitud:** preparar la base de datos MySQL del Hito 2 con usuarios, proyectos por usuario y planes, dejando el DDL listo para ejecutar desde DataGrip.
-- **Generado o ajustado:** `apps/api/prisma/schema.prisma` (`User`, `Project`, `Plan`), migración inicial y `migration_lock.toml`, `db/init.sql`, scripts `db:*`, `db/README.md`, README, onboarding, diagrama de arquitectura, mapa del producto, prompt maestro, bitácora y este registro.
+- **Generado o ajustado:** `apps/api/prisma/schema.prisma` (`User`, `Project`, `Plan`), migración inicial y `migration_lock.toml`, `db/init.sql`, scripts `db:*`, `db/README-DB.md`, README, onboarding, diagrama de arquitectura, mapa del producto, prompt maestro, bitácora y este registro.
 - **Verificación:** `prisma validate` y `prisma migrate diff --from-empty --to-schema-datamodel` se ejecutaron con Prisma 6.19.3 y generaron el SQL sin errores.
 - **Limitaciones:** no se conectó a un servidor MySQL ni se aplicó la migración; no hay CRUD ni pruebas de aislamiento todavía. DataGrip no se usó para crear un servidor.
 

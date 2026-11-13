@@ -2,6 +2,20 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 13-11-2026 — Contrato de la API en `docs/api.md` y regla de actualización del repositorio
+
+- **Decisión:** documentar el contrato de la API en un archivo propio, `docs/api.md`, en lugar de mantener la tabla de endpoints dentro del `README.md`, y exigir `pnpm --filter api build` antes de `pnpm dev:api`.
+- **Motivo:**
+  - El `README.md` reescrito durante la reorganización de la documentación remitía a `docs/api.md`, que no existía, y había eliminado el paso de compilación. `func start` carga las funciones desde `apps/api/dist` (campo `main` de `apps/api/package.json`), que no se versiona: sin ese paso no hay funciones que registrar en un clon limpio.
+  - La tabla de 14 endpoints, los códigos de estado, las validaciones y el manejo de sesión ya estaban implementados y verificados, pero dispersos entre el README y la bitácora. Concentrarlos en un contrato único evita que la documentación vuelva a contradecir el código.
+- **Aplicación:**
+  - Nuevo `docs/api.md` con URL base, sesión (JWT en cookie `HttpOnly`), formato de errores, validaciones, tabla de endpoints de autenticación/proyectos/planos, ejemplo completo en PowerShell y limitaciones conocidas.
+  - `README.md`: se restaura el paso de compilación, se enlaza `docs/api.md` y se retira de la lista de pendientes la tabla de la API.
+  - `docs/instalacion-portatil.md`: se agrega el build a la sección 7.3 y se documenta el modo `iniciar-app.bat api`.
+  - Se corrigen las referencias rotas a `db/README.md` (renombrado a `db/README-DB.md` por el compañero) en la bitácora y en el registro de uso de IA.
+- **Regla de trabajo:** para incorporar cambios del repositorio remoto se usa `git fetch` + `git merge --ff-only` o rebase, nunca copiar la carpeta descargada encima del proyecto. Copiar archivos pisa el trabajo local no commiteado y deja el árbol sin commitear, como ocurrió el 12-11-2026.
+- **Verificación:** las afirmaciones sobre el paso de compilación se derivan de `apps/api/package.json` (`main: dist/functions/*.js`) y del `.gitignore` (`dist/`); no se repitió el arranque de la API en esta sesión. Los enlaces y nombres de archivo se comprobaron con búsqueda en el repositorio. No se ejecutaron pruebas de código porque los cambios son solo de documentación.
+
 ## 12-11-2026 — Reorientación comercial inmobiliaria (Home Staging Virtual) y acotamiento de alcance
 
 - **Decisión:** reenfocar la propuesta de valor de **Floorplan Studio** hacia el sector inmobiliario (recorridos 3D remotos y amoblado virtual para compradores a distancia), acotando el alcance inmediato de desarrollo para no alterar el modelo de datos compartido (`@floorplan/shared`) ni el esquema Prisma/MySQL antes de la entrega.
@@ -28,7 +42,7 @@
   - **Compilación:** `apps/api/tsconfig.json` ahora emite a `dist/` y `package.json` declara `"main": "dist/functions/*.js"`, requisito del modelo de programación v4 para cargar las funciones. `pnpm --filter api build` compila; `pnpm dev:api` ejecuta.
   - **Ejecución local sin permisos de administrador:** `iniciar-app.bat api` compila y arranca la API usando Azure Functions Core Tools instaladas en `tools/func` (ignorado por Git); el modo está documentado en el propio lanzador.
   - **Configuración:** `SESSION_SECRET` (mínimo 32 caracteres) se agrega a `apps/api/local.settings.json.example`; los valores reales se guardan solo en `apps/api/.env` y `apps/api/local.settings.json`, ambos ignorados por Git. La cookie lleva `Secure` cuando `WEBSITE_SITE_NAME` está definido (Azure) o `NODE_ENV=production`.
-  - **Documentación:** README (tabla de rutas y pasos de ejecución) y `db/README.md` (estado de verificación) actualizados.
+  - **Documentación:** README (tabla de rutas y pasos de ejecución) y `db/README-DB.md` (estado de verificación) actualizados.
 - **Verificación:**
   - *Pruebas de integración contra Azure MySQL, con la API en ejecución:* 33 comprobaciones, **33 exitosas**. Cubren health check, 401 sin sesión, registro (201, sin `passwordHash` en la respuesta, cookie `HttpOnly`), login correcto e incorrecto (401), email duplicado (409), validaciones (400), CRUD de proyectos y planos con persistencia del JSON, conteo de planos, aislamiento entre dos usuarios (404 al leer, renombrar, crear o borrar recursos ajenos), borrado en cascada del plano al eliminar el proyecto y logout con `me` posterior en 401.
   - *Ejecutada por la herramienta:* `pnpm -r typecheck` sin errores en los 4 paquetes, `pnpm test` con 14/14 pruebas del paquete compartido y `pnpm --filter api build` generando `dist/functions/*.js`.
