@@ -20,7 +20,7 @@ flowchart TB
         NEGOCIO --> DATOS
     end
 
-    DB[("MySQL (proveedor por definir)<br/>usuarios, proyectos y planos")]
+    DB[("Azure Database for MySQL 8.4<br/>(servidor flexible, Chile Central)<br/>usuarios, proyectos y planos")]
     BLOB[("Azure Blob Storage<br/>fotos adjuntas a cada mueble")]
 
     WEB -- "HTTPS / JSON" --> RUTAS
@@ -37,17 +37,29 @@ flowchart TB
 - La capa de **Lógica de Negocio** nunca se salta hacia el cliente directamente; siempre responde a través de Rutas.
 - La capa de **Acceso a Datos** es la única que conoce Prisma/SQL; ninguna otra capa importa el cliente de base de datos.
 
+### Implementación en el repositorio
+
+| Capa | Carpeta | Responsabilidad |
+|---|---|---|
+| Rutas / Controladores | `apps/api/src/functions/` | Registro de la ruta en Azure Functions, lectura y validación de la petición, armado de la respuesta HTTP y de la cookie de sesión |
+| Lógica de Negocio | `apps/api/src/services/` | Credenciales, reglas de propiedad (404 si el recurso es ajeno), unicidad de correo, operaciones sobre proyectos y planos |
+| Acceso a Datos | `apps/api/src/repositories/` | Único lugar que importa `prisma`; devuelve datos o `null`, sin conocer códigos HTTP |
+
+Los módulos transversales (`errors`, `http`, `session`, `validation`, `prisma`) viven en `apps/api/src/lib/` y no consultan la base por sí mismos, salvo `prisma.ts`, que solo expone el cliente.
+
 ## Notas de la decisión
 
 | Aspecto | Decisión | Motivo |
 |---|---|---|
 | Estilo de despliegue | Monolito (un Function App) | Alcance del proyecto y menor complejidad operativa |
 | Versionado de API | Prefijo `/api/v1/...` desde el día uno | Aunque no se llegue a v2, dejar la puerta abierta a evolución sin romper clientes existentes |
-| Autenticación | Sesión vía cookie firmada y encriptada | Nunca texto plano; conecta con el requisito de Ley 21.719 sobre datos personales |
+| Autenticación | Cookie `HttpOnly` con JWT firmado (HS256) y contraseñas en bcrypt | El token nunca llega al JavaScript del cliente; conecta con el requisito de Ley 21.719 sobre datos personales |
 | Fotos de muebles | Azure Blob Storage, no la base de datos | Mantener el motor relacional liviano; los binarios van a almacenamiento de objetos |
 
 ## Cambio de motor de base de datos
 
-La propuesta comercial del Hito 1 definió Azure Database for PostgreSQL. Para el Hito 2, el equipo decidió cambiar a **MySQL** porque FSUni ya tiene experiencia con ese motor y se enfocará en la capa de datos. **DataGrip** de JetBrains será el cliente de administración, no el servidor ni el proveedor de hosting. El proveedor MySQL aún no está definido. La decisión debe quedar reflejada en la documentación y tabla de trazabilidad del Hito 2. El esquema Prisma y la migración inicial de `User`, `Project` y `Plan` ya están versionados; el servidor MySQL, la conexión real y la persistencia de la API siguen pendientes y deben verificarse antes de considerar implementada la arquitectura.
+La propuesta comercial del Hito 1 definió Azure Database for PostgreSQL. Para el Hito 2, el equipo decidió cambiar a **MySQL** porque FSUni ya tiene experiencia con ese motor y se enfocará en la capa de datos. **DataGrip** de JetBrains es el cliente de administración, no el motor ni el proveedor de hosting.
 
-*Este diagrama refleja la arquitectura objetivo y el alcance real construido hasta ahora. La conexión real Cliente ↔ API ↔ Base de Datos está pendiente.*
+El proveedor quedó definido como **Azure Database for MySQL 8.4, servidor flexible** (`floorplan-dev-fsuni`, Chile Central, Burstable B1ms, 20 GiB, alta disponibilidad desactivada). La base `floorplan` tiene aplicada la migración inicial de `User`, `Project` y `Plan`, y la API ya persiste y recupera datos reales: las 33 comprobaciones de integración se ejecutaron contra ese servidor. La decisión y su trazabilidad quedan registradas en la bitácora de decisiones y en la tabla de trazabilidad del Hito 2.
+
+*Este diagrama refleja la arquitectura construida. El flujo Cliente ↔ API ↔ Base de Datos está implementado y verificado contra Azure MySQL del lado de la API; el cliente web todavía no consume la API y la API aún no está desplegada en Azure (corre en el equipo de desarrollo).*

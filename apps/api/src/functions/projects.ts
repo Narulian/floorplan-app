@@ -1,10 +1,14 @@
 import { app } from '@azure/functions'
-import { findOwnedProject, planSummarySelect, projectSummarySelect } from '../lib/access.js'
 import { badRequest } from '../lib/errors.js'
 import { emptyResponse, getRouteParam, handle, jsonResponse, readJsonObject } from '../lib/http.js'
-import { prisma } from '../lib/prisma.js'
 import { requireSessionUserId } from '../lib/session.js'
 import { optionalString, requiredString } from '../lib/validation.js'
+import * as projectService from '../services/project.service.js'
+
+/**
+ * Capa de entrada de proyectos: valida parámetros y cuerpo, delega en el
+ * servicio y traduce el resultado a HTTP. No consulta la base de datos.
+ */
 
 const NAME_OPTIONS = { min: 1, max: 120 }
 
@@ -14,11 +18,7 @@ app.http('projectsList', {
   route: 'v1/projects',
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
-    const projects = await prisma.project.findMany({
-      where: { userId },
-      orderBy: { updatedAt: 'desc' },
-      select: { ...projectSummarySelect, _count: { select: { plans: true } } },
-    })
+    const projects = await projectService.list(userId)
     return jsonResponse(200, { projects })
   }),
 })
@@ -32,10 +32,8 @@ app.http('projectsCreate', {
     const body = await readJsonObject(request)
     const name = requiredString(body.name, 'name', NAME_OPTIONS)
 
-    const project = await prisma.project.create({
-      data: { userId, name },
-      select: projectSummarySelect,
-    })
+    const project = await projectService.create(userId, name)
+
     context.log(`Proyecto creado: ${project.id}`)
     return jsonResponse(201, { project })
   }),
@@ -48,14 +46,8 @@ app.http('projectsGet', {
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
     const projectId = getRouteParam(request, 'projectId')
-    const project = await findOwnedProject(projectId, userId)
-
-    const plans = await prisma.plan.findMany({
-      where: { projectId: project.id },
-      orderBy: { updatedAt: 'desc' },
-      select: planSummarySelect,
-    })
-    return jsonResponse(200, { project: { ...project, plans } })
+    const project = await projectService.get(userId, projectId)
+    return jsonResponse(200, { project })
   }),
 })
 
@@ -66,7 +58,6 @@ app.http('projectsUpdate', {
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
     const projectId = getRouteParam(request, 'projectId')
-    await findOwnedProject(projectId, userId)
 
     const body = await readJsonObject(request)
     const name = optionalString(body.name, 'name', NAME_OPTIONS)
@@ -74,11 +65,7 @@ app.http('projectsUpdate', {
       throw badRequest('No hay campos para actualizar (se admite "name")')
     }
 
-    const project = await prisma.project.update({
-      where: { id: projectId },
-      data: { name },
-      select: projectSummarySelect,
-    })
+    const project = await projectService.rename(userId, projectId, name)
     return jsonResponse(200, { project })
   }),
 })
@@ -90,10 +77,9 @@ app.http('projectsDelete', {
   handler: handle(async (request, context) => {
     const userId = await requireSessionUserId(request)
     const projectId = getRouteParam(request, 'projectId')
-    await findOwnedProject(projectId, userId)
 
-    // Las relaciones en cascada del esquema eliminan también sus planos.
-    await prisma.project.delete({ where: { id: projectId } })
+    await projectService.remove(userId, projectId)
+
     context.log(`Proyecto eliminado: ${projectId}`)
     return emptyResponse(204)
   }),

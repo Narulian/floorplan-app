@@ -1,11 +1,15 @@
 import { app } from '@azure/functions'
-import { Prisma } from '@prisma/client'
-import { findOwnedPlan, findOwnedProject, planSummarySelect } from '../lib/access.js'
+import type { Prisma } from '@prisma/client'
 import { badRequest } from '../lib/errors.js'
 import { emptyResponse, getRouteParam, handle, jsonResponse, readJsonObject } from '../lib/http.js'
-import { prisma } from '../lib/prisma.js'
 import { requireSessionUserId } from '../lib/session.js'
 import { optionalString, requiredPlanData, requiredString } from '../lib/validation.js'
+import * as planService from '../services/plan.service.js'
+
+/**
+ * Capa de entrada de planos: valida parámetros y cuerpo, delega en el servicio
+ * y traduce el resultado a HTTP. No consulta la base de datos.
+ */
 
 const NAME_OPTIONS = { min: 1, max: 120 }
 
@@ -16,13 +20,7 @@ app.http('plansList', {
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
     const projectId = getRouteParam(request, 'projectId')
-    await findOwnedProject(projectId, userId)
-
-    const plans = await prisma.plan.findMany({
-      where: { projectId },
-      orderBy: { updatedAt: 'desc' },
-      select: planSummarySelect,
-    })
+    const plans = await planService.list(userId, projectId)
     return jsonResponse(200, { plans })
   }),
 })
@@ -34,16 +32,13 @@ app.http('plansCreate', {
   handler: handle(async (request, context) => {
     const userId = await requireSessionUserId(request)
     const projectId = getRouteParam(request, 'projectId')
-    await findOwnedProject(projectId, userId)
 
     const body = await readJsonObject(request)
     const name = requiredString(body.name, 'name', NAME_OPTIONS)
-    const data = requiredPlanData(body.data)
+    const data = requiredPlanData(body.data) as Prisma.InputJsonValue
 
-    const plan = await prisma.plan.create({
-      data: { projectId, name, data: data as Prisma.InputJsonValue },
-      select: planSummarySelect,
-    })
+    const plan = await planService.create(userId, projectId, { name, data })
+
     context.log(`Plano creado: ${plan.id}`)
     return jsonResponse(201, { plan })
   }),
@@ -56,7 +51,7 @@ app.http('plansGet', {
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
     const planId = getRouteParam(request, 'planId')
-    const plan = await findOwnedPlan(planId, userId)
+    const plan = await planService.get(userId, planId)
     return jsonResponse(200, { plan })
   }),
 })
@@ -68,7 +63,6 @@ app.http('plansUpdate', {
   handler: handle(async (request) => {
     const userId = await requireSessionUserId(request)
     const planId = getRouteParam(request, 'planId')
-    await findOwnedPlan(planId, userId)
 
     const body = await readJsonObject(request)
     const name = optionalString(body.name, 'name', NAME_OPTIONS)
@@ -77,13 +71,13 @@ app.http('plansUpdate', {
       throw badRequest('No hay campos para actualizar (se admiten "name" y "data")')
     }
 
-    const plan = await prisma.plan.update({
-      where: { id: planId },
-      data: {
-        ...(name !== undefined ? { name } : {}),
-        ...(hasData ? { data: requiredPlanData(body.data) as Prisma.InputJsonValue } : {}),
-      },
-      select: planSummarySelect,
+    const data = hasData
+      ? (requiredPlanData(body.data) as Prisma.InputJsonValue)
+      : undefined
+
+    const plan = await planService.update(userId, planId, {
+      ...(name !== undefined ? { name } : {}),
+      ...(data !== undefined ? { data } : {}),
     })
     return jsonResponse(200, { plan })
   }),
@@ -96,9 +90,9 @@ app.http('plansDelete', {
   handler: handle(async (request, context) => {
     const userId = await requireSessionUserId(request)
     const planId = getRouteParam(request, 'planId')
-    await findOwnedPlan(planId, userId)
 
-    await prisma.plan.delete({ where: { id: planId } })
+    await planService.remove(userId, planId)
+
     context.log(`Plano eliminado: ${planId}`)
     return emptyResponse(204)
   }),

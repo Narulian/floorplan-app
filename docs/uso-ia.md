@@ -23,6 +23,23 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 13-11-2026 — Refactor por capas de la API
+
+- **Solicitud:** evaluar si convenía empezar por CORS e integración web o por otro pendiente, y ejecutar la alternativa prioritaria antes de la entrega del martes 17.
+- **Generado o ajustado:**
+  - `apps/api/src/repositories/`: `user.repository.ts`, `project.repository.ts`, `plan.repository.ts` y `selects.ts`; todo el acceso a Prisma queda ahí.
+  - `apps/api/src/services/`: `auth.service.ts`, `project.service.ts` y `plan.service.ts`; reglas de credenciales, unicidad y propiedad de recursos.
+  - `apps/api/src/functions/{auth,projects,plans}.ts` reducidos a capa de entrada (validación, llamada al servicio, respuesta).
+  - Eliminado `apps/api/src/lib/access.ts`; sus proyecciones y búsquedas con filtro de dueño pasaron a los repositorios y servicios.
+  - `docs/diagrama-arquitectura.md`: proveedor MySQL definido, tabla de capas con las carpetas reales y estado de la conexión actualizado.
+  - `onboarding-nuevo-miembro.md`: estado del Hito 2, de la base de datos y de los tests actualizado a lo implementado.
+  - `docs/mapa-producto.md`: aclarado que la API persiste en MySQL pero la web aún usa `localStorage`; PNG marcados como pendientes de exportar.
+- **Verificación:**
+  - *Ejecutada por la herramienta:* `pnpm --filter api typecheck`, `pnpm --filter api build`, `pnpm test` (20/20) y el guion de integración contra Azure MySQL (33/33), con limpieza de los usuarios de prueba al terminar.
+  - *Ejecutada por la herramienta:* comprobación de que `functions/` ya no importa `prisma` y de que el árbol de trabajo solo contiene los cambios del refactor.
+  - *Limitaciones:* la API se detuvo después de las pruebas y no está desplegada en Azure; la verificación es local contra la base remota. La suite de integración sigue siendo un guion manual fuera del repositorio.
+- **Criterio de priorización usado:** primero los pendientes que son requisito explícito del Hito 2 y hoy incumplidos (capas, documentación que contradice el estado real), después los entregables formales y al final la integración web, que el mapa del producto ubica en el Hito 3.
+
 ### 13-11-2026 — Integración de los cambios del compañero y contrato de la API
 
 - **Solicitud:** incorporar los commits que el compañero subió a GitHub (`e5ba813` plantillas inmobiliarias y `99286b4` reorganización de la documentación de base de datos) sin perder el trabajo local de la API, y corregir la documentación que había quedado desactualizada o con enlaces rotos.

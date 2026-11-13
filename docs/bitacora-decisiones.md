@@ -2,6 +2,28 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 13-11-2026 — Refactor de la API en capas (rutas → servicios → repositorios)
+
+- **Decisión:** reorganizar `apps/api/src` en tres capas con responsabilidades separadas: `functions/` (rutas/controladores), `services/` (reglas de negocio) y `repositories/` (acceso a datos con Prisma). Eliminar `lib/access.ts` y dejar las proyecciones de columnas en `repositories/selects.ts`.
+- **Motivo:**
+  - `onboarding-nuevo-miembro.md` establece la arquitectura por capas como **criterio de evaluación explícito** y prohíbe consultas a la base desde el controlador. Antes del refactor, los tres archivos de rutas hacían 12 consultas directas a Prisma (auth 3, plans 4, projects 5).
+  - Hacerlo ahora, con ~600 líneas de API, es más barato y seguro que después de integrar la web, cuando los mismos archivos se tocarían otra vez con más superficie de error.
+- **Alternativas evaluadas:**
+  - *Dejar la lógica en los handlers y solo documentar las capas:* descartado porque el código contradiría el diagrama y el criterio de evaluación.
+  - *Posponer el refactor hasta después de CORS e integración web:* descartado por el riesgo de rehacer trabajo y romper un flujo ya verificado cerca de la entrega.
+  - *Capa de servicios que llame a Prisma directamente (sin repositorios):* descartado porque mantendría SQL fuera de la capa de datos y no cumpliría la regla.
+- **Aplicación:**
+  - `repositories/{user,project,plan}.repository.ts`: único lugar que importa `prisma`; devuelven datos o `null` y no conocen códigos HTTP.
+  - `services/{auth,project,plan}.service.ts`: credenciales, unicidad de correo (409), reglas de propiedad (404 si el recurso es ajeno) y operaciones de dominio.
+  - `functions/{auth,projects,plans}.ts`: solo leen y validan la petición, llaman al servicio y arman la respuesta y la cookie de sesión.
+  - `repositories/selects.ts`: proyecciones compartidas (`publicUserSelect`, `projectSummarySelect`, `planSummarySelect`), antes en `lib/access.ts`.
+- **Cambio observable:** la validación del cuerpo ahora ocurre antes de comprobar la propiedad del recurso. Si una petición trae un cuerpo inválido **y** apunta a un recurso ajeno, responde `400` en vez de `404`. No revela la existencia del recurso y el contrato para peticiones bien formadas no cambia.
+- **Verificación:**
+  - `pnpm --filter api typecheck` y `pnpm --filter api build` sin errores; `pnpm test` 20/20.
+  - Guion de integración contra **Azure MySQL** real: **33/33 comprobaciones pasan** (autenticación, CRUD, aislamiento entre usuarios, borrado en cascada y logout).
+  - Limpieza posterior: 2 usuarios de prueba eliminados; queda 1 usuario (cuenta demo) y 1 proyecto, 0 planos.
+  - Las rutas ya no importan `prisma` ni el cliente de base de datos.
+
 ## 13-11-2026 — Contrato de la API en `docs/api.md` y regla de actualización del repositorio
 
 - **Decisión:** documentar el contrato de la API en un archivo propio, `docs/api.md`, en lugar de mantener la tabla de endpoints dentro del `README.md`, y exigir `pnpm --filter api build` antes de `pnpm dev:api`.

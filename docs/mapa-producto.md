@@ -44,7 +44,7 @@ flowchart TB
 6. **Clasificación de habitaciones** — el tipo de recinto (por ejemplo baño o dormitorio) se deduce de los muebles que contiene y se muestra en el panel de detalle de la habitación y en las etiquetas 3D.
 7. **Modos y bloqueo** — en el editor 2D, Q selecciona y W activa el dibujo de muro; Enter confirma y Escape cancela el trazo en curso. E bloquea o desbloquea el muro seleccionado. Los elementos bloqueados no se pueden mover ni eliminar. Un muro bloqueado puede recibir la unión de un muro nuevo, pero no se fragmenta para conectarlo. Los atajos no se activan mientras el foco está en un campo de texto.
 
-Las vistas comparten el estado del plano en memoria mediante React Context. El cliente guarda varios proyectos en `localStorage` con autosave; todavía no hay persistencia remota ni backend conectado.
+Las vistas comparten el estado del plano en memoria mediante React Context. La web guarda varios proyectos en `localStorage` con autosave; la API ya persiste en MySQL, pero el cliente web todavía no la consume (la integración corresponde al Hito 3).
 
 ## Alcance por hito
 
@@ -57,13 +57,13 @@ Las vistas comparten el estado del plano en memoria mediante React Context. El c
 ## Fuera de alcance (por ahora)
 
 - **Medición automática con el celular** — no está conectada; el prototipo trabaja con datos de ejemplo y trazado manual.
-- **Persistencia remota** — Guardar no envía los cambios a una API ni a una base de datos.
+- **Persistencia remota desde la web** — Guardar en el editor no envía los cambios a la API: la web sigue usando `localStorage`. La API ya guarda y recupera proyectos y planos en MySQL, y se verifica por REST.
 - **Cobro real** — el modelo de negocio (suscripción con plan gratuito) se diseña y se justifica en la propuesta, pero no se implementa durante el semestre.
 - **Reconstrucción de la geometría desde fotografías** — la foto identifica muebles, pero no entrega medidas ni posiciones; estimar la geometría exige profundidad calibrada y queda como posibilidad posterior.
 - **AR y LiDAR** — no forman parte del prototipo.
 
 ## Entregables visuales
 
-- Mapa del producto: `docs/mapa-producto.png` (esta página).
-- Diagrama de arquitectura: `docs/diagrama-arquitectura.png`.
+- Mapa del producto: `docs/mapa-producto.png` (pendiente de exportar desde esta página).
+- Diagrama de arquitectura: `docs/diagrama-arquitectura.png` (pendiente de exportar).
 - Video de demostración: pendiente de realizar.

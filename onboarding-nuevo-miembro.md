@@ -49,7 +49,7 @@ Ruta/controlador → lógica de negocio → acceso a datos, siempre en ese orden
 floorplan-app/
 ├── apps/
 │   ├── web/          # editor React (Vite) — aquí vive el prototipo del Hito 1
-│   ├── api/          # Azure Functions + Prisma (esqueleto, sin CRUD real aún)
+│   ├── api/          # Azure Functions + Prisma (rutas, servicios y repositorios)
 │   └── mobile/       # Expo (esqueleto)
 ├── packages/
 │   └── shared/       # tipos + geometría pura (funciones testeadas con Vitest)
@@ -77,7 +77,7 @@ floorplan-app/
 
 **Infraestructura:**
 - Monorepo pnpm con 4 workspaces (web, api, mobile, shared).
-- Geometría pura movida a `packages/shared` y testeada (10 tests con Vitest, todos pasan).
+- Geometría pura movida a `packages/shared` y testeada (20 tests con Vitest, todos pasan).
 - `pnpm -r typecheck` y `pnpm --filter web build` pasan. `pnpm audit` sin vulnerabilidades conocidas.
 - Bitácora de decisiones y documento de uso de IA en `docs/`.
 
@@ -88,11 +88,11 @@ floorplan-app/
 
 ## 6. Lo que NO está hecho (siguientes hitos)
 
-- **Hito 2 (backend):** esquema Prisma y migración inicial creados (`User`, `Project`, `Plan`), pero sin CRUD real, sin autenticación, sin conexión web↔API y sin persistencia verificada. La API es un esqueleto con un endpoint de salud.
-- **Base de datos MySQL:** servidor no creado aún. El DDL está en `db/init.sql` y la migración en `apps/api/prisma/migrations/`; falta aplicarlos a una instancia real.
-- **Hito 3 (integración):** el dato no sobrevive a recargar; no hay validación cliente/servidor; sin deploy.
+- **Hito 2 (backend):** implementado y verificado contra el servidor real. La API expone registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints de negocio más el health check), con contraseñas en bcrypt, sesión en cookie `HttpOnly` con JWT firmado y aislamiento por usuario (404 si el recurso es ajeno). Las 33 comprobaciones de integración pasan contra Azure MySQL. Lo que falta es que la web consuma la API (Hito 3) y el despliegue de la API en Azure.
+- **Base de datos MySQL:** creada en Azure Database for MySQL 8.4 (servidor flexible, Chile Central, Burstable B1ms, 20 GiB). La base `floorplan` tiene aplicada la migración inicial. El detalle de configuración y verificación está en `db/README-DB.md`; el DDL manual, en `db/init.sql`.
+- **Hito 3 (integración):** la web sigue guardando en `localStorage`, así que el dato no sobrevive a otro navegador ni se comparte entre dispositivos. Sin CORS, sin deploy de la API y sin validación cliente/servidor en la web.
 - **App móvil (Expo):** solo esqueleto, sin medición manual asistida.
-- **Tests:** solo los 10 de geometría en `shared`; sin tests de componentes ni de la API.
+- **Tests:** 20 tests de geometría y plantillas en `shared`; la API se verifica con un guion de integración manual contra Azure (33 comprobaciones), todavía no versionado como suite automatizada.
 
 ## 7. Reglas de trabajo (no negociables)
 
