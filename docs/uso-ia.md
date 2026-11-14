@@ -87,6 +87,35 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 13-11-2026 — Autenticación web y modo de prueba local
+
+- **Responsable:** Ilian.
+- **Solicitud:** conectar la web a la autenticación existente, incorporar formularios y rutas protegidas, y permitir probar la interfaz si la API/base de datos no están disponibles, sin modificar `apps/api` ni Prisma.
+- **Generado o ajustado:**
+  - Cliente HTTP tipado con cookies incluidas, timeout, comprobación runtime de respuestas y errores de usuario; servicios de autenticación para `/api/v1/auth/me`, `login`, `register` y `logout`.
+  - `AuthContext`, estados de carga/error, rutas protegidas, pantallas de login y registro con validación accesible, y estados reutilizables de carga, vacío y error.
+  - Validación compartida sin React para correo, contraseña y nombre, basada en las reglas existentes de `apps/api`, con tests Vitest.
+  - Proxy Vite `/api` hacia `localhost:7071` y configuración `VITE_API_BASE_URL`.
+  - Modo simulado local, habilitado con `VITE_AUTH_MODE=test` solo cuando `import.meta.env.DEV` es verdadero. Simula identidad, registro, login y logout en memoria; no realiza peticiones de autenticación ni persiste sesión. La pantalla indica que la sesión no es real. README y `.env.example` documentan el uso y mantienen el modo desactivado por defecto.
+- **Verificación ejecutada por la herramienta:** `pnpm test` (31/31); `pnpm typecheck`; `pnpm --filter web typecheck`; `pnpm --filter web build` (completado con advertencia de chunks mayores a 500 kB); `git diff --check`. En el navegador se comprobó la pantalla de login con el aviso del modo local y el ingreso simulado al gestor.
+- **Verificación no disponible:** la API local en `localhost:7071` no respondió; no se validó el flujo de autenticación ni la cookie contra el backend en ejecución.
+- **Limitaciones:** el contrato backend usa `{ error: string }` y no incluye código de error ni mapa de validación por campo; el cliente conserva/mapea campos a partir de los mensajes disponibles. La API no configura CORS: el proxy cubre desarrollo same-origin; despliegue cross-origin queda pendiente. La persistencia del plano y proyectos sigue en `localStorage`; no se modificaron `apps/api`, entidades persistidas de `packages/shared` ni Prisma.
+
+### 13-11-2026 — Modo Presentación y navegación en primera persona
+
+- **Responsable:** Ilian.
+- **Solicitud:** incorporar una vista limpia 3D reversible y mejorar el recorrido en primera persona con un spawn dentro del plano, altura fija, controles por teclado y colisión contra muros, sin modificar el modelo persistente ni Prisma.
+- **Generado o ajustado:**
+  - Modo Presentación local en el editor 3D: oculta paneles y controles de edición, conserva cámara y etiquetas, restaura la apertura anterior de los paneles y permite salir con botón o Escape salvo mientras el navegador mantiene el puntero bloqueado.
+  - `packages/shared/src/floorplan/navigation.ts`: `findSpawnPoint` elige la habitación de mayor área y busca un punto interior con holgura frente a límites, muros y muebles; `resolveMovement` trata al jugador como un círculo de 0,25 m, impide atravesar segmentos y permite deslizarse y cruzar vanos.
+  - `apps/web/src/routes/editor-3d/FirstPersonView.tsx`, `sceneConstants.ts` y `Scene3D.tsx`: cámara a 1,7 m sobre el suelo modelado en `y = 0,025 m`, near de 0,2 m, pitch limitado, flechas con velocidad basada en delta de tiempo, mirada con Pointer Lock y retorno al punto inicial. Se conserva la pose y el objetivo orbital al alternar cámaras.
+  - `Editor3DScreen.tsx`, `Walls3D.tsx` y `editorWorkspace.css`: aviso para planos sin habitaciones, leyenda breve, controles de cámara y bloqueo de edición/atajos durante el recorrido.
+  - Pruebas de spawn para las dos plantillas, Hogar genérico y plano vacío; pruebas de colisión, deslizamiento y vano.
+- **Verificación ejecutada por la herramienta:** `pnpm test` (27/27); `pnpm --filter web typecheck`; `pnpm --filter @floorplan/shared typecheck`; `pnpm --filter web build` (completado con advertencia de chunks mayores a 500 kB); `git diff --check`; archivos revisados bajo 500 líneas.
+- **Verificación fallida:** `pnpm typecheck` global se ejecutó, pero falló en `apps/api` por errores de tipos/exportaciones de `@prisma/client`, módulos `bcryptjs` y `jose` no encontrados y un valor `unknown` en `auth.service.ts`. Los typechecks específicos de web y shared sí pasaron.
+- **Verificación en navegador:** comprobados el aviso sin habitaciones, el comportamiento de flechas sin scroll y los flujos de entrada/salida y paneles del modo presentación. El navegador integrado rechazó Pointer Lock (`Unable to use Pointer Lock API`), por lo que la captura real del cursor y la mirada por mouse quedan pendientes de comprobar en un navegador compatible.
+- **Limitaciones:** no se modificaron `packages/shared` en cuanto a entidades persistidas ni el esquema Prisma; la colisión implementada considera muros, no muebles. La escena usada para probar el navegador estaba vacía.
+
 ### 12-11-2026 — Plantillas inmobiliarias (Estudio y 2D+2B) y duplicación por niveles
 
 - **Solicitud:** incorporar tipologías residenciales predefinidas (*Depto Estudio* y *Depto 2D + 2B*) junto al *Hogar genérico* en la pantalla de inicio, y habilitar la duplicación de proyectos como *Piso 2* dentro del gestor multi-proyecto existente sin modificar el esquema de datos ni Prisma.

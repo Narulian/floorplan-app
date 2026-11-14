@@ -2,6 +2,33 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 13-11-2026 — Autenticación web y modo de prueba local
+
+- **Decisión:** la web consume los endpoints de autenticación existentes de la API usando la cookie HttpOnly; las credenciales de sesión no se guardan en Web Storage. Para facilitar las pruebas visuales sin API o base de datos, se añade un modo simulado que solo se activa en desarrollo mediante `VITE_AUTH_MODE=test`.
+- **Motivo:** poder desarrollar y recorrer las pantallas cuando el backend o MySQL no están disponibles sin confundir una sesión simulada con una cuenta o una sesión real.
+- **Aplicación:**
+  - El cliente usa `GET /api/v1/auth/me`, `POST /api/v1/auth/login`, `POST /api/v1/auth/register` y `POST /api/v1/auth/logout`; las peticiones incluyen credenciales. El proxy de Vite reenvía `/api` a `http://localhost:7071` en desarrollo.
+  - El modo de prueba simula usuario, ingreso, registro y salida en memoria; no llama a la API, crea cuentas ni persiste sesión. `import.meta.env.DEV` impide activar esta simulación en builds de producción. El formulario informa explícitamente que es una sesión no real.
+  - El modo se activa temporalmente en PowerShell con `$env:VITE_AUTH_MODE="test"; pnpm dev:web`; `.env.example` mantiene el valor vacío por defecto. La persistencia de proyectos y planos permanece local y separada de esta autenticación.
+  - Validaciones de correo, contraseña y nombre en cliente replican las reglas leídas del backend (correo hasta 191 caracteres, contraseña de 8–72 y nombre de usuario de 2–80). Se añadieron tests puros en `packages/shared`.
+- **Cambio observable:** la autenticación real sigue siendo el comportamiento normal cuando la bandera está vacía. La API devuelve errores `{ error: string }`, no provee `code` ni errores por campo, y no tiene CORS configurado; los errores por campo del cliente se derivan de mensajes de validación actuales. El proxy resuelve el origen local, pero un despliegue cross-origin aún requiere configurar CORS en la API.
+- **Verificación ejecutada:** `pnpm test` (31 pruebas), `pnpm typecheck`, `pnpm --filter web typecheck` y `pnpm --filter web build` pasaron; el build advierte sobre chunks mayores a 500 kB. En navegador se verificaron la pantalla de login en modo de prueba y el ingreso simulado al gestor. `git diff --check` pasó.
+- **Limitaciones de verificación:** `http://localhost:7071/api/health` no respondió; registro, login y cierre de sesión contra la API y su cookie no se probaron en ejecución. No se conectó la persistencia de proyectos/planos a la API y no se modificaron `apps/api` ni el esquema Prisma.
+
+## 13-11-2026 — Modo Presentación y navegación 3D en primera persona
+
+- **Decisión:** mantener el Modo Presentación y el recorrido en primera persona como estados transitorios del cliente. No se escriben en `ProjectContext`, el historial, el plano persistido ni Prisma. La cámara orbital previa se restaura al salir de primera persona.
+- **Motivo:** ofrecer recorridos de visualización sin exponer controles de edición y facilitar la navegación desde una posición segura del edificio, conservando el modelo compartido como única fuente de datos persistentes.
+- **Aplicación:**
+  - El Modo Presentación oculta paneles, barras de edición e instrucciones; conserva Orbital/Primera persona y etiquetas. Al salir restaura cómo estaban los paneles. Escape sale salvo cuando `document.pointerLockElement` está activo, para que el navegador libere primero el cursor.
+  - `packages/shared` exporta `findSpawnPoint(plan)`: selecciona la habitación de mayor área, prefiere su centroide cuando es válido y, si no, busca en grilla el punto interior más despejado. Considera el espesor de muro y el rectángulo de cada mueble, exige 0,5 m de holgura y orienta el yaw hacia el vértice más lejano. Devuelve `null` si no hay habitaciones o no se encuentra un punto que cumpla el despeje.
+  - El suelo de la escena está en `y = 0,025 m`; con `EYE_HEIGHT_M = 1,7`, la cámara se mantiene a `y = 1,725 m`. No hay salto ni gravedad. El near se fija en 0,2 m y el pitch se limita a ±80°.
+  - La primera persona usa `PointerLockControls` para mirar con mouse y flechas para avanzar/retroceder y girar. El movimiento se calcula con delta de tiempo, normaliza entradas simultáneas y previene el scroll; los atajos y la selección/edición quedan desactivados durante el recorrido. Un botón reposiciona la cámara en el spawn.
+  - `resolveMovement(from, to, walls, radius)` trata al usuario como un círculo de 0,25 m contra segmentos con su grosor. Usa subpasos para evitar atravesar muros en movimientos largos y proyecta el movimiento restante para deslizarse por ellos. Los vanos se conservan como segmentos ausentes y no se agregan colisiones con muebles.
+- **Cambio observable:** planos sin habitaciones muestran el aviso «Este plano aún no tiene habitaciones» y la cámara usa el centro de la escena como fallback. El spawn se calcula en metros; al renderizar se aplica el mismo centrado de coordenadas que el resto de la escena 3D.
+- **Verificación:** `pnpm test` (27 pruebas), `pnpm --filter web typecheck`, `pnpm --filter @floorplan/shared typecheck` y `pnpm --filter web build` pasaron; el build conserva la advertencia de chunks mayores a 500 kB. En el navegador integrado se verificaron el aviso de plano vacío, flechas sin scroll y los paneles del Modo Presentación. Los tests de shared cubren spawn en las dos plantillas y Hogar genérico, plano vacío, colisión con muro, deslizamiento diagonal y cruce de vano.
+- **Limitaciones de verificación:** `pnpm typecheck` global continúa fallando en `apps/api` por problemas de tipos de Prisma, dependencias `bcryptjs`/`jose` y un `unknown` en `auth.service.ts`, no por web/shared. El navegador integrado rechazó Pointer Lock; la mirada con cursor realmente capturado queda pendiente de prueba en navegador compatible. La prueba interactiva se hizo con un plano vacío.
+
 ## 13-11-2026 — Refactor de la API en capas (rutas → servicios → repositorios)
 
 - **Decisión:** reorganizar `apps/api/src` en tres capas con responsabilidades separadas: `functions/` (rutas/controladores), `services/` (reglas de negocio) y `repositories/` (acceso a datos con Prisma). Eliminar `lib/access.ts` y dejar las proyecciones de columnas en `repositories/selects.ts`.

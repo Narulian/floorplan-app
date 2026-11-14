@@ -7,6 +7,7 @@ import LockMarker3D from './LockMarker3D'
 import ProceduralFurniture from './ProceduralFurniture'
 
 interface FurnitureProps {
+  interactionEnabled: boolean
   rooms: Room[]
   onMove: (itemId: string, position: [number, number, number]) => void
   onMoveStart: () => void
@@ -48,7 +49,7 @@ function getWorldBounds(outline: Point2D[], centerX: number, centerY: number) {
   }
 }
 
-export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart, onSelect, selectedId }: FurnitureProps) {
+export default function Furniture({ interactionEnabled, rooms, onDraggingChange, onMove, onMoveStart, onSelect, selectedId }: FurnitureProps) {
   const dragState = useRef<DragState | null>(null)
   const suppressNextClick = useRef(false)
   const roomsRef = useRef(rooms)
@@ -63,9 +64,17 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart
   const floorPlane = useMemo(() => new Plane(new Vector3(0, 1, 0), 0), [])
 
   useEffect(() => {
+    const dragging = dragState.current
+    if (interactionEnabled || !dragging) return
+    if (canvas.hasPointerCapture(dragging.pointerId)) canvas.releasePointerCapture(dragging.pointerId)
+    dragState.current = null
+    onDraggingChange(false)
+  }, [canvas, interactionEnabled, onDraggingChange])
+
+  useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
       const dragging = dragState.current
-      if (!dragging || dragging.pointerId !== event.pointerId) return
+      if (!interactionEnabled || !dragging || dragging.pointerId !== event.pointerId) return
       const rect = canvas.getBoundingClientRect()
       const pointer = new Vector2(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -112,7 +121,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart
       canvas.removeEventListener('pointerup', handlePointerEnd)
       canvas.removeEventListener('pointercancel', handlePointerEnd)
     }
-  }, [camera, canvas, floorPlane, onDraggingChange, onMove, onMoveStart, raycaster])
+  }, [camera, canvas, floorPlane, interactionEnabled, onDraggingChange, onMove, onMoveStart, raycaster])
 
   return (
     <group>
@@ -123,6 +132,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart
             key={item.id}
             position={[item.position[0] - centerX, item.position[1], item.position[2] - centerY]}
             onPointerDown={(event) => {
+              if (!interactionEnabled) return
               event.stopPropagation()
               if (item.locked) return
               const floorPoint = event.ray.intersectPlane(floorPlane, new Vector3())
@@ -146,6 +156,7 @@ export default function Furniture({ rooms, onDraggingChange, onMove, onMoveStart
               suppressNextClick.current = false
             }}
             onClick={(event) => {
+              if (!interactionEnabled) return
               event.stopPropagation()
               if (suppressNextClick.current) {
                 suppressNextClick.current = false

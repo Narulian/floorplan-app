@@ -4,6 +4,7 @@ export * from './geometry'
 export * from './floorplan'
 export * from './roomClassification'
 export * from './projectNames'
+export * from './authValidation'
 
 export interface PlanSummary {
   id: string

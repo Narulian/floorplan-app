@@ -1,16 +1,36 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useProject } from '../context/ProjectContext'
 
 export default function HomeScreen() {
   const navigate = useNavigate()
+  const { user, logout } = useAuth()
   const { projects, openProject, deleteProjectById, duplicateProjectAsFloorTwo } = useProject()
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+
+  async function handleLogout() {
+    setLogoutError(null)
+    try {
+      await logout()
+    } catch {
+      setLogoutError('No pudimos cerrar la sesión. Inténtalo nuevamente.')
+    }
+  }
+
   return (
     <main className="entry-page">
       <header className="entry-header">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
-        <span className="welcome-kicker">DISEÑA A TU MANERA</span>
+        <div className="home-account">
+          <span className="welcome-kicker">{user?.displayName ?? 'DISEÑA A TU MANERA'}</span>
+          <button type="button" className="button button-secondary" onClick={() => void handleLogout()}>
+            Cerrar sesión
+          </button>
+        </div>
       </header>
       <section className="entry-content">
+        {logoutError && <p className="auth-error-summary" role="alert">{logoutError}</p>}
         <div className="entry-intro">
           <span className="eyebrow">TU ESPACIO, A TU MEDIDA</span>
           <h1>Imagina tu hogar.<br /><em>Hazlo realidad.</em></h1>

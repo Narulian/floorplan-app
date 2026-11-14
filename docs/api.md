@@ -122,7 +122,7 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 
 ## Limitaciones conocidas
 
-- **Sin CORS:** la web (`http://localhost:5173`) todavía no consume la API; al conectarla habrá que declarar el origen permitido.
+- **Sin CORS:** la API no permite solicitudes cross-origin. El proxy de Vite habilita las llamadas same-origin en desarrollo; un despliegue web/API con orígenes distintos requiere configurar CORS con credenciales en la API. La cookie `SameSite=Lax` también limita el uso desde sitios distintos.
 - **Sin límite de intentos de login** ni bloqueo por fuerza bruta.
 - **Sin recuperación de contraseña.**
 - **Sin revocación de sesión:** el logout solo borra la cookie.

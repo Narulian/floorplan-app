@@ -9,9 +9,10 @@ interface FurnitureDetailPanelProps {
   item: FurnitureItem | null
   onChange: (next: FurnitureItem) => void
   onAddFurniture: (roomId: string, furniture: FurnitureItem, source: 'manual' | 'photo') => void
+  onCollapse: () => void
 }
 
-export default function FurnitureDetailPanel({ item, onChange, onAddFurniture }: FurnitureDetailPanelProps) {
+export default function FurnitureDetailPanel({ item, onChange, onAddFurniture, onCollapse }: FurnitureDetailPanelProps) {
   const { floorPlan } = useProject()
   const [showPhotoModal, setShowPhotoModal] = useState(false)
   const targetRoom = useMemo(() => (
@@ -20,7 +21,7 @@ export default function FurnitureDetailPanel({ item, onChange, onAddFurniture }:
   const roomBounds = targetRoom ? getBounds(targetRoom.outline) : null
 
   if (!item) {
-    return <aside className="detail-sidebar"><div className="eyebrow">DETALLES</div><h2>Tu espacio</h2><p className="detail-empty">Selecciona un mueble en la escena para editar su color, agregar una nota o adjuntar una foto.</p><div className="detail-tip">Consejo: arrastra para orbitar y usa la rueda para acercarte.</div></aside>
+    return <aside className="detail-sidebar"><button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={onCollapse}>›</button><div className="eyebrow">DETALLES</div><h2>Tu espacio</h2><p className="detail-empty">Selecciona un mueble en la escena para editar su color, agregar una nota o adjuntar una foto.</p><div className="detail-tip">Consejo: arrastra para orbitar y usa la rueda para acercarte.</div></aside>
   }
 
   const updatePhoto = (event: ChangeEvent<HTMLInputElement>) => {
@@ -33,6 +34,7 @@ export default function FurnitureDetailPanel({ item, onChange, onAddFurniture }:
   return (
     <>
       <aside className="detail-sidebar">
+        <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={onCollapse}>›</button>
         <div className="eyebrow">{item.category.toUpperCase()}</div><h2>{item.name}</h2>
         <div className="detail-tip">{item.locked ? '🔒 Mueble bloqueado: no se puede mover. Pulsa E para desbloquearlo.' : 'Pulsa E para bloquear este mueble y evitar movimientos.'}</div>
         <ColorField id="furniture-color" label="Color" value={item.color} onChange={(color) => onChange({ ...item, color })} />

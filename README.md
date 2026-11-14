@@ -7,8 +7,8 @@
 **Hito 2 — Desarrollo del backend y la API.**
 
 - **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt y sesión en una cookie HttpOnly con JWT. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
-- **Editor web:** permite crear y editar planos en vistas 2D y 3D y guardar varios proyectos en el almacenamiento local del navegador (`localStorage`). **Todavía no consume la API**, por lo que esa persistencia sigue siendo local al navegador.
-- **Pendiente:** conectar la web a la API, desplegar la API en Azure, la colección de pruebas de la API y el documento técnico del Hito 2.
+- **Editor web:** permite crear y editar planos en vistas 2D y 3D y guardar varios proyectos en el almacenamiento local del navegador (`localStorage`). La web ya consume la API para registro e inicio/cierre de sesión; la persistencia de proyectos y planos sigue siendo local al navegador.
+- **Pendiente:** conectar la persistencia de proyectos y planos de la web a la API, desplegar la API en Azure, la colección de pruebas de la API y el documento técnico del Hito 2.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -131,6 +131,7 @@ pnpm dev:web
 ```
 
 Vite muestra la dirección local en la terminal, normalmente `http://localhost:5173`.
+Para probar la interfaz sin la API ni MySQL, inicia Vite con `VITE_AUTH_MODE=test` (por ejemplo, `$env:VITE_AUTH_MODE="test"; pnpm dev:web`). El modo simula una sesión solo durante el desarrollo; no crea usuarios ni persiste la sesión. Déjalo vacío para usar la autenticación real.
 
 ### Ejecutar la API
 

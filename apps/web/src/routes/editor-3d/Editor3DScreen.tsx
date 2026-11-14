@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { calculateArea, getBounds, getWallColor } from '@floorplan/shared'
+import { calculateArea, findSpawnPoint, getBounds, getWallColor } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
 import type { FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
@@ -14,6 +14,7 @@ import { FurnitureFromPhotoModal } from '../../features/photo-detection/Furnitur
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import FurnitureDetailPanel from './FurnitureDetailPanel'
 import Scene3D from './Scene3D'
+import usePresentationMode from './usePresentationMode'
 import '../../components/editorWorkspace.css'
 
 export default function Editor3DScreen() {
@@ -50,12 +51,17 @@ export default function Editor3DScreen() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [photoRoomId, setPhotoRoomId] = useState<string | null>(null)
   const [firstPerson, setFirstPerson] = useState(false)
+  const [firstPersonResetKey, setFirstPersonResetKey] = useState(0)
+  const [firstPersonNotice, setFirstPersonNotice] = useState(false)
   const [showRoomLabels, setShowRoomLabels] = useState(true)
   const [furnitureDragging, setFurnitureDragging] = useState(false)
   const [wallHeightInput, setWallHeightInput] = useState(String(floorPlan.wallHeightMeters ?? ALTURA_MINIMA_RECINTO_HABITABLE))
   const [leftPanelOpen, setLeftPanelOpen] = useState(true)
   const [rightPanelOpen, setRightPanelOpen] = useState(true)
   const [guideOpen, setGuideOpen] = useState(Boolean(location.state?.showOnboarding))
+  const { isPresenting, enter, exit } = usePresentationMode()
+  const panelStateBeforePresentation = useRef({ leftPanelOpen, rightPanelOpen })
+  const spawnPoint = useMemo(() => findSpawnPoint(floorPlan), [floorPlan])
   const furniture = useMemo(() => floorPlan.rooms.flatMap((room) => room.furniture), [floorPlan.rooms])
   const furnitureCount = furniture.length
   const wallHeight = Number(wallHeightInput)
@@ -79,6 +85,11 @@ export default function Editor3DScreen() {
   useEffect(() => {
     setWallHeightInput(String(savedWallHeight))
   }, [savedWallHeight])
+  useEffect(() => {
+    if (!firstPersonNotice) return
+    const timeout = window.setTimeout(() => setFirstPersonNotice(false), 3000)
+    return () => window.clearTimeout(timeout)
+  }, [firstPersonNotice])
   const handleFurnitureAddition = useCallback((
     roomId: string,
     item: FurnitureItem,
@@ -114,7 +125,40 @@ export default function Editor3DScreen() {
     setSelectedRoomId(null)
     setSelectedWallId(null)
   }, [canRedo, redoFloorPlan])
+  const goToFirstPersonStart = useCallback(() => {
+    setFirstPerson(true)
+    setFirstPersonResetKey((current) => current + 1)
+    setFirstPersonNotice(spawnPoint === null)
+  }, [spawnPoint])
+  const enterPresentationMode = useCallback(() => {
+    panelStateBeforePresentation.current = { leftPanelOpen, rightPanelOpen }
+    setLeftPanelOpen(false)
+    setRightPanelOpen(false)
+    setSelectedId(null)
+    setSelectedRoomId(null)
+    setSelectedWallId(null)
+    setPhotoRoomId(null)
+    setGuideOpen(false)
+    setFurnitureDragging(false)
+    enter()
+  }, [enter, leftPanelOpen, rightPanelOpen])
+  const exitPresentationMode = useCallback(() => {
+    exit()
+    setLeftPanelOpen(panelStateBeforePresentation.current.leftPanelOpen)
+    setRightPanelOpen(panelStateBeforePresentation.current.rightPanelOpen)
+  }, [exit])
+  useEffect(() => {
+    if (!isPresenting) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.pointerLockElement) return
+      event.preventDefault()
+      exitPresentationMode()
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [exitPresentationMode, isPresenting])
   useKeyboardShortcuts({
+    enabled: !isPresenting && !firstPerson,
     mode: 'select',
     onModeChange: (nextMode) => {
       if (nextMode === 'select') {
@@ -140,14 +184,14 @@ export default function Editor3DScreen() {
   })
 
   return (
-    <main className="editor-shell">
-      <header className="topbar">
+    <main className={`editor-shell${isPresenting ? ' presentation-mode' : ''}`}>
+      {!isPresenting && <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={saveNow}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
-      </header>
-      <section className="workspace">
-        {leftPanelOpen ? <aside className="sidebar">
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={saveNow}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><Button variant="secondary" className="presentation-entry-button" aria-label="Activar modo presentación" title="Modo presentación" tip="Abrir vista limpia" onClick={enterPresentationMode}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v2H5v3H3V3Zm9 0h5v5h-2V5h-3V3ZM3 12h2v3h3v2H3v-5Zm12 0h2v5h-5v-2h3v-3Z" /></svg><span>Modo presentación</span></Button><div className="avatar">N</div></div>
+      </header>}
+      <section className={`workspace${isPresenting ? ' presentation-workspace' : ''}`}>
+        {leftPanelOpen && !isPresenting ? <aside className="sidebar">
           <button className="panel-collapse" type="button" aria-label="Contraer panel de capas" onClick={() => setLeftPanelOpen(false)}>‹</button>
           <div className="eyebrow">PROYECTO</div><h1>{floorPlan.name}</h1>
           <div className="mode-switch"><Link to="/editor-2d">2D</Link><Link className="active" to="/editor-3d">3D</Link></div>
@@ -157,7 +201,7 @@ export default function Editor3DScreen() {
             <button className="layer selected"><LayerIcon kind="furniture" />Mobiliario <small>{furnitureCount}</small></button>
             <button className="layer"><LayerIcon kind="openings" />Aberturas <small>0</small></button>
           </div>
-          <div className="panel-section tools"><div className="section-heading">Cámara</div><Button className={`tool ${!firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(false)}>◎ Orbital</Button><Button className={`tool ${firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(true)}>⌖ Primera persona</Button></div>
+          <div className="panel-section tools"><div className="section-heading">Cámara</div><Button className={`tool ${!firstPerson ? 'active' : ''}`} onClick={() => setFirstPerson(false)}>◎ Orbital</Button><Button className={`tool ${firstPerson ? 'active' : ''}`} onClick={goToFirstPersonStart}>⌖ Primera persona</Button></div>
           <div className="panel-section tools">
             <div className="section-heading">Etiquetas</div>
             <Button className={`tool ${showRoomLabels ? 'active' : ''}`} onClick={() => setShowRoomLabels((current) => !current)}>
@@ -165,9 +209,9 @@ export default function Editor3DScreen() {
             </Button>
           </div>
           <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
-        </aside> : <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
-        <section className="canvas-area">
-          <div className="canvas-toolbar">
+        </aside> : !isPresenting && <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
+        <section className={`canvas-area${isPresenting ? ' presentation-canvas-area' : ''}`}>
+          {!isPresenting && <div className="canvas-toolbar">
             <div className="toolbar-title">PISO {floorPlan.level} · VISTA 3D</div>
             <div className="canvas-toolbar-controls">
               <label className="wall-height-control">Altura de muros<input aria-label="Altura de muros en metros" type="number" min="0.1" step="0.1" value={wallHeightInput} onChange={(event) => setWallHeightInput(event.currentTarget.value)} onBlur={handleWallHeightBlur} /><span>m</span></label>
@@ -182,13 +226,17 @@ export default function Editor3DScreen() {
                   if (!standardFloorColor) return
                   standardizeFloorColors(standardFloorColor)
                 }}>Estandarizar suelos</Button>
-                <button onClick={() => setFirstPerson((current) => !current)}>{firstPerson ? 'Vista orbital' : 'Recorrer espacio'}</button>
+                {firstPerson && <button type="button" aria-label="Volver al inicio" onClick={goToFirstPersonStart}>Volver al inicio</button>}
+                <button onClick={() => firstPerson ? setFirstPerson(false) : goToFirstPersonStart()}>{firstPerson ? 'Vista orbital' : 'Recorrer espacio'}</button>
               </div>
             </div>
-          </div>
-          <div className="scene" style={{ position: 'relative' }}>
+          </div>}
+          <div className={`scene${isPresenting ? ' presentation-scene' : ''}`}>
             <Scene3D
               firstPerson={firstPerson}
+              spawnPoint={spawnPoint}
+              firstPersonResetKey={firstPersonResetKey}
+              interactionEnabled={!isPresenting}
               floorPlan={floorPlan}
               furnitureDragging={furnitureDragging}
               onFurnitureDraggingChange={handleFurnitureDraggingChange}
@@ -215,11 +263,23 @@ export default function Editor3DScreen() {
               selectedId={selectedId}
               showRoomLabels={showRoomLabels}
             />
-            <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>Q</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear</div>
+            {!isPresenting && !firstPerson && <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>Q</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear</div>}
+            {firstPerson && !isPresenting && <div className="first-person-hint">Flechas: moverse y girar · Mouse: mirar</div>}
+            {firstPersonNotice && <div className="first-person-notice" role="status">Este plano aún no tiene habitaciones</div>}
+            {isPresenting && <>
+              <div className="presentation-controls" role="group" aria-label="Controles de visualización">
+                <button type="button" aria-label="Cámara orbital" aria-pressed={!firstPerson} onClick={() => setFirstPerson(false)}>Orbital</button>
+                <button type="button" aria-label="Cámara en primera persona" aria-pressed={firstPerson} onClick={goToFirstPersonStart}>Primera persona</button>
+                {firstPerson && <button type="button" aria-label="Volver al inicio" onClick={goToFirstPersonStart}>Volver al inicio</button>}
+                <button type="button" aria-label={showRoomLabels ? 'Ocultar nombres de habitaciones' : 'Mostrar nombres de habitaciones'} aria-pressed={showRoomLabels} onClick={() => setShowRoomLabels((current) => !current)}>{showRoomLabels ? 'Nombres: visibles' : 'Nombres: ocultos'}</button>
+              </div>
+              <button className="presentation-exit" type="button" aria-label="Salir de vista limpia" onClick={exitPresentationMode}>Salir de vista limpia</button>
+            </>}
           </div>
         </section>
-        {rightPanelOpen ? selectedWall ? (
+        {rightPanelOpen && !isPresenting ? selectedWall ? (
           <aside className="detail-sidebar">
+            <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
             <div className="eyebrow">RESUMEN</div>
             <h2>Muro seleccionado</h2>
             <WallDetailPanel
@@ -236,6 +296,7 @@ export default function Editor3DScreen() {
           </aside>
         ) : selectedRoom ? (
           <aside className="detail-sidebar">
+            <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
             <div className="eyebrow">RESUMEN</div>
             <h2>Recinto seleccionado</h2>
             <RoomDetailPanel
@@ -251,10 +312,10 @@ export default function Editor3DScreen() {
               }}
             />
           </aside>
-        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} /> : <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
+        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
-      {guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
-      {photoRoom && photoRoomId && (
+      {!isPresenting && guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
+      {!isPresenting && photoRoom && photoRoomId && (
         <FurnitureFromPhotoModal
           roomId={photoRoomId}
           roomBounds={getBounds(photoRoom.outline)}

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculateArea,
+  exampleFloorPlan,
   createStudioApartment,
   createTwoBedroomApartment,
   detectRoomType,
+  findSpawnPoint,
   getFloorNames,
   getRoomKindFromType,
   type FloorPlan,
@@ -128,6 +130,39 @@ describe('floor plan templates', () => {
     expect(plan.rooms.filter((room) => room.kind === 'bedroom')).toHaveLength(2)
     expect(plan.rooms.filter((room) => room.kind === 'bathroom')).toHaveLength(2)
     expect(plan.rooms.reduce((area, room) => area + calculateArea(room.outline), 0)).toBe(58.5)
+  })
+})
+
+describe('first-person spawn point', () => {
+  it.each([createStudioApartment(), createTwoBedroomApartment(), exampleFloorPlan])(
+    'finds a clear spawn in the largest room of %s',
+    (plan) => {
+      const spawn = findSpawnPoint(plan)
+      expect(spawn).not.toBeNull()
+      if (!spawn) return
+
+      const largestRoom = plan.rooms.reduce((largest, room) => (
+        calculateArea(room.outline) > calculateArea(largest.outline) ? room : largest
+      ))
+      expect(containsPoint(largestRoom.outline, { x: spawn.x, y: spawn.z })).toBe(true)
+      for (const item of largestRoom.furniture) {
+        const offsetX = Math.max(0, Math.abs(spawn.x - item.position[0]) - item.size[0] / 2)
+        const offsetZ = Math.max(0, Math.abs(spawn.z - item.position[2]) - item.size[2] / 2)
+        expect(Math.hypot(offsetX, offsetZ)).toBeGreaterThanOrEqual(0.5)
+      }
+      for (const wall of plan.walls) {
+        const distance = Math.max(0, Math.min(1, ((spawn.x - wall.start.x) * (wall.end.x - wall.start.x)
+          + (spawn.z - wall.start.y) * (wall.end.y - wall.start.y))
+          / ((wall.end.x - wall.start.x) ** 2 + (wall.end.y - wall.start.y) ** 2)))
+        const closestX = wall.start.x + distance * (wall.end.x - wall.start.x)
+        const closestZ = wall.start.y + distance * (wall.end.y - wall.start.y)
+        expect(Math.hypot(spawn.x - closestX, spawn.z - closestZ) - wall.thicknessMeters / 2).toBeGreaterThanOrEqual(0.5)
+      }
+    },
+  )
+
+  it('returns null when the plan has no rooms', () => {
+    expect(findSpawnPoint({ ...exampleFloorPlan, rooms: [], walls: [] })).toBeNull()
   })
 })
 

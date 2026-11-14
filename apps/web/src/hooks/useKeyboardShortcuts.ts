@@ -9,6 +9,7 @@ export const EDITOR_MODE_SHORTCUTS = {
 } as const
 
 interface ShortcutActions {
+  enabled?: boolean
   mode?: EditorMode
   onCancel?: () => void
   onDelete?: () => void
@@ -29,6 +30,8 @@ function isTextEditingTarget(target: EventTarget | null): boolean {
 
 export function useKeyboardShortcuts(actions: ShortcutActions) {
   useEffect(() => {
+    if (actions.enabled === false) return
+
     function handleKeyDown(event: KeyboardEvent) {
       if (isTextEditingTarget(event.target)) return
 

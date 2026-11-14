@@ -2,17 +2,19 @@ import { useMemo } from 'react'
 import { DoubleSide, Shape } from 'three'
 import { getBounds, getWallColor, type FloorPlan } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
+import { FLOOR_SURFACE_Y } from './sceneConstants'
 
 interface Walls3DProps {
   floorPlan: FloorPlan
   height?: number
+  interactionEnabled: boolean
   onSelectRoom: (roomId: string) => void
   selectedRoomId: string | null
   onSelectWall: (wallId: string) => void
   selectedWallId: string | null
 }
 
-export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABITABLE, onSelectRoom, selectedRoomId, onSelectWall, selectedWallId }: Walls3DProps) {
+export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABITABLE, interactionEnabled, onSelectRoom, selectedRoomId, onSelectWall, selectedWallId }: Walls3DProps) {
   const bounds = useMemo(
     () => getBounds(floorPlan.rooms.flatMap((room) => room.outline)),
     [floorPlan.rooms],
@@ -37,9 +39,10 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
           <mesh
             key={`floor-${room.id}`}
             rotation={[-Math.PI / 2, 0, 0]}
-            position={[0, 0.025, 0]}
+            position={[0, FLOOR_SURFACE_Y, 0]}
             receiveShadow
             onClick={(event) => {
+              if (!interactionEnabled) return
               event.stopPropagation()
               onSelectRoom(room.id)
             }}
@@ -63,6 +66,7 @@ export default function Walls3D({ floorPlan, height = ALTURA_MINIMA_RECINTO_HABI
             castShadow
             receiveShadow
             onClick={(event) => {
+              if (!interactionEnabled) return
               event.stopPropagation()
               onSelectWall(wall.id)
             }}
