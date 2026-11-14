@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 14-11-2026 — Persistencia remota de proyectos y planos (GitHub Copilot en VS Code)
+
+- **Solicitud:** hacer que la web usara la API como repositorio normal de proyectos y planos, conservar `localStorage` como migración, mantener la edición y el historial existentes, respetar el límite de 500 líneas y no modificar `apps/api`, `packages/shared` ni Prisma.
+- **Generado o ajustado:** se añadieron la interfaz y los repositorios API/local; se conectaron `ProjectContext`, Inicio, Empezar y los indicadores de guardado de los editores. Se implementaron autosave con debounce y cola serial, alta/renombrado/duplicación/borrado y migración local confirmada. Se actualizaron README, prompt maestro y documentación de decisión, instalación, producto y arquitectura.
+- **Verificación ejecutada por la herramienta:** `pnpm test` pasó con 31 pruebas; `pnpm typecheck` pasó para `apps/api`, `apps/mobile`, `packages/shared` y `apps/web`; `pnpm --filter web build` pasó. El build mantuvo la advertencia de chunks mayores a 500 kB. Se comprobó que los archivos de código modificados quedaron por debajo de 500 líneas y que `git diff --check` pasó.
+- **No verificado:** el CRUD, autosave e importación no se probaron contra una API activa ni con una sesión real; tampoco se realizó un recorrido manual en navegador. El estado descrito correspondió a implementación y compilación, no a validación de extremo a extremo.
+- **Contrato y límites confirmados en el código de la API:** el API devolvió errores `{ error: string }` con códigos HTTP; no expuso códigos de error de aplicación ni una regla de nombres únicos. El recurso Proyecto no modeló un nivel independiente y el cuerpo JSON se limitó a 1 000 000 de caracteres. No se cambió API ni esquema.
+
 ### 13-11-2026 — Refactor por capas de la API
 
 - **Solicitud:** evaluar si convenía empezar por CORS e integración web o por otro pendiente, y ejecutar la alternativa prioritaria antes de la entrega del martes 17.

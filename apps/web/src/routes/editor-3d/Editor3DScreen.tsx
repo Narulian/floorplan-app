@@ -25,11 +25,8 @@ export default function Editor3DScreen() {
     updateFurniture: updateFurnitureInContext,
     updateWallHeight,
     recordFloorPlanSnapshot,
-    hasUnsavedChanges,
-    markSaved,
-    lastSavedAt,
     isSaving,
-    saveError,
+    saveStatus,
     saveNow,
     newProject,
     renameCurrentProject,
@@ -98,7 +95,7 @@ export default function Editor3DScreen() {
     if (source === 'manual' && !FEATURES.manualFurniture) return
     addFurniture(roomId, item)
   }, [addFurniture])
-  const save = markSaved
+  const save = saveNow
   const handleFurnitureDraggingChange = useCallback((dragging: boolean) => setFurnitureDragging(dragging), [])
   const handleFurnitureMoveStart = useCallback(() => {
     recordFloorPlanSnapshot(floorPlan)
@@ -188,7 +185,7 @@ export default function Editor3DScreen() {
       {!isPresenting && <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={saveNow}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><Button variant="secondary" className="presentation-entry-button" aria-label="Activar modo presentación" title="Modo presentación" tip="Abrir vista limpia" onClick={enterPresentationMode}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v2H5v3H3V3Zm9 0h5v5h-2V5h-3V3ZM3 12h2v3h3v2H3v-5Zm12 0h2v5h-5v-2h3v-3Z" /></svg><span>Modo presentación</span></Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={() => void saveNow()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" className="presentation-entry-button" aria-label="Activar modo presentación" title="Modo presentación" tip="Abrir vista limpia" onClick={enterPresentationMode}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v2H5v3H3V3Zm9 0h5v5h-2V5h-3V3ZM3 12h2v3h3v2H3v-5Zm12 0h2v5h-5v-2h3v-3Z" /></svg><span>Modo presentación</span></Button><div className="avatar">N</div></div>
       </header>}
       <section className={`workspace${isPresenting ? ' presentation-workspace' : ''}`}>
         {leftPanelOpen && !isPresenting ? <aside className="sidebar">
@@ -208,7 +205,7 @@ export default function Editor3DScreen() {
               {showRoomLabels ? 'Ocultar etiquetas' : 'Mostrar etiquetas'}
             </Button>
           </div>
-          <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
+          <div className="sidebar-footer" aria-live="polite"><span className={`status-dot${saveStatus.startsWith('Error') ? ' status-dot-error' : ''}`} />{saveStatus.startsWith('Error') ? <button className="save-retry" type="button" onClick={() => void saveNow()}>{saveStatus}</button> : saveStatus}</div>
         </aside> : !isPresenting && <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
         <section className={`canvas-area${isPresenting ? ' presentation-canvas-area' : ''}`}>
           {!isPresenting && <div className="canvas-toolbar">

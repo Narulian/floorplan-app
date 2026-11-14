@@ -1,7 +1,4 @@
-// Persistencia local de proyectos (multi-proyecto) para el MVP.
-// Se usa localStorage porque el backend todavía no existe (Hito 2). Cuando la API
-// esté lista, este módulo se puede reemplazar por llamadas a /api/v1/projects
-// sin tocar el resto del código.
+// Persistencia histórica local, conservada para importar proyectos anteriores.
 
 import { getFloorNames, type FloorPlan } from '@floorplan/shared'
 

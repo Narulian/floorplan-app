@@ -148,7 +148,7 @@ Ejecuta los comandos **desde la carpeta del repositorio** (`floorplan-app`), no 
 
 ## 7. Backend: API y base de datos
 
-La API (Azure Functions + Prisma) se conecta a una base MySQL. La web todavía no consume la API: sigue guardando en `localStorage`. Esta sección sirve para levantar la API y probar la persistencia en otro equipo.
+La API (Azure Functions + Prisma) se conecta a una base MySQL. La web usa la API para la persistencia normal de proyectos y planos; en desarrollo, Vite reenvía `/api` a `http://localhost:7071`. Para recorrer la interfaz sin API ni base de datos se puede activar el modo de prueba local con `VITE_AUTH_MODE=test`; ese modo no verifica la persistencia remota.
 
 ### 7.1 Qué necesitas
 

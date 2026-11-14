@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 14-11-2026 — Persistencia remota de proyectos y planos
+
+- **Decisión:** la API pasó a ser el repositorio normal de proyectos y planos de la web. `localStorage` quedó para importar proyectos históricos y para el modo de prueba local de desarrollo; no se mantuvieron escrituras remotas y locales simultáneas para proyectos nuevos.
+- **Aplicación:** se implementaron `ProjectRepository`, `ApiProjectRepository` y `LocalStorageProjectRepository`; el contexto usó la API por defecto. Se añadieron apertura, alta, renombrado, duplicación «Piso 2», borrado con confirmación, importación local con resultado por proyecto y confirmación aparte para borrar copias importadas. El autosave se programó con debounce de 1,5 s, cola serial y reintento; el indicador cambió a «Guardado» solo tras una respuesta exitosa. El plano y el historial siguieron en `ProjectContext`.
+- **Contrato observado:** los proyectos usaron `GET/POST /api/v1/projects` y `GET/PATCH/DELETE /api/v1/projects/{projectId}`; los planos usaron `POST /api/v1/projects/{projectId}/plans`, `GET /api/v1/plans/{planId}` y `PATCH /api/v1/plans/{planId}`. El nombre admitió 1–120 caracteres; el cuerpo de API, hasta 1 000 000 de caracteres. El proyecto no tuvo un campo independiente de nivel ni una restricción de nombre único; el cliente infirió «Piso N» desde el nombre. No se modificaron `apps/api`, `packages/shared` ni el esquema Prisma.
+- **Verificación ejecutada:** `pnpm test` pasó (31 pruebas), `pnpm typecheck` pasó en los cuatro paquetes y `pnpm --filter web build` pasó; el build informó chunks mayores a 500 kB. Los archivos de código modificados quedaron por debajo de 500 líneas y `git diff --check` pasó.
+- **Pendiente de verificación:** no se probó la integración de proyectos y planos contra una API activa ni se recorrieron en navegador las operaciones remotas. La API no configura CORS; el proxy de Vite cubrió desarrollo same-origin, pero un despliegue cross-origin requirió configurar CORS en la API.
+
 ## 13-11-2026 — Autenticación web y modo de prueba local
 
 - **Decisión:** la web consume los endpoints de autenticación existentes de la API usando la cookie HttpOnly; las credenciales de sesión no se guardan en Web Storage. Para facilitar las pruebas visuales sin API o base de datos, se añade un modo simulado que solo se activa en desarrollo mediante `VITE_AUTH_MODE=test`.

@@ -1,15 +1,29 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useProject, type ProjectTemplateId } from '../context/ProjectContext'
+import { ApiError } from '../lib/api/httpClient'
 
 export default function StartScreen() {
   const navigate = useNavigate()
-  const {
-    loadTemplate,
-  } = useProject()
+  const { loadTemplate } = useProject()
+  const [creatingTemplate, setCreatingTemplate] = useState<ProjectTemplateId | null>(null)
+  const [createError, setCreateError] = useState<string | null>(null)
 
-  const startWithTemplate = (id: ProjectTemplateId) => {
-    if (!loadTemplate(id)) return
-    navigate('/editor-2d', id === 'blank-canvas' ? { state: { startDrawing: true } } : undefined)
+  const startWithTemplate = async (id: ProjectTemplateId) => {
+    setCreatingTemplate(id)
+    setCreateError(null)
+    try {
+      if (!await loadTemplate(id)) return
+      navigate('/editor-2d', id === 'blank-canvas' ? { state: { startDrawing: true } } : undefined)
+    } catch (error) {
+      setCreateError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos crear el proyecto. Inténtalo nuevamente.',
+      )
+    } finally {
+      setCreatingTemplate(null)
+    }
   }
 
   return (
@@ -24,6 +38,7 @@ export default function StartScreen() {
           <h1>¿Cómo quieres<br /><em>empezar?</em></h1>
           <p>Elige una forma de llevar tu espacio al plano.</p>
         </div>
+        {createError && <p className="auth-error-summary" role="alert">{createError}</p>}
         <div className="start-options">
           {([
             ['blank-canvas', '⌁', 'Canvas en blanco', 'Dibuja los muros y crea tu habitación desde cero.'],
@@ -34,11 +49,12 @@ export default function StartScreen() {
             <button
               key={id}
               className={`entry-card ${id === 'blank-canvas' ? 'entry-card-start' : ''} start-option`}
-              onClick={() => startWithTemplate(id)}
+              disabled={creatingTemplate !== null}
+              onClick={() => void startWithTemplate(id)}
             >
               <span className="entry-card-icon" aria-hidden="true">{icon}</span>
               <span className="entry-card-copy">
-                <strong>{title}</strong>
+                <strong>{creatingTemplate === id ? 'Creando proyecto…' : title}</strong>
                 <small>{description}</small>
               </span>
               <span className="entry-card-arrow" aria-hidden="true">→</span>

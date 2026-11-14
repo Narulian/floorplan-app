@@ -46,11 +46,8 @@ export default function Editor2DScreen() {
   const {
     floorPlan,
     updateFloorPlan: updateProjectFloorPlan,
-    hasUnsavedChanges,
-    markSaved,
-    lastSavedAt,
     isSaving,
-    saveError,
+    saveStatus,
     saveNow,
     newProject,
     renameCurrentProject,
@@ -289,7 +286,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={save}>{isSaving ? 'Guardando…' : hasUnsavedChanges ? 'Guardar ahora' : 'Guardado'}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={() => void save()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         {leftPanelOpen ? <aside className="sidebar">
@@ -321,7 +318,7 @@ export default function Editor2DScreen() {
                   : `Desbloqueado · Bloquear ${selectedWall ? 'muro' : selectedRoom ? 'suelo' : 'mueble'}`}
             </Button>
           </div>
-          <div className="sidebar-footer"><span className="status-dot" />{saveError ? `Error al guardar: ${saveError}` : isSaving ? 'Guardando…' : lastSavedAt ? `Autoguardado ${lastSavedAt.toLocaleTimeString()}` : hasUnsavedChanges ? 'Cambios sin guardar' : 'Todos los cambios guardados'}</div>
+          <div className="sidebar-footer" aria-live="polite"><span className={`status-dot${saveStatus.startsWith('Error') ? ' status-dot-error' : ''}`} />{saveStatus.startsWith('Error') ? <button className="save-retry" type="button" onClick={() => void saveNow()}>{saveStatus}</button> : saveStatus}</div>
         </aside> : <button className="panel-reopen panel-reopen-left" type="button" aria-label="Expandir panel de capas" onClick={() => setLeftPanelOpen(true)}>›</button>}
         <section className="canvas-area">
           <div className="canvas-toolbar">

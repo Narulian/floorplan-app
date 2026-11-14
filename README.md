@@ -7,8 +7,8 @@
 **Hito 2 — Desarrollo del backend y la API.**
 
 - **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt y sesión en una cookie HttpOnly con JWT. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
-- **Editor web:** permite crear y editar planos en vistas 2D y 3D y guardar varios proyectos en el almacenamiento local del navegador (`localStorage`). La web ya consume la API para registro e inicio/cierre de sesión; la persistencia de proyectos y planos sigue siendo local al navegador.
-- **Pendiente:** conectar la persistencia de proyectos y planos de la web a la API, desplegar la API en Azure, la colección de pruebas de la API y el documento técnico del Hito 2.
+- **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada. El estado del plano y su historial permanecen en `ProjectContext`; la API confirma el guardado. Los datos locales de versiones anteriores pueden importarse a la cuenta.
+- **Pendiente:** verificar los proyectos y planos contra la API corriendo, desplegar la API en Azure, crear la colección de pruebas y completar el documento técnico del Hito 2.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -27,7 +27,7 @@ La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde
 - **API:** Node.js, TypeScript y Azure Functions v4, organizada en capas (rutas/controladores, lógica de negocio y acceso a datos).
 - **Datos remotos:** MySQL 8.4 en Azure y Prisma ORM. El esquema define `User`, `Project` y `Plan`, y la migración inicial está versionada.
 - **Autenticación:** contraseñas con bcrypt (12 rondas) y sesión mediante JWT en cookie HttpOnly.
-- **Persistencia disponible en el cliente:** `localStorage`, con autosave y gestión de varios proyectos en el navegador actual.
+- **Persistencia de proyectos:** API/MySQL como repositorio normal. `localStorage` se conserva para importar proyectos históricos y para el modo de prueba local de desarrollo.
 - **Aplicación móvil:** Expo 53 y React Native 0.79.
 - **Código compartido:** paquete TypeScript `@floorplan/shared`, con pruebas Vitest.
 
@@ -144,7 +144,7 @@ pnpm dev:api              # levanta Azure Functions en el puerto 7071
 
 El paso de compilación es obligatorio: `func start` carga las funciones desde `apps/api/dist` (campo `main` de `apps/api/package.json`), que no se versiona por estar en `.gitignore`; si esa carpeta no existe, no hay funciones que registrar. Si no puedes instalar Core Tools con permisos de administrador, `iniciar-app.bat api` compila y ejecuta la API usando la copia portátil de `tools/func`.
 
-La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La tabla completa de endpoints, con cuerpos de petición y códigos de respuesta, está en [`docs/api.md`](docs/api.md).
+La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La web consume la API bajo `/api/v1`; en desarrollo `VITE_API_BASE_URL` queda vacío y el proxy de Vite reenvía `/api` a `http://localhost:7071`. Para otros entornos debe apuntar a la base URL de la API. El cuerpo JSON de la API tiene un límite de 1 000 000 de caracteres; la web limita los planos a 1 MB antes de enviarlos. La tabla completa de endpoints, con cuerpos de petición y códigos de respuesta, está en [`docs/api.md`](docs/api.md).
 
 ### Ejecutar la aplicación móvil
 
@@ -178,6 +178,6 @@ pnpm --filter web build
 
 ## Alcance y licencias
 
-Los proyectos del editor web se guardan automáticamente en el `localStorage` del navegador y se restauran al abrir la aplicación en ese mismo navegador. Este almacenamiento no sincroniza datos entre dispositivos; la web aún no usa la persistencia en MySQL que ofrece la API. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio.
+Los proyectos nuevos y sus planos se guardan en la API/MySQL y se restauran desde la cuenta. Las versiones locales anteriores pueden importarse desde la pantalla de inicio; sus copias no se eliminan hasta confirmarlo. El modo `VITE_AUTH_MODE=test` usa el repositorio local durante desarrollo y no crea una sesión real. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio.
 
 El paquete declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos.
