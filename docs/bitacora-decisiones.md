@@ -2,6 +2,24 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 17-11-2026 — CORS en la API e integración de los commits del compañero
+
+- **Decisión:** conservar la implementación web que el compañero subió a `origin/main` (repositorios API/localStorage, importación de proyectos antiguos, modo presentación 3D y autenticación con pantallas propias) y conservar de nuestro trabajo los cambios de API que no existían en el remoto: CORS, `SameSite` configurable y `health` envuelto por `handle`.
+- **Motivo:**
+  - `git fetch` mostró los commits `29d514a` (modo presentación) y `966b8d9` (persistencia remota) sobre `421a8bf`. El segundo cubría la misma área que nuestro trabajo local sin commitear y era más completo, así que sobrescribirlo habría destruido funcionalidad del compañero.
+  - La regla del equipo prohíbe copiar el snapshot de GitHub encima de la carpeta: la integración se hizo con `git fetch` + `git rebase origin/main`.
+- **Aplicación:**
+  - Commit local `94e1b03` rebaseado sobre `origin/main` como `c019691`; en los 15 archivos en conflicto se conservó la versión del compañero para la web y la documentación, y se mantuvieron `apps/api/src/lib/cors.ts`, `apps/api/src/functions/cors.ts`, `http.ts`, `session.ts`, `health.ts` y `local.settings.json.example`.
+  - `vite.config.ts` combina el proxy `/api` del compañero con `envDir: '../../'` para leer el `.env` de la raíz; se ajustó la referencia a `VITE_API_BASE_URL`.
+  - Se eliminó `apps/web/src/lib/api.ts`: quedó sin uso porque la versión final usa `lib/api/httpClient.ts`.
+  - CORS: lista `CORS_ORIGINS`, origen exacto con credenciales, preflight `OPTIONS /api/v1/{*rest}` y cabeceras también en errores. `SESSION_COOKIE_SAME_SITE=None` fuerza `Secure`.
+  - Documentación actualizada para dejar de afirmar “sin CORS” y para registrar que la integración web ya se verificó en ejecución.
+- **Verificación ejecutada:**
+  - `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter api build` sin errores sobre el árbol ya rebaseado.
+  - Preflight desde `http://localhost:5173`: `204` con `Access-Control-Allow-Origin`, `Allow-Credentials: true` y métodos `GET,POST,PATCH,DELETE,OPTIONS`; sin cabecera CORS para un origen no listado; ruta protegida sin sesión: `401` con cabeceras CORS.
+  - El recorrido completo en navegador (registro → plantilla → edición → recarga → aislamiento entre cuentas) se ejecutó el 13-11-2026 sobre la integración anterior; los datos de prueba se borraron. **Queda repetirlo sobre la versión final tras el rebase** y verificar el build de producción web.
+- **Pendiente:** despliegue en Azure, colección de pruebas de API, documento técnico, manual, video y exportación de los PNG.
+
 ## 14-11-2026 — Persistencia remota de proyectos y planos
 
 - **Decisión:** la API pasó a ser el repositorio normal de proyectos y planos de la web. `localStorage` quedó para importar proyectos históricos y para el modo de prueba local de desarrollo; no se mantuvieron escrituras remotas y locales simultáneas para proyectos nuevos.

@@ -23,6 +23,17 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 17-11-2026 — Actualización desde GitHub, CORS y verificación tras el rebase
+
+- **Solicitud:** hacer `git pull` para incorporar los cambios del compañero sin sobrescribir el trabajo local, mantener CORS y continuar con los entregables del Hito 2.
+- **Generado o ajustado:**
+  - `git fetch origin` + `git rebase origin/main`: el commit local `94e1b03` pasó a `c019691` sobre `966b8d9` y `29d514a`. Se conservó la versión del compañero en los 15 archivos web/documentación en conflicto y se mantuvieron los cambios de API propios (CORS, `SameSite`, `health`).
+  - `vite.config.ts`: proxy `/api` del compañero + `envDir: '../../'`; eliminado `apps/web/src/lib/api.ts` por quedar sin uso.
+  - `docs/api.md`, `README.md`, `docs/diagrama-arquitectura.md`, `docs/mapa-producto.md` y `docs/instalacion-portatil.md`: actualizados para reflejar CORS y la verificación en navegador del flujo principal.
+- **Verificación ejecutada por la herramienta:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter api build` sin errores sobre el árbol rebaseado; preflight CORS `204` con cabeceras solo para orígenes permitidos, y `401` con CORS en una ruta protegida. El recorrido completo en navegador se había ejecutado el 13-11 sobre la versión previa al rebase, con borrado de los usuarios ficticios.
+- **No verificado:** el recorrido en navegador y el build de producción web sobre la versión final tras el rebase; la API sigue sin desplegarse en Azure.
+- **Decisión de conservación:** ante la duplicidad funcional, se priorizó el código del compañero por incluir más características; por eso no se reintrodujeron `AuthContext`, `AuthScreen`, `ProjectContext` ni `projectStorage` propios.
+
 ### 14-11-2026 — Persistencia remota de proyectos y planos (GitHub Copilot en VS Code)
 
 - **Solicitud:** hacer que la web usara la API como repositorio normal de proyectos y planos, conservar `localStorage` como migración, mantener la edición y el historial existentes, respetar el límite de 500 líneas y no modificar `apps/api`, `packages/shared` ni Prisma.

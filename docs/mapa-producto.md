@@ -44,7 +44,7 @@ flowchart TB
 6. **Clasificación de habitaciones** — el tipo de recinto (por ejemplo baño o dormitorio) se deduce de los muebles que contiene y se muestra en el panel de detalle de la habitación y en las etiquetas 3D.
 7. **Modos y bloqueo** — en el editor 2D, Q selecciona y W activa el dibujo de muro; Enter confirma y Escape cancela el trazo en curso. E bloquea o desbloquea el muro seleccionado. Los elementos bloqueados no se pueden mover ni eliminar. Un muro bloqueado puede recibir la unión de un muro nuevo, pero no se fragmenta para conectarlo. Los atajos no se activan mientras el foco está en un campo de texto.
 
-Las vistas comparten el estado del plano y el historial en memoria mediante `ProjectContext`. La web usa la API autenticada para la persistencia normal de proyectos y planos, con autosave confirmado por el servidor. `localStorage` queda como fuente de proyectos antiguos para importar y como repositorio del modo de prueba de desarrollo. La integración está implementada, pero todavía debe verificarse contra una API activa.
+Las vistas comparten el estado del plano y el historial en memoria mediante `ProjectContext`. La web usa la API autenticada para la persistencia normal de proyectos y planos, con autosave confirmado por el servidor. `localStorage` queda como fuente de proyectos antiguos para importar y como repositorio del modo de prueba de desarrollo. El flujo completo (registro, creación, autoguardado, recarga y aislamiento entre cuentas) se verificó en navegador el 17-11-2026 contra la API en ejecución.
 
 ## Alcance por hito
 
@@ -57,7 +57,7 @@ Las vistas comparten el estado del plano y el historial en memoria mediante `Pro
 ## Fuera de alcance (por ahora)
 
 - **Medición automática con el celular** — no está conectada; el prototipo trabaja con datos de ejemplo y trazado manual.
-- **Verificación de persistencia remota desde la web** — Pendiente: probar CRUD, autosave e importación desde la web contra una API activa y una sesión real. La compilación no valida la ejecución remota.
+- **Verificación de persistencia remota desde la web** — Ya se recorrió en navegador el CRUD, el autoguardado y el aislamiento entre cuentas contra una API activa. Queda pendiente repetir la prueba después del despliegue en Azure.
 - **Cobro real** — el modelo de negocio (suscripción con plan gratuito) se diseña y se justifica en la propuesta, pero no se implementa durante el semestre.
 - **Reconstrucción de la geometría desde fotografías** — la foto identifica muebles, pero no entrega medidas ni posiciones; estimar la geometría exige profundidad calibrada y queda como posibilidad posterior.
 - **AR y LiDAR** — no forman parte del prototipo.

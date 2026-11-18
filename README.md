@@ -4,11 +4,11 @@
 
 ## Estado del proyecto
 
-**Hito 2 — Desarrollo del backend y la API.**
+**Hitos 2 y 3 — backend, API y web integrada.**
 
-- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt y sesión en una cookie HttpOnly con JWT. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
-- **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada. El estado del plano y su historial permanecen en `ProjectContext`; la API confirma el guardado. Los datos locales de versiones anteriores pueden importarse a la cuenta.
-- **Pendiente:** verificar los proyectos y planos contra la API corriendo, desplegar la API en Azure, crear la colección de pruebas y completar el documento técnico del Hito 2.
+- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt, sesión en cookie HttpOnly con JWT y CORS con lista explícita de orígenes. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
+- **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada; `localStorage` queda para importar proyectos históricos y para el modo de prueba local. El flujo registro → crear/editar → recargar y el aislamiento entre cuentas se verificaron en navegador contra la API en ejecución.
+- **Pendiente:** desplegar la API y la web en Azure, crear la colección de pruebas y el documento técnico del Hito 2, y completar el manual y el video del Hito 3.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -135,7 +135,7 @@ Para probar la interfaz sin la API ni MySQL, inicia Vite con `VITE_AUTH_MODE=tes
 
 ### Ejecutar la API
 
-Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado (`DATABASE_URL` y `SESSION_SECRET` de al menos 32 caracteres):
+Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado (`DATABASE_URL`, `SESSION_SECRET` de al menos 32 caracteres y, si se necesita, `CORS_ORIGINS` y `SESSION_COOKIE_SAME_SITE`):
 
 ```powershell
 pnpm --filter api build   # compila TypeScript a apps/api/dist
@@ -144,7 +144,7 @@ pnpm dev:api              # levanta Azure Functions en el puerto 7071
 
 El paso de compilación es obligatorio: `func start` carga las funciones desde `apps/api/dist` (campo `main` de `apps/api/package.json`), que no se versiona por estar en `.gitignore`; si esa carpeta no existe, no hay funciones que registrar. Si no puedes instalar Core Tools con permisos de administrador, `iniciar-app.bat api` compila y ejecuta la API usando la copia portátil de `tools/func`.
 
-La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La web consume la API bajo `/api/v1`; en desarrollo `VITE_API_BASE_URL` queda vacío y el proxy de Vite reenvía `/api` a `http://localhost:7071`. Para otros entornos debe apuntar a la base URL de la API. El cuerpo JSON de la API tiene un límite de 1 000 000 de caracteres; la web limita los planos a 1 MB antes de enviarlos. La tabla completa de endpoints, con cuerpos de petición y códigos de respuesta, está en [`docs/api.md`](docs/api.md).
+La comprobación de salud es `GET http://localhost:7071/api/health`. Esa ruta no usa la base de datos, así que no prueba la conexión a MySQL. La web consume la API bajo `/api/v1`; en desarrollo `VITE_API_BASE_URL` queda vacío y el proxy de Vite reenvía `/api` a `http://localhost:7071`. Para otros entornos debe apuntar a la base URL de la API. Para orígenes distintos al proxy local, declara la URL de la web en `CORS_ORIGINS` y usa `SESSION_COOKIE_SAME_SITE=None` con HTTPS. El cuerpo JSON de la API tiene un límite de 1 000 000 de caracteres; la web limita los planos a 1 MB antes de enviarlos. La tabla completa de endpoints, con cuerpos de petición y códigos de respuesta, está en [`docs/api.md`](docs/api.md).
 
 ### Ejecutar la aplicación móvil
 

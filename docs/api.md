@@ -17,8 +17,22 @@ Antes de arrancar la API hay que compilar: `pnpm --filter api build && pnpm dev:
 
 - Al registrarse o iniciar sesión, el servidor firma un **JWT HS256** (librería `jose`) y lo envía en la cookie **`fp_session`** con `HttpOnly`, `SameSite=Lax`, `Path=/` y 7 días de vigencia. En Azure agrega `Secure`.
 - El cliente **nunca ve el token**: no hay que leer ni guardar nada. Basta con enviar cookies (`credentials: 'include'` en `fetch`).
+- `SameSite` se configura con `SESSION_COOKIE_SAME_SITE` (`Lax` por defecto). Si web y API quedan en dominios distintos, usa `None` (la API fuerza `Secure` y ambas deben ir por HTTPS).
 - `SESSION_SECRET` debe tener al menos 32 caracteres en `apps/api/local.settings.json`. Si falta, la API responde `500` al intentar crear o verificar una sesión.
 - `POST /auth/logout` borra la cookie, pero no revoca el token: uno copiado seguiría siendo válido hasta su expiración.
+
+## CORS
+
+El origen del cliente se declara con `CORS_ORIGINS` (lista separada por comas). Sin configurar, la API admite el servidor de desarrollo de Vite:
+
+```text
+http://localhost:5173,http://127.0.0.1:5173
+```
+
+- La respuesta usa el **origen exacto** de la petición (nunca `*`), con `Access-Control-Allow-Credentials: true`, porque la sesión viaja en cookie.
+- `OPTIONS /api/v1/{*rest}` devuelve `204` con las cabeceras del preflight. Un origen no listado no recibe cabeceras CORS y el navegador bloquea la respuesta.
+- CORS se aplica en código (`apps/api/src/lib/cors.ts` y `apps/api/src/functions/cors.ts`), no en `host.json`, para que funcione igual en local y en Azure.
+- En desarrollo la web usa el proxy de Vite bajo `/api`, así que las peticiones son same-origin; CORS se necesita cuando web y API se sirven desde orígenes distintos.
 
 ## Autenticación y autorización
 
@@ -120,9 +134,16 @@ Invoke-RestMethod -Uri "$base/v1/plans/$($plan.id)" -WebSession $s | ConvertTo-J
 
 Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 
+## Cliente web
+
+- La API es el repositorio normal: un proyecto del editor equivale a un `Project` con un `Plan` que guarda el `FloorPlan` completo en `data`.
+- En desarrollo `VITE_API_BASE_URL` queda vacío y el proxy de Vite reenvía `/api` a `http://localhost:7071`. En otros entornos debe apuntar a la base URL de la API.
+- `localStorage` solo se usa para importar proyectos históricos y para el modo de prueba con `VITE_AUTH_MODE=test` (solo en desarrollo; no crea cuentas ni persiste sesión).
+- La sesión es obligatoria en el modo normal: sin `GET /auth/me` válido no se muestra la aplicación.
+
 ## Limitaciones conocidas
 
-- **Sin CORS:** la API no permite solicitudes cross-origin. El proxy de Vite habilita las llamadas same-origin en desarrollo; un despliegue web/API con orígenes distintos requiere configurar CORS con credenciales en la API. La cookie `SameSite=Lax` también limita el uso desde sitios distintos.
+- **CORS por lista de orígenes:** los orígenes permitidos se declaran en `CORS_ORIGINS`. No se usa `*` porque la sesión depende de cookies; para dominios distintos hay que agregar el origen y usar `SESSION_COOKIE_SAME_SITE=None`.
 - **Sin límite de intentos de login** ni bloqueo por fuerza bruta.
 - **Sin recuperación de contraseña.**
 - **Sin revocación de sesión:** el logout solo borra la cookie.
