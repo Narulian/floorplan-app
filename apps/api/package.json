@@ -6,6 +6,7 @@
   "main": "dist/functions/*.js",
   "scripts": {
     "build": "tsc",
+    "postinstall": "prisma generate",
     "typecheck": "tsc --noEmit",
     "start": "func start",
     "prisma:generate": "prisma generate",
