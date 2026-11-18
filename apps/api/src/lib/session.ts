@@ -91,15 +91,29 @@ export function buildClearedSessionCookie(): string {
 }
 
 function serializeCookie(value: string, maxAgeSeconds: number): string {
+  const sameSite = sessionSameSite()
   const parts = [
     `${COOKIE_NAME}=${value}`,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
     `Max-Age=${maxAgeSeconds}`,
   ]
-  if (shouldUseSecureCookie()) {
+  // `SameSite=None` solo es válido junto a `Secure`; en Azure siempre es HTTPS.
+  if (sameSite === 'None' || shouldUseSecureCookie()) {
     parts.push('Secure')
   }
   return parts.join('; ')
+}
+
+/**
+ * `Lax` funciona cuando la web y la API comparten sitio (distinto puerto en
+ * localhost). Si se despliegan en dominios distintos hay que usar `None` y
+ * HTTPS, configurando `SESSION_COOKIE_SAME_SITE=None`.
+ */
+function sessionSameSite(): 'Lax' | 'Strict' | 'None' {
+  const configured = (process.env.SESSION_COOKIE_SAME_SITE ?? 'Lax').trim().toLowerCase()
+  if (configured === 'none') return 'None'
+  if (configured === 'strict') return 'Strict'
+  return 'Lax'
 }

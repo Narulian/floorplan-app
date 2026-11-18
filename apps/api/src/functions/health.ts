@@ -1,4 +1,5 @@
 import { app, HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions'
+import { handle } from '../lib/http.js'
 
 export async function health(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
   context.log(`Health check: ${request.method}`)
@@ -9,5 +10,5 @@ app.http('health', {
   methods: ['GET'],
   authLevel: 'anonymous',
   route: 'health',
-  handler: health,
+  handler: handle(health),
 })

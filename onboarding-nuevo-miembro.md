@@ -81,6 +81,11 @@ floorplan-app/
 - `pnpm -r typecheck` y `pnpm --filter web build` pasan. `pnpm audit` sin vulnerabilidades conocidas.
 - Bitácora de decisiones y documento de uso de IA en `docs/`.
 
+**Integración web–API (Hito 3, verificada en local):**
+- Registro, inicio y cierre de sesión contra la API; sin `GET /auth/me` exitoso no se muestra la aplicación.
+- Cada proyecto web se guarda como `Project` + `Plan` en MySQL, con autoguardado (600 ms) y recuperación al recargar.
+- CORS con lista explícita de orígenes (`CORS_ORIGINS`) y aislamiento por usuario: un recurso ajeno responde `404`.
+
 **Documentación del Hito 1 (en progreso):**
 - Propuesta comercial (Word/PDF en preparación).
 - Mapa del producto y diagrama de arquitectura (exportados como PNG).
@@ -90,9 +95,10 @@ floorplan-app/
 
 - **Hito 2 (backend):** implementado y verificado contra el servidor real. La API expone registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints de negocio más el health check), con contraseñas en bcrypt, sesión en cookie `HttpOnly` con JWT firmado y aislamiento por usuario (404 si el recurso es ajeno). Las 33 comprobaciones de integración pasan contra Azure MySQL. Lo que falta es que la web consuma la API (Hito 3) y el despliegue de la API en Azure.
 - **Base de datos MySQL:** creada en Azure Database for MySQL 8.4 (servidor flexible, Chile Central, Burstable B1ms, 20 GiB). La base `floorplan` tiene aplicada la migración inicial. El detalle de configuración y verificación está en `db/README-DB.md`; el DDL manual, en `db/init.sql`.
-- **Hito 3 (integración):** la web sigue guardando en `localStorage`, así que el dato no sobrevive a otro navegador ni se comparte entre dispositivos. Sin CORS, sin deploy de la API y sin validación cliente/servidor en la web.
+- **Hito 3 (integración):** implementado y verificado el flujo principal en local. La web exige sesión (`GET /auth/me`), guarda cada proyecto como `Project` + `Plan` con autoguardado contra la API y lo recupera al recargar; el aislamiento entre usuarios se comprobó en el navegador. La API aplica CORS con lista explícita de orígenes (`CORS_ORIGINS`). Lo que falta es el despliegue en Azure, el manual, el video y los PNG del mapa y del diagrama.
 - **App móvil (Expo):** solo esqueleto, sin medición manual asistida.
 - **Tests:** 20 tests de geometría y plantillas en `shared`; la API se verifica con un guion de integración manual contra Azure (33 comprobaciones), todavía no versionado como suite automatizada.
+- **Limitaciones de seguridad:** no hay límite de intentos de login, recuperación de contraseña ni revocación de sesión; el logout solo borra la cookie.
 
 ## 7. Reglas de trabajo (no negociables)
 

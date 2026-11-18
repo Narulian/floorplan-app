@@ -1,4 +1,5 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions'
+import { corsHeaders } from './cors.js'
 import { badRequest, HttpError, tooLarge } from './errors.js'
 
 /** Cuerpo máximo aceptado para un plano (1 MB de JSON). */
@@ -31,14 +32,23 @@ export function emptyResponse(status: number, headers: Record<string, string> = 
  */
 export function handle(handler: RouteHandler): RouteHandler {
   return async (request, context) => {
+    const cors = corsHeaders(request)
     try {
-      return await handler(request, context)
+      const response = await handler(request, context)
+      return {
+        ...response,
+        headers: {
+          ...cors,
+          // Nuestros helpers siempre devuelven un objeto plano de cabeceras.
+          ...(response.headers as Record<string, string> | undefined),
+        },
+      }
     } catch (error) {
       if (error instanceof HttpError) {
-        return jsonResponse(error.status, { error: error.message })
+        return jsonResponse(error.status, { error: error.message }, cors)
       }
       context.error('Error no controlado en la API', error)
-      return jsonResponse(500, { error: 'Error interno del servidor' })
+      return jsonResponse(500, { error: 'Error interno del servidor' }, cors)
     }
   }
 }
