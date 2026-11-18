@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 18-11-2026 — Despliegue en Azure bajo el mismo origen
+
+- **Solicitud:** publicar la API y la web con credenciales de Azure for Students, paciente firewall y TLS del MySQL, verificar `/api/health` y pasar la URL base.
+- **Generado o ajustado:** Function App Linux en `westus2` con build remoto, `postinstall: prisma generate` en `apps/api/package.json`, Static Web App en plan Standard vinculada con `az staticwebapp functions link`, y `apps/web/public/staticwebapp.config.json` para el enrutador SPA. Se corrigió `scripts/api-smoke.ps1` para rebobinar el stream de respuesta en los `404` detrás del proxy de SWA.
+- **Verificación ejecutada por el estudiante:** inicio de sesión con `az login`; creación de recursos; firewall con `AllowAzureServices` y reglas de desarrollo; `require_secure_transport=ON` y TLS 1.2/1.3 confirmados; publicación de la API con las 18 funciones; build de la web y deploy con `swa deploy`; `GET /api/health` → `200` y smoke → **56/56** contra el dominio público; limpieza de usuarios de prueba.
+- **Verificación reportada por la herramienta:** el asistente propuso comandos y cambios de configuración, todos ejecutados desde la sesión; los resultados de Health y de la suite son observaciones reales de esas ejecuciones.
+- **No verificado:** experiencia real de un comprador abriendo el enlace en un celular, y el documento técnico, manual y video pendientes.
+
 ### 17-11-2026 — Enlaces públicos de solo lectura (GitHub Copilot en VS Code)
 
 - **Solicitud:** agregar `ShareLink`, endpoints de creación/estado/revocación y lectura pública, migración sincronizada con `db/init.sql`, ampliación de la suite de integración y documentación.

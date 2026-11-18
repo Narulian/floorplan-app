@@ -34,6 +34,19 @@
 - **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. La tabla de enlaces, los endpoints y la modificación del esquema Prisma los implementó FSUni el 17-11-2026 (véase la entrada siguiente).
 - **Pendiente:** recorrido guiado con superficie por recinto, manual y video. El botón Compartir, los endpoints y el despliegue en Azure quedaron resueltos en entradas posteriores.
 
+## 18-11-2026 — Despliegue con mismo origen en Azure
+
+- **Decisión:** publicar la web en un Azure Static Web App y vincular la Function App como backend, de modo que web y `/api/*` compartan `https://delightful-plant-05955d71e.4.azurestaticapps.net`. Se descartó usar dominios distintos (habría exigido CORS explícito y cookie `SameSite=None`).
+- **Motivo:** es la opción más simple y segura para el comprador remoto: no hay preflight CORS y la cookie de sesión sigue `HttpOnly` + `Secure` + `SameSite=Lax`.
+- **Ajustes necesarios y por qué:**
+  - La Function App se creó en Linux (`westus2`, Node 22, Consumption) con build remoto de Oryx. La primera versión en Windows no cargó las funciones y Linux Consumption no está disponible en Chile Central; la política de la suscripción solo permite regiones como `westus2`.
+  - `apps/api/package.json` lleva `postinstall: prisma generate`: Oryx ejecuta `npm install` y luego `tsc`, y sin el hook el cliente Prisma no existe y la compilación falla.
+  - El Static Web App se cambió a plan **Standard** porque "bring your own functions" no está disponible en el plan Free. El vínculo se hizo con `az staticwebapp functions link`.
+  - `apps/web/public/staticwebapp.config.json` aporta el `navigationFallback` del enrutador SPA.
+  - Firewall de MySQL con IP de desarrollo y `AllowAzureServices`; se eliminó la regla abierta temporal. TLS obligatorio (`require_secure_transport=ON`, `TLSv1.2/TLSv1.3`). CORS sigue configurado por `CORS_ORIGINS`, pero en producción no se usa porque no hay cruce de orígenes.
+- **Verificación ejecutada:** build remoto exitoso con las 18 funciones listadas; `GET /api/health` → `200` en el dominio del SWA; `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**; limpieza de los usuarios `@fsuni.test`. La Function App directa queda con autenticación "Azure Static Web Apps (Linked)" y no debe llamarse por separado.
+- **No verificado:** recorrido 3D del enlace público desde un celular real (el contrato HTTP sí se validó con la suite).
+
 ## 17-11-2026 — Enlaces públicos de solo lectura
 
 - **Decisión:** añadir `ShareLink` con `tokenHash`, `expiresAt` opcional y `revokedAt` opcional, y cuatro endpoints: gestión autenticada bajo `/api/v1/projects/{projectId}/share` y lectura pública en `/api/v1/shared/{token}`. El contrato se escribió primero en `docs/api.md`.

@@ -178,6 +178,7 @@ La cadena de conexión MySQL se configura mediante `DATABASE_URL` en el entorno 
 - La migración de `ShareLink` se aplicó el 17-11-2026 con `prisma migrate deploy`, después de exportar un respaldo lógico de datos y del registro de migraciones a una carpeta fuera del repositorio. `migrate status` confirma que la base está al día.
 - La API implementa autenticación, CRUD de proyectos y planos y enlaces compartidos. `scripts/api-smoke.ps1` ejecutó 56 comprobaciones contra ese servidor sin fallos; los usuarios `@fsuni.test` se eliminaron al terminar.
 - La web integrada se verificó en navegador el 13-11-2026: registro, creación de proyecto, autoguardado de un cambio, recarga desde MySQL y aislamiento entre dos cuentas. Falta probar el consumidor del enlace público.
+- Despliegue verificado el 18-11-2026: la Function App Linux se conecta a este MySQL con `require_secure_transport=ON` y `tls_version=TLSv1.2,TLSv1.3`; el firewall conserva las IP de desarrollo y `AllowAzureServices` (se eliminó la regla abierta temporal). `GET /api/health` y las 56 comprobaciones pasaron contra la URL pública bajo el mismo origen.
 
 ## Limitaciones conocidas
 

@@ -7,11 +7,14 @@
 
 | Entorno | URL |
 |---|---|
+| **Producción (web + API, mismo origen)** | `https://delightful-plant-05955d71e.4.azurestaticapps.net` |
 | Local | `http://localhost:7071/api` |
 | Rutas de negocio | `/api/v1/*` |
 | Comprobación de salud | `GET /api/health` (no consulta la base de datos) |
 
-Antes de arrancar la API hay que compilar: `pnpm --filter api build && pnpm dev:api`. `func start` carga las funciones desde `apps/api/dist`, que no se versiona.
+La URL de producción es el **Static Web App**: sirve la web y proxya `/api/*` a la Function App vinculada, de modo que la cookie `fp_session` viaja en el mismo origen (no hacen falta CORS ni `SameSite=None`). La Function App subyacente es `floorplan-api-fsuni`; después de vincularla, Azure le agrega autenticación "Azure Static Web Apps (Linked)" y **las peticiones directas a ella devuelven `400`**, así que el único cliente soportado es el dominio del Static Web App.
+
+Antes de arrancar la API en local hay que compilar: `pnpm --filter api build && pnpm dev:api`. `func start` carga las funciones desde `apps/api/dist`, que no se versiona.
 
 ## Sesión
 
@@ -186,3 +189,11 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - **Sin despliegue:** la API solo corre en el equipo de desarrollo, no en Azure.
 - Los enlaces compartidos no tienen límite de frecuencia de acceso y no permiten revocar sesiones ya abiertas por el visitante (solo bloquean accesos nuevos).
 - La suite de pruebas es un guion de integración manual; no está versionada como colección automatizada.
+
+## Despliegue verificado (18-11-2026)
+
+- API publicada en la Function App Linux `floorplan-api-fsuni` (Node 22, plan Consumption Y1, `westus2`), con build remoto de Oryx. `apps/api/package.json` incluye `postinstall: prisma generate` para que el cliente Prisma se genere en el servidor; sin ese hook, `tsc` falla en el build remoto.
+- Web publicada en el Static Web App `floorplan-web-fsuni` (plan **Standard**; el vínculo "bring your own functions" no está disponible en el plan Free). `apps/web/public/staticwebapp.config.json` define el `navigationFallback` para el enrutador SPA.
+- Firebase no interviene. Los secretos (`DATABASE_URL`, `SESSION_SECRET`) están como app settings de la Function App, nunca en el repositorio.
+- Firewall de MySQL: reglas con las IP de desarrollo y `AllowAzureServices`; se eliminó la regla abierta temporal. `require_secure_transport=ON` y `tls_version=TLSv1.2,TLSv1.3`.
+- Verificación ejecutada: `GET /api/health` → `200` en el dominio del SWA y `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **TOTAL=56 FALLOS=0**. Los usuarios `@fsuni.test` se eliminaron al terminar.

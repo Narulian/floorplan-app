@@ -8,7 +8,8 @@
 
 - **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con las migraciones inicial y de enlaces compartidos aplicadas. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual, CRUD de proyectos y planos y gestión de enlaces públicos de solo lectura (18 endpoints), con contraseñas en bcrypt, sesión en cookie HttpOnly con JWT y CORS con lista explícita de orígenes. Cada consulta privada filtra por el usuario dueño y responde `404` si el recurso es ajeno. La suite versionada pasó con 56 comprobaciones contra Azure MySQL.
 - **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada; `localStorage` queda para importar proyectos históricos y para el modo de prueba local. El flujo registro → crear/editar → recargar y el aislamiento entre cuentas se verificaron en navegador contra la API en ejecución.
-- **Pendiente:** desplegar la API y la web en Azure bajo el mismo origen, conectar la web a los enlaces compartidos, completar el documento técnico del Hito 2 y el manual y video del Hito 3.
+- **Despliegue verificado (18-11-2026):** API y web publicadas bajo el mismo origen en `https://delightful-plant-05955d71e.4.azurestaticapps.net`. El Static Web App sirve la web y proxya `/api/*` a la Function App de Azure, conectada al MySQL; `GET /api/health` devuelve `200` y la suite completa pasó con **56/56 comprobaciones** en ese dominio.
+- **Pendiente:** conectar la web a los enlaces compartidos, completar el documento técnico del Hito 2 y el manual y video del Hito 3.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -174,7 +175,7 @@ pnpm --filter web build
 - [Esquema de datos Prisma](apps/api/prisma/schema.prisma)
 - [Script SQL del esquema](db/init.sql)
 - [Historial de contribuciones de FSUni](https://github.com/Narulian/floorplan-app/commits?author=FSUni)
-- **Comprobaciones de integración:** [`scripts/api-smoke.ps1`](scripts/api-smoke.ps1) acepta `-Base` para apuntar a local o a la API publicada; usa correos `@fsuni.test` y debe ejecutarse solo contra bases de desarrollo. Borra los usuarios ficticios con `node apps/api/scripts/cleanup-test-users.mjs` desde `apps/api`.
+- **Comprobaciones de integración:** [`scripts/api-smoke.ps1`](scripts/api-smoke.ps1) acepta `-Base` para apuntar a local o a la API publicada; usa correos `@fsuni.test` y debe ejecutarse solo contra bases de desarrollo. Borra los usuarios ficticios con `node apps/api/scripts/cleanup-test-users.mjs` desde `apps/api`. Comando ya ejecutado en Azure: `powershell.exe -ExecutionPolicy Bypass -File scripts\api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api`.
 
 ## Alcance y licencias
 

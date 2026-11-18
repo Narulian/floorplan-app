@@ -28,7 +28,11 @@ function Call {
     $resp = $_.Exception.Response
     if ($null -eq $resp) { throw }
     $code = [int]$resp.StatusCode
-    $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+    $stream = $resp.GetResponseStream()
+    # Invoke-WebRequest deja el stream consumido en algunas respuestas (p. ej.
+    # 404 detrás del proxy de Static Web Apps); se rebobina antes de leerlo.
+    if ($stream.CanSeek) { $stream.Position = 0 }
+    $reader = New-Object System.IO.StreamReader($stream)
     return [pscustomobject]@{
       Status = $code; Body = $reader.ReadToEnd(); Headers = $resp.Headers
     }
