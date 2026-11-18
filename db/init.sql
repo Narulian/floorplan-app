@@ -6,7 +6,8 @@
 -- Este archivo es una copia legible del DDL. La migración canónica de Prisma
 -- está en:
 --   apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql
--- Si este archivo y la migración difieren, manda la migración.
+--   apps/api/prisma/migrations/20261117120000_add_share_links/migration.sql
+-- Si este archivo y las migraciones difieren, mandan las migraciones.
 --
 -- Elige UNA de las dos rutas:
 --   A) DataGrip / SQL manual: ejecuta este archivo una sola vez.
@@ -18,7 +19,7 @@
 -- Esta copia manual se mantiene sincronizada con la migración, pero no es la
 -- ruta que se ejecutó contra Azure.
 --
--- Nombres de tablas: este DDL escribe User, Project y Plan. Si el servidor usa
+-- Nombres de tablas: este DDL escribe User, Project, Plan y ShareLink. Si el servidor usa
 -- lower_case_table_names = 1 (es el caso del servidor de Azure, valor que solo
 -- se puede fijar al crear el servidor), MySQL guarda los nombres en minúsculas
 -- (user, project, plan). El valor por defecto depende del sistema operativo
@@ -80,5 +81,24 @@ ALTER TABLE `Project` ADD CONSTRAINT `Project_userId_fkey`
 
 -- AddForeignKey
 ALTER TABLE `Plan` ADD CONSTRAINT `Plan_projectId_fkey`
+    FOREIGN KEY (`projectId`) REFERENCES `Project`(`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- CreateTable (enlaces públicos de solo lectura)
+CREATE TABLE `ShareLink` (
+    `id` VARCHAR(191) NOT NULL,
+    `projectId` VARCHAR(191) NOT NULL,
+    `tokenHash` VARCHAR(64) NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `expiresAt` DATETIME(3) NULL,
+    `revokedAt` DATETIME(3) NULL,
+
+    UNIQUE INDEX `ShareLink_tokenHash_key`(`tokenHash`),
+    INDEX `ShareLink_projectId_idx`(`projectId`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `ShareLink` ADD CONSTRAINT `ShareLink_projectId_fkey`
     FOREIGN KEY (`projectId`) REFERENCES `Project`(`id`)
     ON DELETE CASCADE ON UPDATE CASCADE;

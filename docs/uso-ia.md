@@ -23,6 +23,18 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 17-11-2026 — Enlaces públicos de solo lectura (GitHub Copilot en VS Code)
+
+- **Solicitud:** agregar `ShareLink`, endpoints de creación/estado/revocación y lectura pública, migración sincronizada con `db/init.sql`, ampliación de la suite de integración y documentación.
+- **Generado o ajustado:**
+  - Contrato en `docs/api.md`, modelo `ShareLink` en `schema.prisma`, migración `20261117120000_add_share_links` y `db/init.sql`.
+  - `apps/api/src/functions/shares.ts`, `services/share.service.ts`, `repositories/share.repository.ts`, proyecciones en `selects.ts`, validadores `requiredShareToken` y `optionalFutureDate`, y `readOptionalJsonObject` en `http.ts`.
+  - `scripts/api-smoke.ps1` con 56 comprobaciones y `apps/api/scripts/cleanup-test-users.mjs`.
+  - Entradas nuevas en `docs/bitacora-decisiones.md` y actualización de `README.md` y `db/README-DB.md`.
+- **Verificación ejecutada por el estudiante:** `prisma validate`, `prisma generate`, `prisma migrate deploy` y `migrate status` contra Azure MySQL; `pnpm --filter api typecheck` y `pnpm --filter api build`; arranque de `func start` con las cuatro funciones nuevas; ejecución de `scripts/api-smoke.ps1` con `TOTAL=56 FALLOS=0`; limpieza de los usuarios `@fsuni.test`.
+- **Verificación reportada por la herramienta:** el asistente propuso el diseño y los fragmentos de código; todos los comandos anteriores se ejecutaron localmente y sus resultados se transcriben arriba.
+- **No verificado:** consumo desde la web, despliegue en Azure y comportamiento del enlace desde un celular real. El token se entrega en claro solo en la respuesta de creación; no se guarda en ningún archivo del repositorio.
+
 ### 17-11-2026 — Actualización desde GitHub, CORS y verificación tras el rebase
 
 - **Solicitud:** hacer `git pull` para incorporar los cambios del compañero sin sobrescribir el trabajo local, mantener CORS y continuar con los entregables del Hito 2.

@@ -20,7 +20,7 @@ flowchart TB
         NEGOCIO --> DATOS
     end
 
-    DB[("Azure Database for MySQL 8.4<br/>(servidor flexible, Chile Central)<br/>usuarios, proyectos y planos")]
+    DB[("Azure Database for MySQL 8.4<br/>(servidor flexible, Chile Central)<br/>usuarios, proyectos, planos y enlaces compartidos")]
     BLOB[("Azure Blob Storage<br/>fotos adjuntas a cada mueble")]
 
     WEB -- "HTTPS / JSON" --> RUTAS
@@ -42,7 +42,7 @@ flowchart TB
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | Rutas / Controladores | `apps/api/src/functions/` | Registro de la ruta en Azure Functions, lectura y validación de la petición, armado de la respuesta HTTP y de la cookie de sesión |
-| Lógica de Negocio | `apps/api/src/services/` | Credenciales, reglas de propiedad (404 si el recurso es ajeno), unicidad de correo, operaciones sobre proyectos y planos |
+| Lógica de Negocio | `apps/api/src/services/` | Credenciales, reglas de propiedad (404 si el recurso es ajeno), unicidad de correo, operaciones sobre proyectos, planos y enlaces compartidos |
 | Acceso a Datos | `apps/api/src/repositories/` | Único lugar que importa `prisma`; devuelve datos o `null`, sin conocer códigos HTTP |
 
 Los módulos transversales (`errors`, `http`, `session`, `validation`, `prisma`) viven en `apps/api/src/lib/` y no consultan la base por sí mismos, salvo `prisma.ts`, que solo expone el cliente.
@@ -60,6 +60,6 @@ Los módulos transversales (`errors`, `http`, `session`, `validation`, `prisma`)
 
 La propuesta comercial del Hito 1 definió Azure Database for PostgreSQL. Para el Hito 2, el equipo decidió cambiar a **MySQL** porque FSUni ya tiene experiencia con ese motor y se enfocará en la capa de datos. **DataGrip** de JetBrains es el cliente de administración, no el motor ni el proveedor de hosting.
 
-El proveedor quedó definido como **Azure Database for MySQL 8.4, servidor flexible** (`floorplan-dev-fsuni`, Chile Central, Burstable B1ms, 20 GiB, alta disponibilidad desactivada). La base `floorplan` tiene aplicada la migración inicial de `User`, `Project` y `Plan`, y la API ya persiste y recupera datos reales: las 33 comprobaciones de integración se ejecutaron contra ese servidor. La decisión y su trazabilidad quedan registradas en la bitácora de decisiones y en la tabla de trazabilidad del Hito 2.
+El proveedor quedó definido como **Azure Database for MySQL 8.4, servidor flexible** (`floorplan-dev-fsuni`, Chile Central, Burstable B1ms, 20 GiB, alta disponibilidad desactivada). La base `floorplan` tiene aplicadas la migración inicial de `User`, `Project` y `Plan` y la de `ShareLink` (17-11-2026), y la API ya persiste y recupera datos reales: las 56 comprobaciones de integración se ejecutaron contra ese servidor. La decisión y su trazabilidad quedan registradas en la bitácora de decisiones y en la tabla de trazabilidad del Hito 2.
 
-*Este diagrama refleja la arquitectura construida. El flujo Cliente ↔ API ↔ Base de Datos se verificó de extremo a extremo el 17-11-2026 en local: la web se autentica, crea y guarda proyectos y planos en Azure MySQL y los recupera al recargar. CORS se aplica en la API con una lista explícita de orígenes. La API aún no está desplegada en Azure y corre en el equipo de desarrollo.*
+*Este diagrama refleja la arquitectura construida. El flujo Cliente ↔ API ↔ Base de Datos se verificó de extremo a extremo el 17-11-2026 en local: la web se autentica, crea y guarda proyectos y planos en Azure MySQL y los recupera al recargar. Los enlaces públicos leen el plano más reciente sin cookie y guardan solo el hash del token. CORS se aplica en la API con una lista explícita de orígenes. La API aún no está desplegada en Azure y corre en el equipo de desarrollo.*

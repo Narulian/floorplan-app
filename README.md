@@ -6,9 +6,9 @@
 
 **Hitos 2 y 3 — backend, API y web integrada.**
 
-- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con la migración inicial aplicada. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual y CRUD de proyectos y planos (14 endpoints), con contraseñas en bcrypt, sesión en cookie HttpOnly con JWT y CORS con lista explícita de orígenes. Cada consulta filtra por el usuario dueño y responde `404` si el recurso es ajeno. El flujo completo se ejecutó contra el servidor de Azure con 33 comprobaciones exitosas.
+- **Backend:** hay un servidor MySQL 8.4 en Azure (Azure Database for MySQL, servidor flexible) con las migraciones inicial y de enlaces compartidos aplicadas. La API (Azure Functions v4) implementa registro, inicio y cierre de sesión, consulta de la sesión actual, CRUD de proyectos y planos y gestión de enlaces públicos de solo lectura (18 endpoints), con contraseñas en bcrypt, sesión en cookie HttpOnly con JWT y CORS con lista explícita de orígenes. Cada consulta privada filtra por el usuario dueño y responde `404` si el recurso es ajeno. La suite versionada pasó con 56 comprobaciones contra Azure MySQL.
 - **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada; `localStorage` queda para importar proyectos históricos y para el modo de prueba local. El flujo registro → crear/editar → recargar y el aislamiento entre cuentas se verificaron en navegador contra la API en ejecución.
-- **Pendiente:** desplegar la API y la web en Azure, crear la colección de pruebas y el documento técnico del Hito 2, y completar el manual y el video del Hito 3.
+- **Pendiente:** desplegar la API y la web en Azure bajo el mismo origen, conectar la web a los enlaces compartidos, completar el documento técnico del Hito 2 y el manual y video del Hito 3.
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -122,7 +122,7 @@ pnpm db:generate     # genera el cliente de Prisma
 pnpm db:migrate      # aplica las migraciones versionadas (prisma migrate deploy)
 ```
 
-La migración inicial ya se aplicó al servidor de desarrollo de Azure. No ejecutes migraciones en una base compartida sin autorización. El detalle de las dos rutas de creación de la base (DataGrip o Prisma Migrate) está en [`db/README-DB.md`](db/README-DB.md).
+Las migraciones `20261110120000_init_users_projects` y `20261117120000_add_share_links` ya se aplicaron al servidor de desarrollo de Azure (la segunda el 17-11-2026, tras un respaldo lógico). No ejecutes migraciones en una base compartida sin autorización. El detalle de las rutas de creación de la base (DataGrip o Prisma Migrate) está en [`db/README-DB.md`](db/README-DB.md).
 
 ### Ejecutar la aplicación web
 
@@ -174,7 +174,7 @@ pnpm --filter web build
 - [Esquema de datos Prisma](apps/api/prisma/schema.prisma)
 - [Script SQL del esquema](db/init.sql)
 - [Historial de contribuciones de FSUni](https://github.com/Narulian/floorplan-app/commits?author=FSUni)
-- **Colección de pruebas de API:** pendiente de creación.
+- **Comprobaciones de integración:** [`scripts/api-smoke.ps1`](scripts/api-smoke.ps1) acepta `-Base` para apuntar a local o a la API publicada; usa correos `@fsuni.test` y debe ejecutarse solo contra bases de desarrollo. Borra los usuarios ficticios con `node apps/api/scripts/cleanup-test-users.mjs` desde `apps/api`.
 
 ## Alcance y licencias
 

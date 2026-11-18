@@ -27,8 +27,9 @@ model Project {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  plans     Plan[]
+  updatedAt  DateTime @updatedAt
+  plans      Plan[]
+  shareLinks ShareLink[]
 
   @@index([userId, updatedAt])
 }
@@ -43,6 +44,21 @@ model Plan {
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+/// Enlace público de solo lectura. `tokenHash` guarda SHA-256 del token en
+/// hexadecimal; el token en claro se entrega una sola vez al crearlo y nunca
+/// se persiste. La revocación y la expiración son lógicas, no borran la fila.
+model ShareLink {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+  revokedAt DateTime?
 
   @@index([projectId])
 }

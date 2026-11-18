@@ -18,7 +18,7 @@ Antes de arrancar la API hay que compilar: `pnpm --filter api build && pnpm dev:
 - Al registrarse o iniciar sesión, el servidor firma un **JWT HS256** (librería `jose`) y lo envía en la cookie **`fp_session`** con `HttpOnly`, `SameSite=Lax`, `Path=/` y 7 días de vigencia. En Azure agrega `Secure`.
 - El cliente **nunca ve el token**: no hay que leer ni guardar nada. Basta con enviar cookies (`credentials: 'include'` en `fetch`).
 - `SameSite` se configura con `SESSION_COOKIE_SAME_SITE` (`Lax` por defecto). Si web y API quedan en dominios distintos, usa `None` (la API fuerza `Secure` y ambas deben ir por HTTPS).
-- `SESSION_SECRET` debe tener al menos 32 caracteres en `apps/api/local.settings.json`. Si falta, la API responde `500` al intentar crear o verificar una sesión.
+- `SESSION_SECRET` debe tener al menos 32 caracteres en `apps/api/local.settings.json`. Si falta, el registro y el login responden `500` al crear la sesión; una sesión existente se verifica como inválida (`401`).
 - `POST /auth/logout` borra la cookie, pero no revoca el token: uno copiado seguiría siendo válido hasta su expiración.
 
 ## CORS
@@ -65,12 +65,14 @@ Todas las respuestas de error tienen la misma forma:
 | `displayName` | 2–80 caracteres |
 | `name` (proyecto o plano) | 1–120 caracteres |
 | `data` (plano) | Objeto o arreglo JSON; se guarda en una columna `JSON` de MySQL |
+| `expiresAt` (compartir) | ISO 8601 con zona horaria; debe ser una fecha futura; se admite `null` |
+| `token` (compartido) | 43 caracteres base64url (`A-Z a-z 0-9 - _`), resultante de 32 bytes aleatorios |
 
 Los espacios al inicio y al final se recortan. El cuerpo de la petición no puede superar 1 MB.
 
 ## Endpoints
 
-15 rutas de negocio más el health check.
+18 rutas de negocio más el health check.
 
 ### Autenticación
 
@@ -105,13 +107,39 @@ Los espacios al inicio y al final se recortan. El cuerpo de la petición no pued
 
 El listado y la creación de planos viven bajo el proyecto para verificar la propiedad en una sola consulta. La lectura, actualización y borrado usan el id del plano y validan la cadena plano → proyecto → usuario.
 
-### Enlaces públicos de solo lectura
+### Enlaces compartidos de solo lectura
+
+Un enlace público permite a un comprador remoto recorrer la propiedad en 3D sin tener cuenta. La gestión exige sesión y ser dueño del proyecto; la lectura es anónima.
 
 | Método | Ruta | Sesión | Descripción |
 |---|---|---|---|
-| GET | `/api/v1/shared/{token}` | No | Devuelve una propiedad y su plano para visualización pública, sin permitir edición. |
+| POST | `/api/v1/projects/{projectId}/share` | Sí | Crea o regenera el enlace → `201` |
+| GET | `/api/v1/projects/{projectId}/share` | Sí | Estado del enlace, nunca devuelve el token → `200` |
+| DELETE | `/api/v1/projects/{projectId}/share` | Sí | Revoca el enlace → `204` |
+| GET | `/api/v1/shared/{token}` | No | Proyecto y plano más reciente → `200` |
 
-La respuesta exitosa tiene la forma `{ "project": { "name": string }, "plan": { "name": string, "data": FloorPlan, "updatedAt": string } }`. El cliente no envía cookies para esta ruta. Si el token no existe, fue revocado o venció, el servicio responde `404` con el mismo mensaje en los tres casos, para no revelar el estado del enlace. El token solo se usa como parte de la ruta para abrir el visor; no se registra ni se guarda en `localStorage`. **Estado al 19-11-2026:** contrato definido; el handler de esta ruta aún está pendiente en la API.
+`POST` admite cuerpo vacío, `{}` o `{ "expiresAt": "2026-11-26T00:00:00Z" }`. La fecha debe estar en formato ISO 8601 con zona horaria y ser futura; si se omite, `expiresAt` queda `null` y el enlace no caduca. Si ya hay un enlace activo, se revoca y se crea uno nuevo, de modo que el token anterior deja de funcionar. La respuesta es `{ "token", "createdAt", "expiresAt" }` y **el token se entrega únicamente en esa respuesta**: no se puede recuperar después con la `GET` de gestión.
+
+`GET /api/v1/projects/{projectId}/share` devuelve `{ "active": boolean, "createdAt": string|null, "expiresAt": string|null }`. Si no existe ningún enlace, `active` es `false` y las fechas son `null`. Un enlace vencido o revocado figura con `active: false` y sus fechas. `DELETE` es idempotente: revoca el enlace activo y devuelve `204` aunque ya no hubiera uno.
+
+`GET /api/v1/shared/{token}` valida primero el formato del token (43 caracteres base64url) y responde solo:
+
+```json
+{
+  "project": { "name": "Mi casa" },
+  "plan": {
+    "name": "Planta baja",
+    "data": { "width": 8, "height": 6 },
+    "updatedAt": "2026-11-17T12:00:00.000Z"
+  }
+}
+```
+
+El token se genera con `crypto.randomBytes(32)` en base64url (256 bits de entropía) y en MySQL solo se almacena `SHA-256(token)` en hexadecimal: la base de datos nunca guarda el token en claro. Un token inexistente, revocado o vencido produce **el mismo `404` y el mismo mensaje** `{ "error": "Enlace no encontrado" }`; uno malformado produce `400`. La respuesta pública incluye `Cache-Control: no-store` y no expone `userId`, correos, ids internos, hashes ni otros planos. El enlace sigue siempre el plano más reciente del proyecto: si el dueño guarda cambios, el visitante los ve al recargar; si el proyecto aún no tiene planos, la respuesta es el mismo `404` uniforme.
+
+**Atención:** `plan.data` es el `FloorPlan` completo. Si contiene fotos incrustadas como data URL, cualquier persona con el enlace podrá verlas. Solo se admite `GET` en `/shared/{token}`; los demás métodos (excepto el preflight `OPTIONS` de CORS) responden `404` del host.
+
+El visor público de la web se sirve en `/ver/:token` y llama a esta lectura con `credentials: 'omit'`: no envía cookies, no registra el token en consola y no lo guarda en `localStorage`. Es una escena 3D de solo lectura que no usa el estado editable del editor.
 
 ## Ejemplo completo (PowerShell)
 
@@ -156,4 +184,5 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - **Sin recuperación de contraseña.**
 - **Sin revocación de sesión:** el logout solo borra la cookie.
 - **Sin despliegue:** la API solo corre en el equipo de desarrollo, no en Azure.
+- Los enlaces compartidos no tienen límite de frecuencia de acceso y no permiten revocar sesiones ya abiertas por el visitante (solo bloquean accesos nuevos).
 - La suite de pruebas es un guion de integración manual; no está versionada como colección automatizada.

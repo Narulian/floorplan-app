@@ -78,3 +78,31 @@ export function requiredPlanData(value: unknown): unknown {
   }
   return value
 }
+
+/** 32 bytes aleatorios en base64url sin padding: exactamente 43 caracteres. */
+const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
+
+/** Valida el token públicamente compartido antes de consultar la base. */
+export function requiredShareToken(value: unknown): string {
+  if (typeof value !== 'string' || !SHARE_TOKEN_PATTERN.test(value)) {
+    throw badRequest('El campo "token" no tiene un formato válido')
+  }
+  return value
+}
+
+const ISO_DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** Caducidad opcional de un enlace: ausente o `null` equivale a "no caduca". */
+export function optionalFutureDate(value: unknown, field: string): Date | null {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (typeof value !== 'string' || !ISO_DATETIME_PATTERN.test(value)) {
+    throw badRequest(`El campo "${field}" debe ser una fecha ISO 8601 con zona horaria`)
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+    throw badRequest(`El campo "${field}" debe ser una fecha futura`)
+  }
+  return date
+}

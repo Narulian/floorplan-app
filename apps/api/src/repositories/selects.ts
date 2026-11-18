@@ -25,3 +25,22 @@ export const planSummarySelect = {
   createdAt: true,
   updatedAt: true,
 } as const
+
+/** Estado del enlace para el dueño; nunca incluye el hash ni el token. */
+export const shareSummarySelect = {
+  id: true,
+  createdAt: true,
+  expiresAt: true,
+  revokedAt: true,
+} as const
+
+/** Proyecciones públicas: solo lo que el visitante del enlace necesita ver. */
+export const sharedProjectSelect = {
+  name: true,
+} as const
+
+export const sharedPlanSelect = {
+  name: true,
+  data: true,
+  updatedAt: true,
+} as const

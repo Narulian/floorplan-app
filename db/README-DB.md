@@ -23,11 +23,12 @@ El nombre del servidor, los rangos de IP autorizados y las credenciales no se es
 
 | Archivo | Para qué sirve |
 |---|---|
-| [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) | Modelo canónico de Prisma (`User`, `Project`, `Plan`). |
-| [`apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql`](../apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql) | Migración inicial que usa `prisma migrate deploy`. Es la que se aplicó en Azure. |
-| [`db/init.sql`](init.sql) | Copia del DDL para ejecutar manualmente desde DataGrip en una base vacía. |
+| [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) | Modelo canónico de Prisma (`User`, `Project`, `Plan`, `ShareLink`). |
+| [`apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql`](../apps/api/prisma/migrations/20261110120000_init_users_projects/migration.sql) | Migración inicial que usa `prisma migrate deploy`. Aplicada en Azure el 12-11-2026. |
+| [`apps/api/prisma/migrations/20261117120000_add_share_links/migration.sql`](../apps/api/prisma/migrations/20261117120000_add_share_links/migration.sql) | Añade `ShareLink` para los enlaces públicos de solo lectura. Aplicada en Azure el 17-11-2026 tras respaldo. |
+| [`db/init.sql`](init.sql) | Copia del DDL de ambas migraciones para ejecutar manualmente desde DataGrip en una base vacía. |
 
-`db/init.sql` y la migración de Prisma contienen el mismo esquema. Si cambias el modelo, actualiza el `schema.prisma`, genera una nueva migración y sincroniza el script manual; no edites solo uno de los dos. Si difieren, manda la migración.
+`db/init.sql` y las migraciones de Prisma contienen el mismo esquema. Si cambias el modelo, actualiza el `schema.prisma`, genera una nueva migración y sincroniza el script manual; no edites solo uno de los dos. Si difieren, mandan las migraciones.
 
 ## Requisito previo: un servidor MySQL
 
@@ -126,12 +127,13 @@ Después puedes usar `pnpm db:generate` con normalidad.
 | `User` | `id`, `email` único, `passwordHash`, `displayName`, fechas | La contraseña se guarda solo como hash bcrypt (12 rondas), nunca en texto plano. |
 | `Project` | `id`, `userId`, `name`, fechas | Cada proyecto pertenece a un único usuario. `userId` tiene índice junto a `updatedAt`. |
 | `Plan` | `id`, `projectId`, `name`, `data` JSON, fechas | El contenido del plano vive en `data`; la propiedad se hereda del proyecto. |
+| `ShareLink` | `id`, `projectId`, `tokenHash` único, `createdAt`, `expiresAt?`, `revokedAt?` | `tokenHash` guarda `SHA-256(token)` en hexadecimal; el token en claro nunca se persiste. La revocación y la caducidad son lógicas. |
 
 Además existe la tabla `_prisma_migrations`, que Prisma usa para registrar las migraciones aplicadas.
 
-Las relaciones usan `ON DELETE CASCADE`: al borrar un usuario se borran sus proyectos y, al borrar un proyecto, sus planes.
+Las relaciones usan `ON DELETE CASCADE`: al borrar un usuario se borran sus proyectos y, al borrar un proyecto, sus planes y sus enlaces compartidos.
 
-En el servidor de Azure los nombres aparecen en minúsculas (`user`, `project`, `plan`) porque usa `lower_case_table_names = 1`, valor que solo se puede elegir al crear el servidor. Prisma funciona igual con ambas capitalizaciones.
+En el servidor de Azure los nombres aparecen en minúsculas (`user`, `project`, `plan`, `sharelink`) porque usa `lower_case_table_names = 1`, valor que solo se puede elegir al crear el servidor. Prisma funciona igual con ambas capitalizaciones.
 
 ## Aislamiento entre usuarios
 
@@ -173,8 +175,9 @@ La cadena de conexión MySQL se configura mediante `DATABASE_URL` en el entorno 
 
 - `prisma validate` y `prisma migrate diff` se ejecutaron correctamente sobre el esquema actual.
 - La migración inicial se aplicó a una instancia real de Azure Database for MySQL (12-11-2026): existen las tablas `user`, `project`, `plan` y `_prisma_migrations`, con ambas llaves foráneas activas.
-- La API ya implementa autenticación y CRUD de proyectos y planos. El flujo completo (registro, login, CRUD, aislamiento entre usuarios y borrado en cascada) se ejecutó contra ese servidor con 33 comprobaciones exitosas. Los datos de prueba se eliminaron al terminar.
-- La web integrada se verificó en navegador el 13-11-2026: registro, creación de proyecto, autoguardado de un cambio, recarga desde MySQL y aislamiento entre dos cuentas.
+- La migración de `ShareLink` se aplicó el 17-11-2026 con `prisma migrate deploy`, después de exportar un respaldo lógico de datos y del registro de migraciones a una carpeta fuera del repositorio. `migrate status` confirma que la base está al día.
+- La API implementa autenticación, CRUD de proyectos y planos y enlaces compartidos. `scripts/api-smoke.ps1` ejecutó 56 comprobaciones contra ese servidor sin fallos; los usuarios `@fsuni.test` se eliminaron al terminar.
+- La web integrada se verificó en navegador el 13-11-2026: registro, creación de proyecto, autoguardado de un cambio, recarga desde MySQL y aislamiento entre dos cuentas. Falta probar el consumidor del enlace público.
 
 ## Limitaciones conocidas
 

@@ -9,13 +9,11 @@
 - **Alternativas evaluadas:** reutilizar el editor con una bandera de solo lectura (descartada: deja el historial, el autosave y los controles de edición al alcance del visitante) y exigir una cuenta al comprador (descartada: contradice el caso de uso de un cliente remoto que solo mira).
 - **Aplicación:**
   - `apps/web/src/lib/api/sharedPlanClient.ts` valida la respuesta en ejecución y traduce los errores a mensajes para el usuario (enlace no disponible, sin conexión); el token no se escribe en la consola ni en los mensajes. Pruebas en `sharedPlanClient.test.ts`.
-  - `SharedPlanScreen.tsx` y `sharedPlanScreen.css`: nombre de la propiedad, selector Orbital/Primera persona, volver al inicio y estados de carga y error con los componentes reutilizables. [Confirmar: etiqueta noindex y uso de TouchControls.]
-  - `App.tsx` registra la ruta pública.
-  - [Describir el cambio en `package.json`, `apps/web/package.json` y `pnpm-lock.yaml`: qué paquete o script se agregó, con qué versión y por qué.]
-  - `docs/api.md` documenta el contrato del endpoint público como contrato esperado.
-- **Verificación ejecutada:** [pegar del resumen de Copilot: `pnpm test` (N pruebas), `pnpm typecheck` y `pnpm --filter web build`].
-- **No verificado:** el endpoint `GET /api/v1/shared/{token}` todavía no existe en la API (lo implementa FSUni), por lo que el visor solo se ejercitó con respuestas simuladas; tampoco se probó en un celular real. [Actualizar si ya se probó.]
-- **Pendiente:** botón Compartir en el editor, tabla de enlaces y endpoints en la API, y despliegue en Azure.
+  - `SharedPlanScreen.tsx` y `sharedPlanScreen.css`: nombre de la propiedad, selector Orbital/Primera persona, volver al inicio y estados de carga y error con los componentes reutilizables. La escena no usa el estado editable ni escribe en `localStorage`.
+  - `App.tsx` registra la ruta pública fuera de los proveedores privados.
+  - `docs/api.md` documenta el contrato del endpoint público, implementado en la API según la entrada del 17-11-2026.
+- **Verificación:** no se registraron resultados de pruebas en el commit original; las pruebas del cliente, el typecheck y el build se ejecutan sobre el árbol integrado antes del push y se registran en `docs/uso-ia.md`.
+- **No verificado:** el uso del visor desde un celular real.
 
 ## 19-11-2026 — Control táctil en primera persona
 
@@ -24,17 +22,34 @@
 - **Aplicación:**
   - `TouchControls.tsx` y `touchControls.css` (componente reutilizable), integrados en `FirstPersonView.tsx`, `Scene3D.tsx` y `Editor3DScreen.tsx`, con ajustes de estilo en `editorWorkspace.css`.
   - `packages/shared/src/floorplan/navigation.ts` con su prueba en `navigation.test.ts` (zona muerta y saturación del joystick).
-  - [Confirmar: la altura de la cámara sigue fija en `EYE_HEIGHT_M` y el movimiento usa la misma colisión con muros que las flechas. Anotar los ajustes de rendimiento que haya hecho Copilot, por ejemplo el límite de `devicePixelRatio`.]
-- **Verificación ejecutada:** [pegar del resumen de Copilot].
-- **No verificado:** [completar tras probar en el Redmi 9: fluidez, rotación vertical y horizontal, y uso simultáneo del joystick y la mirada].
+  - La cámara conserva la altura fija `EYE_HEIGHT_M` y la misma colisión con muros que las flechas; la escena mantiene el límite de `devicePixelRatio`.
+- **Verificación:** no se registraron resultados de pruebas en el commit original; las pruebas de `navigation.test.ts`, el typecheck y el build se ejecutan sobre el árbol integrado antes del push.
+- **No verificado:** fluidez, rotación horizontal y vertical, y uso simultáneo del joystick y la mirada en un celular real.
 
 ## 17-11-2026 — Replanteo hacia visor de propiedades para inmobiliarias
 
 - **Decisión:** Floorplan Studio pasó a ofrecerse a inmobiliarias como alternativa para compradores que no pueden visitar la propiedad: la inmobiliaria publica una tipología y el comprador la recorre en 3D desde un enlace de solo lectura, principalmente en el celular. La edición de muros se conservó como herramienta de autoría para casos no estándar y ampliaciones. Esta entrada reemplaza lo dispuesto el 12-11-2026, que dejaba fuera de alcance los enlaces compartibles y la modificación del esquema Prisma.
 - **Motivo:** la construcción de casas y departamentos es en su mayoría estándar, por lo que el valor para el cliente está en recorrer y dimensionar la propiedad, no en construir muros. El segmento no contradice el Hito 1, que ya incluía a los corredores de propiedades.
 - **Alternativas evaluadas:** modo calco (pasó a hoja de ruta: con la carga de modelos a cargo del equipo, las plantillas bastan para la demostración); segundo piso real en 3D (hoja de ruta: exige cambiar el modelo compartido y el esquema); variantes y comparación de terminaciones (hoja de ruta).
-- **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. Los enlaces requieren una tabla nueva y endpoints en la API, a cargo de FSUni, con la modificación del esquema Prisma autorizada solo para ese fin. [Confirmar con FSUni.]
-- **Pendiente:** endpoints y tabla de enlaces, botón Compartir, recorrido guiado con superficie por recinto, despliegue en Azure, manual y video.
+- **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. La tabla de enlaces, los endpoints y la modificación del esquema Prisma los implementó FSUni el 17-11-2026 (véase la entrada siguiente).
+- **Pendiente:** recorrido guiado con superficie por recinto, manual y video. El botón Compartir, los endpoints y el despliegue en Azure quedaron resueltos en entradas posteriores.
+
+## 17-11-2026 — Enlaces públicos de solo lectura
+
+- **Decisión:** añadir `ShareLink` con `tokenHash`, `expiresAt` opcional y `revokedAt` opcional, y cuatro endpoints: gestión autenticada bajo `/api/v1/projects/{projectId}/share` y lectura pública en `/api/v1/shared/{token}`. El contrato se escribió primero en `docs/api.md`.
+- **Motivo:**
+  - La app se ofrecerá a inmobiliarias: un comprador remoto necesita abrir un enlace sin cuenta ni cookie y recorrer el plano en 3D desde el celular.
+  - Guardar solo `SHA-256(token)` evita que un volcado de la base permita suplantar enlaces; el token de 256 bits se entrega una única vez y no se puede recuperar con la `GET` de gestión.
+  - Un `404` idéntico para token inexistente, revocado o vencido impide distinguir estados del enlace; el formato inválido sí se responde `400` porque no revela información del recurso.
+  - Regenerar revoca el enlace anterior en la misma transacción: así solo un token es válido a la vez.
+  - `expiresAt` se recibe opcionalmente en el cuerpo del `POST` y se valida como ISO 8601 futura; sin valor, el enlace no caduca.
+- **Aplicación:**
+  - Nueva migración `20261117120000_add_share_links` y `db/init.sql` sincronizado. La migración inicial no se modificó.
+  - Capas respetadas: `functions/shares.ts` → `services/share.service.ts` → `repositories/share.repository.ts`, con proyecciones públicas en `repositories/selects.ts`. El token se valida antes de consultar la base.
+  - La respuesta pública devuelve solo `project.name` y `plan.{name,data,updatedAt}` del plano más reciente, con `Cache-Control: no-store`; nunca ids, correos ni hashes.
+  - Suite versionada `scripts/api-smoke.ps1` (56 comprobaciones) y limpieza `apps/api/scripts/cleanup-test-users.mjs`.
+- **Verificación ejecutada:** respaldo lógico previo en `C:\Users\ferna\AppData\Local\Temp\opencode\backups\`; `prisma migrate deploy` aplicó la migración en Azure MySQL y `migrate status` dice `Database schema is up to date`; `prisma validate` y `generate` correctos; `pnpm --filter api typecheck` y `build` sin errores; API local con las 4 funciones registradas; **56/56 comprobaciones** contra Azure MySQL, con borrado de los dos usuarios `@fsuni.test` al terminar.
+- **No verificado en su momento:** la web consumiendo estos endpoints y el despliegue en Azure. El despliegue y el smoke de la API se verificaron el 18-11-2026 (entrada correspondiente); el consumo desde la web se integra y verifica en esta sesión.
 
 ## 17-11-2026 — CORS en la API e integración de los commits del compañero
 
