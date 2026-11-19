@@ -2,6 +2,40 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 19-11-2026 — Visor público de solo lectura en /ver/:token
+
+- **Decisión:** la propiedad se muestra al comprador en una ruta pública `/ver/:token`, fuera de las rutas protegidas, que consulta `GET /api/v1/shared/{token}` sin cookies (`credentials: 'omit'`) y dibuja el plano en una escena 3D de solo lectura. La escena no usa el estado editable de `ProjectContext`: no hay historial, autosave, `localStorage`, selección ni arrastre de muebles.
+- **Motivo:** el producto se orientó a inmobiliarias (véase la entrada del 17-11-2026) y el comprador no tiene cuenta ni debe poder alterar el plano. Un endpoint público sin cookie, además, evita depender de cookies de terceros si la web y la API quedan en dominios distintos.
+- **Alternativas evaluadas:** reutilizar el editor con una bandera de solo lectura (descartada: deja el historial, el autosave y los controles de edición al alcance del visitante) y exigir una cuenta al comprador (descartada: contradice el caso de uso de un cliente remoto que solo mira).
+- **Aplicación:**
+  - `apps/web/src/lib/api/sharedPlanClient.ts` valida la respuesta en ejecución y traduce los errores a mensajes para el usuario (enlace no disponible, sin conexión); el token no se escribe en la consola ni en los mensajes. Pruebas en `sharedPlanClient.test.ts`.
+  - `SharedPlanScreen.tsx` y `sharedPlanScreen.css`: nombre de la propiedad, selector Orbital/Primera persona, volver al inicio y estados de carga y error con los componentes reutilizables. [Confirmar: etiqueta noindex y uso de TouchControls.]
+  - `App.tsx` registra la ruta pública.
+  - [Describir el cambio en `package.json`, `apps/web/package.json` y `pnpm-lock.yaml`: qué paquete o script se agregó, con qué versión y por qué.]
+  - `docs/api.md` documenta el contrato del endpoint público como contrato esperado.
+- **Verificación ejecutada:** [pegar del resumen de Copilot: `pnpm test` (N pruebas), `pnpm typecheck` y `pnpm --filter web build`].
+- **No verificado:** el endpoint `GET /api/v1/shared/{token}` todavía no existe en la API (lo implementa FSUni), por lo que el visor solo se ejercitó con respuestas simuladas; tampoco se probó en un celular real. [Actualizar si ya se probó.]
+- **Pendiente:** botón Compartir en el editor, tabla de enlaces y endpoints en la API, y despliegue en Azure.
+
+## 19-11-2026 — Control táctil en primera persona
+
+- **Decisión:** en dispositivos táctiles la primera persona se controla con un joystick virtual (movimiento) y el arrastre de un dedo (mirada), sin `PointerLockControls`. En escritorio se mantuvieron las flechas y el mouse. La conversión del desplazamiento del joystick en un vector de movimiento quedó como función pura en `packages/shared`.
+- **Motivo:** un comprador remoto probablemente abrirá el enlace desde el celular, donde no existen el cursor bloqueado ni las flechas del teclado.
+- **Aplicación:**
+  - `TouchControls.tsx` y `touchControls.css` (componente reutilizable), integrados en `FirstPersonView.tsx`, `Scene3D.tsx` y `Editor3DScreen.tsx`, con ajustes de estilo en `editorWorkspace.css`.
+  - `packages/shared/src/floorplan/navigation.ts` con su prueba en `navigation.test.ts` (zona muerta y saturación del joystick).
+  - [Confirmar: la altura de la cámara sigue fija en `EYE_HEIGHT_M` y el movimiento usa la misma colisión con muros que las flechas. Anotar los ajustes de rendimiento que haya hecho Copilot, por ejemplo el límite de `devicePixelRatio`.]
+- **Verificación ejecutada:** [pegar del resumen de Copilot].
+- **No verificado:** [completar tras probar en el Redmi 9: fluidez, rotación vertical y horizontal, y uso simultáneo del joystick y la mirada].
+
+## 17-11-2026 — Replanteo hacia visor de propiedades para inmobiliarias
+
+- **Decisión:** Floorplan Studio pasó a ofrecerse a inmobiliarias como alternativa para compradores que no pueden visitar la propiedad: la inmobiliaria publica una tipología y el comprador la recorre en 3D desde un enlace de solo lectura, principalmente en el celular. La edición de muros se conservó como herramienta de autoría para casos no estándar y ampliaciones. Esta entrada reemplaza lo dispuesto el 12-11-2026, que dejaba fuera de alcance los enlaces compartibles y la modificación del esquema Prisma.
+- **Motivo:** la construcción de casas y departamentos es en su mayoría estándar, por lo que el valor para el cliente está en recorrer y dimensionar la propiedad, no en construir muros. El segmento no contradice el Hito 1, que ya incluía a los corredores de propiedades.
+- **Alternativas evaluadas:** modo calco (pasó a hoja de ruta: con la carga de modelos a cargo del equipo, las plantillas bastan para la demostración); segundo piso real en 3D (hoja de ruta: exige cambiar el modelo compartido y el esquema); variantes y comparación de terminaciones (hoja de ruta).
+- **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. Los enlaces requieren una tabla nueva y endpoints en la API, a cargo de FSUni, con la modificación del esquema Prisma autorizada solo para ese fin. [Confirmar con FSUni.]
+- **Pendiente:** endpoints y tabla de enlaces, botón Compartir, recorrido guiado con superficie por recinto, despliegue en Azure, manual y video.
+
 ## 17-11-2026 — CORS en la API e integración de los commits del compañero
 
 - **Decisión:** conservar la implementación web que el compañero subió a `origin/main` (repositorios API/localStorage, importación de proyectos antiguos, modo presentación 3D y autenticación con pantallas propias) y conservar de nuestro trabajo los cambios de API que no existían en el remoto: CORS, `SameSite` configurable y `health` envuelto por `handle`.

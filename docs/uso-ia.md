@@ -106,6 +106,27 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 19-11-2026 — Visor público de solo lectura (GitHub Copilot en VS Code)
+
+- **Solicitud:** crear la ruta pública `/ver/:token` con un cliente sin cookies, una escena 3D de solo lectura y estados de carga y error, sin modificar `apps/api`, `packages/shared` ni el estado editable.
+- **Generado o ajustado:** (commit `cc73050`) `sharedPlanClient.ts` y su prueba, `SharedPlanScreen.tsx`, `sharedPlanScreen.css`, la ruta en `App.tsx`, [cambio en `package.json` y `pnpm-lock.yaml`] y el contrato esperado del endpoint en `docs/api.md`.
+- **Verificación ejecutada por la herramienta:** [pegar los resultados reales de `pnpm test`, `pnpm typecheck` y `pnpm --filter web build`].
+- **No verificado:** el visor contra la API real (el endpoint aún no existe) y su uso en un celular. [Actualizar.]
+- **Revisión humana:** [qué revisaste del código, por ejemplo que la escena no use el estado editable ni guarde nada en `localStorage`].
+
+### 19-11-2026 — Control táctil en primera persona (GitHub Copilot en VS Code)
+
+- **Solicitud:** agregar joystick virtual y mirada por arrastre en la primera persona, sin romper teclado ni mouse, con la lógica numérica en `packages/shared` y sus pruebas.
+- **Generado o ajustado:** (commit `0b52179`) `TouchControls.tsx`, `touchControls.css`, `FirstPersonView.tsx`, `Scene3D.tsx`, `Editor3DScreen.tsx`, `editorWorkspace.css`, `packages/shared/src/floorplan/navigation.ts` y `navigation.test.ts`.
+- **Verificación ejecutada por la herramienta:** [pegar resultados reales].
+- **No verificado:** [completar tras la prueba en el Redmi 9].
+
+### 19-11-2026 — Actualización del prompt maestro (GitHub Copilot en VS Code)
+
+- **Solicitud:** actualizar `prompt-app-planos-3d.md` con el enfoque inmobiliario, el visor de solo lectura y la nueva regla sobre el esquema Prisma, sin tocar código.
+- **Generado o ajustado:** `prompt-app-planos-3d.md` [y `.github/copilot-instructions.md`, si lo creaste] (commit `[hash]` cuando lo hagas).
+- **Verificación:** cambio solo documental; no se ejecutaron pruebas.
+
 ### 13-11-2026 — Autenticación web y modo de prueba local
 
 - **Responsable:** Ilian.
