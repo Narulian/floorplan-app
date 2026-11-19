@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProjectProvider } from './context/ProjectContext'
 import ProtectedRoute from './routes/ProtectedRoute'
@@ -11,13 +11,24 @@ const LoginScreen = lazy(() => import('./routes/LoginScreen'))
 const RegisterScreen = lazy(() => import('./routes/RegisterScreen'))
 const Editor2DScreen = lazy(() => import('./routes/editor-2d/Editor2DScreen'))
 const Editor3DScreen = lazy(() => import('./routes/editor-3d/Editor3DScreen'))
+const SharedPlanScreen = lazy(() => import('./routes/SharedPlanScreen'))
 
-export default function App() {
+function PrivateProviders() {
   return (
     <AuthProvider>
       <ProjectProvider>
-        <Suspense fallback={<main className="route-loading">Abriendo tu espacio…</main>}>
-          <Routes>
+        <Outlet />
+      </ProjectProvider>
+    </AuthProvider>
+  )
+}
+
+export default function App() {
+  return (
+    <Suspense fallback={<main className="route-loading">Abriendo tu espacio…</main>}>
+      <Routes>
+        <Route path="/ver/:token" element={<SharedPlanScreen />} />
+        <Route element={<PrivateProviders />}>
             <Route path="/login" element={<LoginScreen />} />
             <Route path="/register" element={<RegisterScreen />} />
             <Route path="/tutorial" element={<TutorialScreen />} />
@@ -26,9 +37,8 @@ export default function App() {
             <Route path="/editor-2d" element={<ProtectedRoute><Editor2DScreen /></ProtectedRoute>} />
             <Route path="/editor-3d" element={<ProtectedRoute><Editor3DScreen /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </ProjectProvider>
-    </AuthProvider>
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }

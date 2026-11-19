@@ -1,7 +1,7 @@
 # API — Floorplan Studio
 
 > Backend del Hito 2: Azure Functions v4 (Node/TypeScript) + Prisma ORM + MySQL 8.4.
-> Última actualización: **13-11-2026**.
+> Última actualización: **19-11-2026**.
 
 ## URL base
 
@@ -70,7 +70,7 @@ Los espacios al inicio y al final se recortan. El cuerpo de la petición no pued
 
 ## Endpoints
 
-14 rutas de negocio más el health check.
+15 rutas de negocio más el health check.
 
 ### Autenticación
 
@@ -104,6 +104,14 @@ Los espacios al inicio y al final se recortan. El cuerpo de la petición no pued
 | DELETE | `/api/v1/plans/{planId}` | Elimina el plano (`204`) |
 
 El listado y la creación de planos viven bajo el proyecto para verificar la propiedad en una sola consulta. La lectura, actualización y borrado usan el id del plano y validan la cadena plano → proyecto → usuario.
+
+### Enlaces públicos de solo lectura
+
+| Método | Ruta | Sesión | Descripción |
+|---|---|---|---|
+| GET | `/api/v1/shared/{token}` | No | Devuelve una propiedad y su plano para visualización pública, sin permitir edición. |
+
+La respuesta exitosa tiene la forma `{ "project": { "name": string }, "plan": { "name": string, "data": FloorPlan, "updatedAt": string } }`. El cliente no envía cookies para esta ruta. Si el token no existe, fue revocado o venció, el servicio responde `404` con el mismo mensaje en los tres casos, para no revelar el estado del enlace. El token solo se usa como parte de la ruta para abrir el visor; no se registra ni se guarda en `localStorage`. **Estado al 19-11-2026:** contrato definido; el handler de esta ruta aún está pendiente en la API.
 
 ## Ejemplo completo (PowerShell)
 

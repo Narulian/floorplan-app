@@ -1,0 +1,131 @@
+.shared-plan-viewer {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #edf4f0;
+  color: #123b4a;
+}
+
+.shared-plan-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 82px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #d5e2dc;
+  background: #fff;
+}
+
+.shared-plan-heading {
+  min-width: 0;
+}
+
+.shared-plan-heading > span {
+  color: #78918d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.shared-plan-heading h1 {
+  overflow: hidden;
+  margin: 3px 0 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-plan-heading p {
+  margin: 2px 0 0;
+  color: #78918d;
+  font-size: 12px;
+}
+
+.shared-plan-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shared-plan-controls button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d5e2dc;
+  border-radius: 5px;
+  background: #fff;
+  color: #58717a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.shared-plan-controls button[aria-pressed='true'] {
+  border-color: #315f5a;
+  background: #edf4f0;
+  color: #123b4a;
+  font-weight: 600;
+}
+
+.shared-plan-controls button:focus-visible {
+  outline: 2px solid #e17d52;
+  outline-offset: 2px;
+}
+
+.shared-plan-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.shared-plan-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shared-plan-state {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f7faf8;
+}
+
+.shared-plan-state .app-state-card {
+  width: min(440px, 100%);
+}
+
+@media (max-width: 700px) {
+  .shared-plan-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .shared-plan-heading h1 {
+    font-size: 18px;
+  }
+
+  .shared-plan-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shared-plan-controls button {
+    width: 100%;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}
