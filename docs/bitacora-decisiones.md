@@ -1,4 +1,4 @@
-﻿# Bitácora de decisiones
+# Bitácora de decisiones
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
@@ -26,13 +26,17 @@
 - **Verificación:** no se registraron resultados de pruebas en el commit original; las pruebas de `navigation.test.ts`, el typecheck y el build se ejecutan sobre el árbol integrado antes del push.
 - **No verificado:** fluidez, rotación horizontal y vertical, y uso simultáneo del joystick y la mirada en un celular real.
 
-## 17-11-2026 — Replanteo hacia visor de propiedades para inmobiliarias
+## 19-11-2026 — La web consume los enlaces compartidos
 
-- **Decisión:** Floorplan Studio pasó a ofrecerse a inmobiliarias como alternativa para compradores que no pueden visitar la propiedad: la inmobiliaria publica una tipología y el comprador la recorre en 3D desde un enlace de solo lectura, principalmente en el celular. La edición de muros se conservó como herramienta de autoría para casos no estándar y ampliaciones. Esta entrada reemplaza lo dispuesto el 12-11-2026, que dejaba fuera de alcance los enlaces compartibles y la modificación del esquema Prisma.
-- **Motivo:** la construcción de casas y departamentos es en su mayoría estándar, por lo que el valor para el cliente está en recorrer y dimensionar la propiedad, no en construir muros. El segmento no contradice el Hito 1, que ya incluía a los corredores de propiedades.
-- **Alternativas evaluadas:** modo calco (pasó a hoja de ruta: con la carga de modelos a cargo del equipo, las plantillas bastan para la demostración); segundo piso real en 3D (hoja de ruta: exige cambiar el modelo compartido y el esquema); variantes y comparación de terminaciones (hoja de ruta).
-- **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. La tabla de enlaces, los endpoints y la modificación del esquema Prisma los implementó FSUni el 17-11-2026 (véase la entrada siguiente).
-- **Pendiente:** recorrido guiado con superficie por recinto, manual y video. El botón Compartir, los endpoints y el despliegue en Azure quedaron resueltos en entradas posteriores.
+- **Decisión:** el dueño gestiona el enlace desde Inicio o desde cualquiera de los dos editores; un visitante anónimo abre `/shared/:token` en una vista 3D de solo lectura. La ruta pública se monta fuera de `AuthProvider` y `ProjectProvider`.
+- **Motivo:** el plazo del compañero era hoy y el backend ya estaba publicado. Si la ruta pública quedara dentro de los proveedores, `ProjectProvider` pediría `/api/v1/projects`, recibiría `401` y `AuthContext` redirigiría al comprador a `/login`.
+- **Aplicación:**
+  - `shareApi.ts` centraliza los cuatro endpoints sobre `apiRequest`; en el `POST` sin fecha no se envía `body`, y con fecha se envía ISO 8601 con zona horaria.
+  - El modal consulta estado con `GET`, permite crear o regenerar con caducidad opcional, muestra el token una sola vez y revoca con confirmación. Regenerar invalida el token anterior, coherente con la transacción del backend.
+  - `/shared/:token` reutiliza `Scene3D` con `interactionEnabled={false}` y callbacks vacíos: conserva órbita, zoom, nombres de recintos y recorrido en primera persona, pero no autosave ni edición.
+  - El botón se deshabilita en el modo de prueba local (`VITE_AUTH_MODE=test`), porque allí no hay sesión real ni proyectos en la API.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31), `pnpm --filter web build` y deploy con `swa deploy` correctos; `/api/health` → `200`; smoke completo → **56/56** contra el dominio público y limpieza de los usuarios de prueba. En navegador, los tokens malformado e inexistente mostraron error sin redirección a login.
+- **No verificado:** visualización de un enlace válido con plano real en un celular físico y creación del enlace desde la interfaz desplegada. Queda para la prueba final del Hito 3.
 
 ## 18-11-2026 — Despliegue con mismo origen en Azure
 
@@ -46,6 +50,14 @@
   - Firewall de MySQL con IP de desarrollo y `AllowAzureServices`; se eliminó la regla abierta temporal. TLS obligatorio (`require_secure_transport=ON`, `TLSv1.2/TLSv1.3`). CORS sigue configurado por `CORS_ORIGINS`, pero en producción no se usa porque no hay cruce de orígenes.
 - **Verificación ejecutada:** build remoto exitoso con las 18 funciones listadas; `GET /api/health` → `200` en el dominio del SWA; `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**; limpieza de los usuarios `@fsuni.test`. La Function App directa queda con autenticación "Azure Static Web Apps (Linked)" y no debe llamarse por separado.
 - **No verificado:** recorrido 3D del enlace público desde un celular real (el contrato HTTP sí se validó con la suite).
+
+## 17-11-2026 — Replanteo hacia visor de propiedades para inmobiliarias
+
+- **Decisión:** Floorplan Studio pasó a ofrecerse a inmobiliarias como alternativa para compradores que no pueden visitar la propiedad: la inmobiliaria publica una tipología y el comprador la recorre en 3D desde un enlace de solo lectura, principalmente en el celular. La edición de muros se conservó como herramienta de autoría para casos no estándar y ampliaciones. Esta entrada reemplaza lo dispuesto el 12-11-2026, que dejaba fuera de alcance los enlaces compartibles y la modificación del esquema Prisma.
+- **Motivo:** la construcción de casas y departamentos es en su mayoría estándar, por lo que el valor para el cliente está en recorrer y dimensionar la propiedad, no en construir muros. El segmento no contradice el Hito 1, que ya incluía a los corredores de propiedades.
+- **Alternativas evaluadas:** modo calco (pasó a hoja de ruta: con la carga de modelos a cargo del equipo, las plantillas bastan para la demostración); segundo piso real en 3D (hoja de ruta: exige cambiar el modelo compartido y el esquema); variantes y comparación de terminaciones (hoja de ruta).
+- **Aplicación:** plantillas como catálogo inicial de tipologías, modo presentación y primera persona con control táctil, y visor público en `/ver/:token`. La tabla de enlaces, los endpoints y la modificación del esquema Prisma los implementó FSUni el 17-11-2026 (véase la entrada siguiente).
+- **Pendiente:** recorrido guiado con superficie por recinto, manual y video. El botón Compartir, los endpoints y el despliegue en Azure quedaron resueltos en entradas posteriores.
 
 ## 17-11-2026 — Enlaces públicos de solo lectura
 

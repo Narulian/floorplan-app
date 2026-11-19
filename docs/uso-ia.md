@@ -1,4 +1,4 @@
-﻿# Registro de uso de IA
+# Registro de uso de IA
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las sesiones van de la más reciente a la más antigua.
 
@@ -22,6 +22,20 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 | OpenCode (agente de IA) | Configurar y verificar la base de datos del Hito 2: guía del portal de Azure, archivo de conexión local, ejecución de migraciones y diagnóstico de conectividad | Sí: lee y edita archivos del workspace y ejecuta comandos en el equipo del estudiante (Node portátil y pnpm incluidos) |
 
 ## Sesiones con OpenCode (agente de IA)
+
+### 19-11-2026 — Integración web de enlaces compartidos
+
+- **Solicitud:** conectar la web a los cuatro endpoints de enlaces públicos, con botón *Compartir* y vista 3D de solo lectura sin exigir sesión.
+- **Generado o ajustado:**
+  - `apps/web/src/lib/shares/shareApi.ts`: cliente tipado con `apiRequest`, validadores de respuesta y las operaciones crear/consultar/revocar/leer. Sin `expiresAt` no se envía cuerpo en el `POST`.
+  - `apps/web/src/components/ShareModal.tsx`: estado del enlace, caducidad opcional, token mostrado una sola vez, copia al portapapeles y revocación.
+  - `apps/web/src/routes/SharedPlanScreen.tsx`: ruta pública `/shared/:token`, con `Scene3D` en modo solo lectura y controles orbital/primera persona.
+  - `apps/web/src/App.tsx`: la ruta pública queda fuera de `AuthProvider`/`ProjectProvider`; el resto se monta bajo un `Outlet` con ambos proveedores.
+  - Botón *Compartir* en `HomeScreen` y en las barras superiores de `Editor2DScreen` y `Editor3DScreen`, deshabilitado en el modo de prueba local.
+  - Estilos para el modal y la vista pública en `apps/web/src/styles.css`.
+- **Verificación ejecutada por el estudiante:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter web build` correctos; deploy con `swa deploy` y salida `exit=0`; `GET /api/health` → `200`; `GET /shared/invalid-token` → `200` (SPA); `GET /api/v1/shared/invalid-token` → `400`. `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**, con borrado de los dos usuarios `@fsuni.test`. En navegador se comprobó que un token malformado y uno inexistente de 43 caracteres muestran su mensaje de error sin redirigir a `/login`.
+- **Verificación reportada por la herramienta:** el asistente propuso los fragmentos y los comandos; los resultados anteriores son observaciones reales de esas ejecuciones.
+- **No verificado:** apertura de un enlace **válido** con un plano real desde un celular físico, y el recorrido completo de creación/compartición hecho desde la interfaz ya desplegada (el flujo HTTP sí se cubrió con la suite de 56 comprobaciones).
 
 ### 18-11-2026 — Despliegue en Azure bajo el mismo origen
 

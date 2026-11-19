@@ -7,11 +7,13 @@ import Button from '../../components/Button'
 import LayerIcon from '../../components/LayerIcon'
 import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
+import ShareModal from '../../components/ShareModal'
 import WallDetailPanel from '../../components/WallDetailPanel'
 import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
+import { isLocalTestMode } from '../../lib/projects/projectRepositories'
 import FurnitureDetailPanel from './FurnitureDetailPanel'
 import Scene3D from './Scene3D'
 import usePresentationMode from './usePresentationMode'
@@ -21,6 +23,7 @@ export default function Editor3DScreen() {
   const location = useLocation()
   const {
     floorPlan,
+    currentProjectId,
     moveFurniture,
     updateFurniture: updateFurnitureInContext,
     updateWallHeight,
@@ -59,6 +62,7 @@ export default function Editor3DScreen() {
   const [leftPanelOpen, setLeftPanelOpen] = useState(true)
   const [rightPanelOpen, setRightPanelOpen] = useState(true)
   const [guideOpen, setGuideOpen] = useState(Boolean(location.state?.showOnboarding))
+  const [shareOpen, setShareOpen] = useState(false)
   const { isPresenting, enter, exit } = usePresentationMode()
   const panelStateBeforePresentation = useRef({ leftPanelOpen, rightPanelOpen })
   const spawnPoint = useMemo(() => findSpawnPoint(floorPlan), [floorPlan])
@@ -188,7 +192,7 @@ export default function Editor3DScreen() {
       {!isPresenting && <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={() => void saveNow()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" className="presentation-entry-button" aria-label="Activar modo presentación" title="Modo presentación" tip="Abrir vista limpia" onClick={enterPresentationMode}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v2H5v3H3V3Zm9 0h5v5h-2V5h-3V3ZM3 12h2v3h3v2H3v-5Zm12 0h2v5h-5v-2h3v-3Z" /></svg><span>Modo presentación</span></Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redo} disabled={!canRedo}>↷</Button><Button variant="secondary" onClick={() => void saveNow()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" disabled={!currentProjectId || isLocalTestMode} title={isLocalTestMode ? 'Disponible solo con proyectos guardados en tu cuenta' : undefined} onClick={() => setShareOpen(true)}>Compartir</Button><Button variant="secondary" className="presentation-entry-button" aria-label="Activar modo presentación" title="Modo presentación" tip="Abrir vista limpia" onClick={enterPresentationMode}><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 3h5v2H5v3H3V3Zm9 0h5v5h-2V5h-3V3ZM3 12h2v3h3v2H3v-5Zm12 0h2v5h-5v-2h3v-3Z" /></svg><span>Modo presentación</span></Button><div className="avatar">N</div></div>
       </header>}
       <section className={`workspace${isPresenting ? ' presentation-workspace' : ''}`}>
         {leftPanelOpen && !isPresenting ? <aside className="sidebar">
@@ -316,6 +320,13 @@ export default function Editor3DScreen() {
         ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
       {!isPresenting && guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
+      {shareOpen && currentProjectId && (
+        <ShareModal
+          projectId={currentProjectId}
+          projectName={floorPlan.name}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {!isPresenting && photoRoom && photoRoomId && (
         <FurnitureFromPhotoModal
           roomId={photoRoomId}

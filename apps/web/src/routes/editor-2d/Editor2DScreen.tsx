@@ -19,11 +19,13 @@ import Button from '../../components/Button'
 import LayerIcon from '../../components/LayerIcon'
 import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
+import ShareModal from '../../components/ShareModal'
 import WallDetailPanel from '../../components/WallDetailPanel'
 import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
+import { isLocalTestMode } from '../../lib/projects/projectRepositories'
 import Canvas2D from './Canvas2D'
 import { useFloorPlanHistory } from './useFloorPlanHistory'
 import { useWallDrawing } from './useWallDrawing'
@@ -41,10 +43,12 @@ export default function Editor2DScreen() {
   const [leftPanelOpen, setLeftPanelOpen] = useState(true)
   const [rightPanelOpen, setRightPanelOpen] = useState(true)
   const [guideOpen, setGuideOpen] = useState(Boolean(location.state?.showOnboarding))
+  const [shareOpen, setShareOpen] = useState(false)
   const wallDragSnapshotRef = useRef<FloorPlan | null>(null)
   const wallDragChangedRef = useRef(false)
   const {
     floorPlan,
+    currentProjectId,
     updateFloorPlan: updateProjectFloorPlan,
     isSaving,
     saveStatus,
@@ -286,7 +290,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={() => void save()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={() => void save()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" disabled={!currentProjectId || isLocalTestMode} title={isLocalTestMode ? 'Disponible solo con proyectos guardados en tu cuenta' : undefined} onClick={() => setShareOpen(true)}>Compartir</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         {leftPanelOpen ? <aside className="sidebar">
@@ -427,6 +431,13 @@ export default function Editor2DScreen() {
         </aside> : <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
       {guideOpen && <QuickGuideModal editor="2d" onClose={() => setGuideOpen(false)} />}
+      {shareOpen && currentProjectId && (
+        <ShareModal
+          projectId={currentProjectId}
+          projectName={floorPlan.name}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       {photoRoom && photoRoomId && (
         <FurnitureFromPhotoModal
           roomId={photoRoomId}

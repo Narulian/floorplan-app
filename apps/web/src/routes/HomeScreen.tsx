@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { validateName } from '@floorplan/shared'
 import ErrorState from '../components/states/ErrorState'
 import LoadingState from '../components/states/LoadingState'
+import ShareModal from '../components/ShareModal'
 import { useAuth } from '../context/AuthContext'
 import { useProject, type LocalImportResult } from '../context/ProjectContext'
 import EmptyState from '../components/states/EmptyState'
 import { projectErrorMessage } from '../lib/projects/projectErrorMessage'
+import { isLocalTestMode } from '../lib/projects/projectRepositories'
 
 export default function HomeScreen() {
   const navigate = useNavigate()
@@ -33,6 +35,7 @@ export default function HomeScreen() {
   const [renamingValue, setRenamingValue] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [importResults, setImportResults] = useState<LocalImportResult[] | null>(null)
+  const [sharingProject, setSharingProject] = useState<{ id: string; name: string } | null>(null)
 
   async function handleLogout() {
     setLogoutError(null)
@@ -264,6 +267,15 @@ export default function HomeScreen() {
                         <button type="button" className="button button-secondary" disabled={isBusy} onClick={() => void handleDuplicate(project.id)}>
                           {busyAction === `duplicate:${project.id}` ? 'Duplicando…' : 'Duplicar como Piso 2'}
                         </button>
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          disabled={isBusy || isLocalTestMode}
+                          title={isLocalTestMode ? 'Disponible solo con proyectos guardados en tu cuenta' : undefined}
+                          onClick={() => setSharingProject({ id: project.id, name: project.name })}
+                        >
+                          Compartir
+                        </button>
                         <button type="button" className="button button-secondary" disabled={isBusy} onClick={() => void handleDelete(project.id, project.name)}>
                           {busyAction === `delete:${project.id}` ? 'Eliminando…' : 'Eliminar'}
                         </button>
@@ -296,6 +308,13 @@ export default function HomeScreen() {
         </div>
       </section>
       <footer className="entry-footer"><span>FLOORPLAN STUDIO</span><span>Diseña con confianza, desde el primer trazo.</span></footer>
+      {sharingProject && (
+        <ShareModal
+          projectId={sharingProject.id}
+          projectName={sharingProject.name}
+          onClose={() => setSharingProject(null)}
+        />
+      )}
     </main>
   )
 }

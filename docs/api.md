@@ -179,6 +179,8 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - En desarrollo `VITE_API_BASE_URL` queda vacío y el proxy de Vite reenvía `/api` a `http://localhost:7071`. En otros entornos debe apuntar a la base URL de la API.
 - `localStorage` solo se usa para importar proyectos históricos y para el modo de prueba con `VITE_AUTH_MODE=test` (solo en desarrollo; no crea cuentas ni persiste sesión).
 - La sesión es obligatoria en el modo normal: sin `GET /auth/me` válido no se muestra la aplicación.
+- El dueño gestiona los enlaces con el botón *Compartir* de Inicio o de los editores; el modal usa `POST/GET/DELETE /v1/projects/{projectId}/share` y muestra el token solo al crearlo.
+- La vista del comprador es `/shared/:token` y llama a `GET /v1/shared/{token}` sin sesión. Esa ruta se monta fuera de `AuthProvider`/`ProjectProvider` para que un anónimo no sea redirigido a `/login`, y reutiliza `Scene3D` con interacción desactivada.
 
 ## Limitaciones conocidas
 
@@ -186,7 +188,7 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - **Sin límite de intentos de login** ni bloqueo por fuerza bruta.
 - **Sin recuperación de contraseña.**
 - **Sin revocación de sesión:** el logout solo borra la cookie.
-- **Sin despliegue:** la API solo corre en el equipo de desarrollo, no en Azure.
+- **Function App vinculada:** las peticiones directas a `floorplan-api-fsuni.azurewebsites.net` devuelven `400`; la API debe consumirse por el dominio del Static Web App.
 - Los enlaces compartidos no tienen límite de frecuencia de acceso y no permiten revocar sesiones ya abiertas por el visitante (solo bloquean accesos nuevos).
 - La suite de pruebas es un guion de integración manual; no está versionada como colección automatizada.
 
