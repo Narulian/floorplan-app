@@ -69,7 +69,7 @@ export default function ShareModal({ projectId, projectName, onClose }: ShareMod
     setBusy('crear')
     try {
       const created = await createShare(projectId, expiresAt)
-      setTokenUrl(`${window.location.origin}/shared/${created.token}`)
+      setTokenUrl(`${window.location.origin}/ver/${created.token}`)
       setCopied(false)
       setExpiresAtInput('')
       setStatus({ active: true, createdAt: created.createdAt, expiresAt: created.expiresAt })

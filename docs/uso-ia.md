@@ -23,16 +23,27 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 19-11-2026 — Integración de los cambios del compañero (OpenCode)
+
+- **Solicitud:** actualizar la carpeta con los cambios subidos por el compañero, analizar la compatibilidad con nuestro trabajo de enlaces compartidos y dejar un árbol funcional para publicar en `main`.
+- **Generado o ajustado:**
+  - `git fetch origin --prune` (`3f6f2d7` → `7b3ea87`) y `git rebase origin/main` de los cuatro commits locales, con la rama de respaldo `backup-before-merge-20261119`. No se copió un snapshot de GitHub sobre la carpeta.
+  - Conflictos resueltos en `docs/api.md`, `docs/bitacora-decisiones.md`, `docs/uso-ia.md`, `App.tsx` y `SharedPlanScreen.tsx`, conservando las entradas nuevas de ambos y corrigiendo afirmaciones desactualizadas (“endpoint pendiente”, “sin despliegue”, “suite no versionada”).
+  - Se conservó el visor del compañero en `/ver/:token` como ruta canónica; `/shared/:token` quedó como alias. Se mantuvieron el botón *Compartir*, `PrivateProviders` y el control táctil en el editor 3D.
+  - Se eliminó el cliente público duplicado de `shareApi.ts` y el modal ahora genera URLs `/ver/...`.
+- **Verificación ejecutada por el estudiante:** `pnpm install --frozen-lockfile`, `pnpm -r typecheck` (4/4), `pnpm test` (41/41), `pnpm --filter web build`, deploy con `swa deploy` (`exit=0`), smoke con **TOTAL=56 FALLOS=0** contra el dominio público y borrado de los dos usuarios `@fsuni.test`.
+- **No verificado:** el recorrido de un enlace válido desde un celular físico y la creación del enlace desde la interfaz ya desplegada.
+
 ### 19-11-2026 — Integración web de enlaces compartidos
 
-- **Solicitud:** conectar la web a los cuatro endpoints de enlaces públicos, con botón *Compartir* y vista 3D de solo lectura sin exigir sesión.
+- **Solicitud:** conectar la web a los endpoints de gestión de enlaces públicos, con botón *Compartir* y vista 3D de solo lectura sin exigir sesión.
 - **Generado o ajustado:**
-  - `apps/web/src/lib/shares/shareApi.ts`: cliente tipado con `apiRequest`, validadores de respuesta y las operaciones crear/consultar/revocar/leer. Sin `expiresAt` no se envía cuerpo en el `POST`.
-  - `apps/web/src/components/ShareModal.tsx`: estado del enlace, caducidad opcional, token mostrado una sola vez, copia al portapapeles y revocación.
-  - `apps/web/src/routes/SharedPlanScreen.tsx`: ruta pública `/shared/:token`, con `Scene3D` en modo solo lectura y controles orbital/primera persona.
-  - `apps/web/src/App.tsx`: la ruta pública queda fuera de `AuthProvider`/`ProjectProvider`; el resto se monta bajo un `Outlet` con ambos proveedores.
+  - `apps/web/src/lib/shares/shareApi.ts`: cliente tipado con `apiRequest`, validadores de respuesta y las operaciones crear/consultar/revocar. Sin `expiresAt` no se envía cuerpo en el `POST`. La lectura pública quedó en `sharedPlanClient.ts` para no duplicarla.
+  - `apps/web/src/components/ShareModal.tsx`: estado del enlace, caducidad opcional, token mostrado una sola vez, copia al portapapeles y revocación. La URL copiada apunta a `/ver/:token`.
+  - `apps/web/src/routes/SharedPlanScreen.tsx`: se conservó la versión del compañero en `/ver/:token`; `/shared/:token` quedó como alias. Usa `Scene3D` en modo solo lectura, `sharedPlanClient.ts` sin cookies y control táctil.
+  - `apps/web/src/App.tsx`: las dos rutas públicas quedan fuera de `AuthProvider`/`ProjectProvider`; el resto se monta bajo `PrivateProviders` con un `Outlet`.
   - Botón *Compartir* en `HomeScreen` y en las barras superiores de `Editor2DScreen` y `Editor3DScreen`, deshabilitado en el modo de prueba local.
-  - Estilos para el modal y la vista pública en `apps/web/src/styles.css`.
+  - Estilos para el modal en `apps/web/src/styles.css`; la vista pública usa `sharedPlanScreen.css` del compañero.
 - **Verificación ejecutada por el estudiante:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter web build` correctos; deploy con `swa deploy` y salida `exit=0`; `GET /api/health` → `200`; `GET /shared/invalid-token` → `200` (SPA); `GET /api/v1/shared/invalid-token` → `400`. `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**, con borrado de los dos usuarios `@fsuni.test`. En navegador se comprobó que un token malformado y uno inexistente de 43 caracteres muestran su mensaje de error sin redirigir a `/login`.
 - **Verificación reportada por la herramienta:** el asistente propuso los fragmentos y los comandos; los resultados anteriores son observaciones reales de esas ejecuciones.
 - **No verificado:** apertura de un enlace **válido** con un plano real desde un celular físico, y el recorrido completo de creación/compartición hecho desde la interfaz ya desplegada (el flujo HTTP sí se cubrió con la suite de 56 comprobaciones).
@@ -143,22 +154,22 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 ### 19-11-2026 — Visor público de solo lectura (GitHub Copilot en VS Code)
 
 - **Solicitud:** crear la ruta pública `/ver/:token` con un cliente sin cookies, una escena 3D de solo lectura y estados de carga y error, sin modificar `apps/api`, `packages/shared` ni el estado editable.
-- **Generado o ajustado:** (commit `cc73050`) `sharedPlanClient.ts` y su prueba, `SharedPlanScreen.tsx`, `sharedPlanScreen.css`, la ruta en `App.tsx`, [cambio en `package.json` y `pnpm-lock.yaml`] y el contrato esperado del endpoint en `docs/api.md`.
-- **Verificación ejecutada por la herramienta:** [pegar los resultados reales de `pnpm test`, `pnpm typecheck` y `pnpm --filter web build`].
-- **No verificado:** el visor contra la API real (el endpoint aún no existe) y su uso en un celular. [Actualizar.]
-- **Revisión humana:** [qué revisaste del código, por ejemplo que la escena no use el estado editable ni guarde nada en `localStorage`].
+- **Generado o ajustado:** (commit `cc73050`) `sharedPlanClient.ts` y su prueba, `SharedPlanScreen.tsx`, `sharedPlanScreen.css`, la ruta en `App.tsx`, el script `test: vitest run` y la dependencia `vitest` en `apps/web/package.json`, el script raíz `test` con `pnpm -r --if-present test` y su entrada en `pnpm-lock.yaml`, y el contrato del endpoint en `docs/api.md`.
+- **Verificación ejecutada por el estudiante:** sobre el árbol integrado, `pnpm -r typecheck` (4/4), `pnpm test` (41/41: 35 en `packages/shared` y 6 en `apps/web`, incluidos los 6 de `sharedPlanClient.test.ts`) y `pnpm --filter web build` correctos. La suite HTTP del enlace pasó **56/56** contra el SWA desplegado.
+- **No verificado:** el visor contra la API real en el momento del commit (el endpoint aún no estaba implementado; se integró después) y su uso en un celular real.
+- **Revisión humana:** la escena no usa el estado editable de `ProjectContext`, no escribe en `localStorage` y el token no se registra en consola ni en mensajes de error; `getSharedPlan` usa `credentials: 'omit'`.
 
 ### 19-11-2026 — Control táctil en primera persona (GitHub Copilot en VS Code)
 
 - **Solicitud:** agregar joystick virtual y mirada por arrastre en la primera persona, sin romper teclado ni mouse, con la lógica numérica en `packages/shared` y sus pruebas.
 - **Generado o ajustado:** (commit `0b52179`) `TouchControls.tsx`, `touchControls.css`, `FirstPersonView.tsx`, `Scene3D.tsx`, `Editor3DScreen.tsx`, `editorWorkspace.css`, `packages/shared/src/floorplan/navigation.ts` y `navigation.test.ts`.
-- **Verificación ejecutada por la herramienta:** [pegar resultados reales].
-- **No verificado:** [completar tras la prueba en el Redmi 9].
+- **Verificación ejecutada por el estudiante:** sobre el árbol integrado, `pnpm -r typecheck` (4/4), `pnpm test` (41/41, incluidos los 7 casos de `navigation.test.ts`) y `pnpm --filter web build` correctos. El editor conserva el botón *Compartir* junto al control táctil en la misma pantalla 3D.
+- **No verificado:** fluidez, rotación horizontal y vertical, y uso simultáneo del joystick y la mirada en un celular real (por ejemplo Redmi 9).
 
 ### 19-11-2026 — Actualización del prompt maestro (GitHub Copilot en VS Code)
 
 - **Solicitud:** actualizar `prompt-app-planos-3d.md` con el enfoque inmobiliario, el visor de solo lectura y la nueva regla sobre el esquema Prisma, sin tocar código.
-- **Generado o ajustado:** `prompt-app-planos-3d.md` [y `.github/copilot-instructions.md`, si lo creaste] (commit `[hash]` cuando lo hagas).
+- **Generado o ajustado:** `prompt-app-planos-3d.md` (commit `49c8ff5`). No se creó `.github/copilot-instructions.md`.
 - **Verificación:** cambio solo documental; no se ejecutaron pruebas.
 
 ### 13-11-2026 — Autenticación web y modo de prueba local

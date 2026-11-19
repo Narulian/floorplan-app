@@ -180,7 +180,7 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - `localStorage` solo se usa para importar proyectos históricos y para el modo de prueba con `VITE_AUTH_MODE=test` (solo en desarrollo; no crea cuentas ni persiste sesión).
 - La sesión es obligatoria en el modo normal: sin `GET /auth/me` válido no se muestra la aplicación.
 - El dueño gestiona los enlaces con el botón *Compartir* de Inicio o de los editores; el modal usa `POST/GET/DELETE /v1/projects/{projectId}/share` y muestra el token solo al crearlo.
-- La vista del comprador es `/shared/:token` y llama a `GET /v1/shared/{token}` sin sesión. Esa ruta se monta fuera de `AuthProvider`/`ProjectProvider` para que un anónimo no sea redirigido a `/login`, y reutiliza `Scene3D` con interacción desactivada.
+- La vista del comprador es `/ver/:token` (con `/shared/:token` como alias de enlaces generados antes de la integración) y llama a `GET /v1/shared/{token}` con `credentials: 'omit'`. Esa ruta se monta fuera de `AuthProvider`/`ProjectProvider` para que un anónimo no sea redirigido a `/login`; reutiliza `Scene3D` en modo solo lectura y añade control táctil en primera persona.
 
 ## Limitaciones conocidas
 
@@ -190,7 +190,7 @@ Usa siempre datos ficticios en las pruebas y bórralos al terminar.
 - **Sin revocación de sesión:** el logout solo borra la cookie.
 - **Function App vinculada:** las peticiones directas a `floorplan-api-fsuni.azurewebsites.net` devuelven `400`; la API debe consumirse por el dominio del Static Web App.
 - Los enlaces compartidos no tienen límite de frecuencia de acceso y no permiten revocar sesiones ya abiertas por el visitante (solo bloquean accesos nuevos).
-- La suite de pruebas es un guion de integración manual; no está versionada como colección automatizada.
+- La suite de integración está versionada en `scripts/api-smoke.ps1` (56 comprobaciones), pero se ejecuta de forma manual: no está conectada a CI.
 
 ## Despliegue verificado (18-11-2026)
 

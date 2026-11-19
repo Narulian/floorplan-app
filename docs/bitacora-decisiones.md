@@ -28,12 +28,12 @@
 
 ## 19-11-2026 — La web consume los enlaces compartidos
 
-- **Decisión:** el dueño gestiona el enlace desde Inicio o desde cualquiera de los dos editores; un visitante anónimo abre `/shared/:token` en una vista 3D de solo lectura. La ruta pública se monta fuera de `AuthProvider` y `ProjectProvider`.
+- **Decisión:** el dueño gestiona el enlace desde Inicio o desde cualquiera de los dos editores; un visitante anónimo abre `/ver/:token` en una vista 3D de solo lectura. `/shared/:token` se conserva como alias de los enlaces generados antes de la integración. Las rutas públicas se montan fuera de `AuthProvider` y `ProjectProvider`.
 - **Motivo:** el plazo del compañero era hoy y el backend ya estaba publicado. Si la ruta pública quedara dentro de los proveedores, `ProjectProvider` pediría `/api/v1/projects`, recibiría `401` y `AuthContext` redirigiría al comprador a `/login`.
 - **Aplicación:**
-  - `shareApi.ts` centraliza los cuatro endpoints sobre `apiRequest`; en el `POST` sin fecha no se envía `body`, y con fecha se envía ISO 8601 con zona horaria.
-  - El modal consulta estado con `GET`, permite crear o regenerar con caducidad opcional, muestra el token una sola vez y revoca con confirmación. Regenerar invalida el token anterior, coherente con la transacción del backend.
-  - `/shared/:token` reutiliza `Scene3D` con `interactionEnabled={false}` y callbacks vacíos: conserva órbita, zoom, nombres de recintos y recorrido en primera persona, pero no autosave ni edición.
+  - Ante la duplicidad de visores se conservó `SharedPlanScreen.tsx` del compañero: valida la respuesta con `sharedPlanClient.ts` (`credentials: 'omit'`), incluye `TouchControls` y no usa el estado editable. Nuestro visor anterior quedó descartado.
+  - `shareApi.ts` centraliza los tres endpoints de gestión sobre `apiRequest`; en el `POST` sin fecha no se envía `body`, y con fecha se envía ISO 8601 con zona horaria. La lectura pública vive solo en `sharedPlanClient.ts`.
+  - El modal consulta estado con `GET`, permite crear o regenerar con caducidad opcional, muestra el token una sola vez y revoca con confirmación. Regenerar invalida el token anterior, coherente con la transacción del backend. La URL copiada apunta a la ruta pública `/ver/` con el token al final.
   - El botón se deshabilita en el modo de prueba local (`VITE_AUTH_MODE=test`), porque allí no hay sesión real ni proyectos en la API.
 - **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31), `pnpm --filter web build` y deploy con `swa deploy` correctos; `/api/health` → `200`; smoke completo → **56/56** contra el dominio público y limpieza de los usuarios de prueba. En navegador, los tokens malformado e inexistente mostraron error sin redirección a login.
 - **No verificado:** visualización de un enlace válido con plano real en un celular físico y creación del enlace desde la interfaz desplegada. Queda para la prueba final del Hito 3.
