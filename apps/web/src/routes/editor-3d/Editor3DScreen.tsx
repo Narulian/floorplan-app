@@ -48,6 +48,9 @@ export default function Editor3DScreen() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null)
   const [photoRoomId, setPhotoRoomId] = useState<string | null>(null)
   const [firstPerson, setFirstPerson] = useState(false)
+  const [touchMode, setTouchMode] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+  ))
   const [firstPersonResetKey, setFirstPersonResetKey] = useState(0)
   const [firstPersonNotice, setFirstPersonNotice] = useState(false)
   const [showRoomLabels, setShowRoomLabels] = useState(true)
@@ -228,11 +231,12 @@ export default function Editor3DScreen() {
               </div>
             </div>
           </div>}
-          <div className={`scene${isPresenting ? ' presentation-scene' : ''}`}>
+          <div className={`scene${isPresenting ? ' presentation-scene' : ''}${firstPerson && touchMode ? ' touch-first-person' : ''}`}>
             <Scene3D
               firstPerson={firstPerson}
               spawnPoint={spawnPoint}
               firstPersonResetKey={firstPersonResetKey}
+              onTouchModeChange={setTouchMode}
               interactionEnabled={!isPresenting}
               floorPlan={floorPlan}
               furnitureDragging={furnitureDragging}
@@ -261,7 +265,7 @@ export default function Editor3DScreen() {
               showRoomLabels={showRoomLabels}
             />
             {!isPresenting && !firstPerson && <div className="canvas-hint">Clic selecciona · arrastra para mover · <kbd>Q</kbd> seleccionar · <kbd>E</kbd> bloquear/desbloquear</div>}
-            {firstPerson && !isPresenting && <div className="first-person-hint">Flechas: moverse y girar · Mouse: mirar</div>}
+            {firstPerson && !isPresenting && !touchMode && <div className="first-person-hint">Flechas: moverse y girar · Mouse: mirar</div>}
             {firstPersonNotice && <div className="first-person-notice" role="status">Este plano aún no tiene habitaciones</div>}
             {isPresenting && <>
               <div className="presentation-controls" role="group" aria-label="Controles de visualización">

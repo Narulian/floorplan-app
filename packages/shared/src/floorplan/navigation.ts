@@ -10,6 +10,21 @@ export interface SpawnPoint {
 const MIN_SPAWN_CLEARANCE = 0.5
 const GRID_STEP_METERS = 0.1
 
+export function joystickToMovement(
+  offsetX: number,
+  offsetY: number,
+  radius = 50,
+  deadZone = 0.12,
+): Point2D {
+  const distance = Math.hypot(offsetX, offsetY)
+  if (radius <= 0 || distance <= radius * deadZone) return { x: 0, y: 0 }
+  const magnitude = Math.min(1, (distance / radius - deadZone) / (1 - deadZone))
+  return {
+    x: (offsetX / distance) * magnitude,
+    y: (-offsetY / distance) * magnitude,
+  }
+}
+
 function distanceToSegment(point: Point2D, start: Point2D, end: Point2D): number {
   const dx = end.x - start.x
   const dy = end.y - start.y
@@ -127,12 +142,24 @@ interface WallContact {
   penetration: number
 }
 
+export function createMovementScratch() {
+  return {
+    movement: { x: 0, y: 0 },
+    requestedStep: { x: 0, y: 0 },
+    candidate: { x: 0, y: 0 },
+    noMovement: { x: 0, y: 0 },
+    contact: { normalX: 0, normalY: 0, penetration: 0 },
+    candidateContact: { normalX: 0, normalY: 0, penetration: 0 },
+  }
+}
+
 function getWallContact(
   point: Point2D,
   wall: Wall,
   radius: number,
   movement: Point2D,
-): WallContact | null {
+  contact: WallContact,
+): boolean {
   const segmentX = wall.end.x - wall.start.x
   const segmentY = wall.end.y - wall.start.y
   const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY
@@ -145,7 +172,7 @@ function getWallContact(
   const offsetY = point.y - closestY
   const distance = Math.hypot(offsetX, offsetY)
   const minimumDistance = radius + Math.max(0, wall.thicknessMeters) / 2
-  if (distance >= minimumDistance) return null
+  if (distance >= minimumDistance) return false
 
   let normalX: number
   let normalY: number
@@ -161,56 +188,101 @@ function getWallContact(
       normalY = -normalY
     }
   }
-  return { normalX, normalY, penetration: minimumDistance - distance }
+  contact.normalX = normalX
+  contact.normalY = normalY
+  contact.penetration = minimumDistance - distance
+  return true
 }
 
-function findDeepestContact(point: Point2D, walls: Wall[], radius: number, movement: Point2D): WallContact | null {
-  return walls.reduce<WallContact | null>((deepest, wall) => {
-    const contact = getWallContact(point, wall, radius, movement)
-    return contact && (!deepest || contact.penetration > deepest.penetration) ? contact : deepest
-  }, null)
-}
-
-function pushOutOfWalls(point: Point2D, walls: Wall[], radius: number): Point2D {
-  const corrected = { ...point }
-  const noMovement = { x: 0, y: 0 }
-  for (let pass = 0; pass < 8; pass += 1) {
-    const contact = findDeepestContact(corrected, walls, radius, noMovement)
-    if (!contact) break
-    corrected.x += contact.normalX * (contact.penetration + 1e-6)
-    corrected.y += contact.normalY * (contact.penetration + 1e-6)
+function findDeepestContact(
+  point: Point2D,
+  walls: Wall[],
+  radius: number,
+  movement: Point2D,
+  deepest: WallContact,
+  candidate: WallContact,
+): WallContact | null {
+  let hasContact = false
+  for (const wall of walls) {
+    if (!getWallContact(point, wall, radius, movement, candidate)) continue
+    if (hasContact && candidate.penetration <= deepest.penetration) continue
+    deepest.normalX = candidate.normalX
+    deepest.normalY = candidate.normalY
+    deepest.penetration = candidate.penetration
+    hasContact = true
   }
-  return corrected
+  return hasContact ? deepest : null
 }
 
-export function resolveMovement(from: Point2D, to: Point2D, walls: Wall[], radius: number): Point2D {
-  if (walls.length === 0) return { ...to }
+function pushOutOfWalls(
+  point: Point2D,
+  walls: Wall[],
+  radius: number,
+  noMovement: Point2D,
+  deepest: WallContact,
+  candidate: WallContact,
+): void {
+  for (let pass = 0; pass < 8; pass += 1) {
+    const contact = findDeepestContact(point, walls, radius, noMovement, deepest, candidate)
+    if (!contact) break
+    point.x += contact.normalX * (contact.penetration + 1e-6)
+    point.y += contact.normalY * (contact.penetration + 1e-6)
+  }
+}
+
+export function resolveMovement(
+  from: Point2D,
+  to: Point2D,
+  walls: Wall[],
+  radius: number,
+  result: Point2D = { x: 0, y: 0 },
+  scratch = createMovementScratch(),
+): Point2D {
+  if (walls.length === 0) {
+    result.x = to.x
+    result.y = to.y
+    return result
+  }
   const safeRadius = Math.max(0, radius)
-  const movement = { x: to.x - from.x, y: to.y - from.y }
+  const { movement, requestedStep, candidate, noMovement, contact, candidateContact } = scratch
+  movement.x = to.x - from.x
+  movement.y = to.y - from.y
   const distance = Math.hypot(movement.x, movement.y)
-  if (distance === 0) return pushOutOfWalls(from, walls, safeRadius)
+  result.x = from.x
+  result.y = from.y
+  if (distance === 0) {
+    pushOutOfWalls(result, walls, safeRadius, noMovement, contact, candidateContact)
+    return result
+  }
 
   const maxStep = Math.max(safeRadius * 0.4, 0.025)
   const stepCount = Math.ceil(distance / maxStep)
-  const requestedStep = { x: movement.x / stepCount, y: movement.y / stepCount }
-  let current = pushOutOfWalls(from, walls, safeRadius)
+  requestedStep.x = movement.x / stepCount
+  requestedStep.y = movement.y / stepCount
+  pushOutOfWalls(result, walls, safeRadius, noMovement, contact, candidateContact)
 
   for (let step = 0; step < stepCount; step += 1) {
     let stepX = requestedStep.x
     let stepY = requestedStep.y
-    let candidate = { x: current.x + stepX, y: current.y + stepY }
+    candidate.x = result.x + stepX
+    candidate.y = result.y + stepY
     for (let pass = 0; pass < 8; pass += 1) {
-      const contact = findDeepestContact(candidate, walls, safeRadius, { x: stepX, y: stepY })
-      if (!contact) break
-      const inwardMovement = stepX * contact.normalX + stepY * contact.normalY
+      movement.x = stepX
+      movement.y = stepY
+      const deepestContact = findDeepestContact(candidate, walls, safeRadius, movement, contact, candidateContact)
+      if (!deepestContact) break
+      const inwardMovement = stepX * deepestContact.normalX + stepY * deepestContact.normalY
       if (inwardMovement < 0) {
-        stepX -= inwardMovement * contact.normalX
-        stepY -= inwardMovement * contact.normalY
+        stepX -= inwardMovement * deepestContact.normalX
+        stepY -= inwardMovement * deepestContact.normalY
       }
-      candidate = { x: current.x + stepX, y: current.y + stepY }
+      candidate.x = result.x + stepX
+      candidate.y = result.y + stepY
       if (Math.hypot(stepX, stepY) < 1e-8) break
     }
-    current = pushOutOfWalls(candidate, walls, safeRadius)
+    pushOutOfWalls(candidate, walls, safeRadius, noMovement, contact, candidateContact)
+    result.x = candidate.x
+    result.y = candidate.y
   }
-  return current
+  return result
 }

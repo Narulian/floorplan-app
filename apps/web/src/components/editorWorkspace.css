@@ -79,7 +79,7 @@
 .presentation-scene { min-height: 0; background: #101a1e; }
 .presentation-entry-button svg { width: 16px; height: 16px; fill: currentColor; }
 .presentation-controls { position: absolute; z-index: 3; bottom: 20px; left: 20px; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border: 1px solid #ffffff50; border-radius: 7px; background: #102127ef; box-shadow: 0 4px 16px #0005; }
-.presentation-controls button, .presentation-exit { min-height: 38px; padding: 8px 12px; border: 1px solid #a9c5c6; border-radius: 4px; background: #18343b; color: #fff; font-size: 12px; font-weight: 600; }
+.presentation-controls button, .presentation-exit { min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid #a9c5c6; border-radius: 4px; background: #18343b; color: #fff; font-size: 12px; font-weight: 600; }
 .presentation-controls button[aria-pressed="true"] { border-color: #ffd0a8; background: #8a472d; color: #fff; }
 .presentation-exit { position: absolute; z-index: 3; top: 20px; right: 20px; opacity: .76; transition: opacity .15s, background .15s; }
 .presentation-exit:hover { opacity: 1; background: #8a472d; }
@@ -88,6 +88,12 @@
 .first-person-hint { bottom: 12px; }
 .first-person-notice { top: 14px; max-width: calc(100% - 28px); }
 .presentation-mode .first-person-hint { display: none; }
+@media (pointer: coarse) {
+  .scene.touch-first-person canvas { touch-action: none; }
+  .presentation-controls { right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); }
+  .presentation-exit { top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); }
+}
+.scene.touch-first-person canvas { touch-action: none; }
 @media (max-width: 1100px) {
   .canvas-toolbar { height: auto; min-height: 58px; flex-basis: auto; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 9px 14px; }
   .zoom-controls { flex-wrap: wrap; justify-content: flex-start; gap: 7px; }

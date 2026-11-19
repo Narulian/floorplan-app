@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Wall } from './exampleFloorPlan'
-import { resolveMovement } from './index'
+import { createMovementScratch, joystickToMovement, resolveMovement } from './index'
 
 function wall(start: Wall['start'], end: Wall['end']): Wall {
   return {
@@ -33,5 +33,36 @@ describe('first-person wall collision', () => {
     ]
     const result = resolveMovement({ x: 0.5, y: 0 }, { x: 1.5, y: 0 }, walls, 0.25)
     expect(result.x).toBeGreaterThan(1.4)
+  })
+
+  it('reuses the supplied output buffer', () => {
+    const output = { x: 0, y: 0 }
+    const scratch = createMovementScratch()
+    const result = resolveMovement(
+      { x: 0.5, y: 0 },
+      { x: 1.5, y: 0 },
+      [wall({ x: 1, y: -2 }, { x: 1, y: 2 })],
+      0.25,
+      output,
+      scratch,
+    )
+    expect(result).toBe(output)
+    expect(output.x).toBeLessThanOrEqual(0.70001)
+  })
+})
+
+describe('joystick movement input', () => {
+  it('returns no movement inside the dead zone', () => {
+    expect(joystickToMovement(3, -4)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('scales movement proportionally after the dead zone', () => {
+    const result = joystickToMovement(0, -28, 50, 0.2)
+    expect(result.x).toBe(0)
+    expect(result.y).toBeCloseTo(0.45)
+  })
+
+  it('saturates the vector at the joystick radius', () => {
+    expect(joystickToMovement(0, -100)).toEqual({ x: 0, y: 1 })
   })
 })

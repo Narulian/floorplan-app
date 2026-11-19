@@ -1,0 +1,56 @@
+.touch-controls {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+.touch-controls-hint {
+  position: absolute;
+  top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
+  left: 50%;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  padding: 9px 12px;
+  border: 1px solid #a9c5c6;
+  border-radius: 5px;
+  background: #102127ed;
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.touch-joystick {
+  position: absolute;
+  bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+  left: max(18px, calc(env(safe-area-inset-left, 0px) + 14px));
+  width: 136px;
+  height: 136px;
+  border: 1px solid #ffffff8a;
+  border-radius: 50%;
+  background: #10212770;
+  box-shadow: inset 0 0 0 1px #10212750;
+  touch-action: none;
+}
+.touch-joystick::before {
+  position: absolute;
+  inset: 25%;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  content: '';
+}
+.touch-joystick-thumb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #ffffffd9;
+  border-radius: 50%;
+  background: #e17d52dd;
+  box-shadow: 0 2px 8px #0005;
+  pointer-events: none;
+}
