@@ -23,6 +23,17 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 19-11-2026 — Reanudación del proyecto activo en los editores (OpenCode)
+
+- **Solicitud:** corregir que *Compartir* estuviera deshabilitado al abrir `/editor-3d` por URL o recarga, y poner al día la documentación de base de datos y despliegue.
+- **Generado o ajustado:**
+  - `apps/web/src/hooks/useRestoreActiveProject.ts`: al entrar a un editor sin proyecto activo reanuda el más reciente cuando la lista ya cargó; se omite en modo de prueba local y cuando hay cambios sin guardar. Se usa en los editores 2D y 3D.
+  - `apps/web/src/lib/projects/mostRecentProject.ts` y su prueba: selección determinista por `savedAt`, con desempate por id.
+  - `apps/web/src/routes/editor-3d/Furniture.tsx`: se movió el `return null` después de todos los hooks. La verificación destapó el error de React #310 al cargar un plano con habitaciones; antes no se alcanzaba porque el editor arrancaba siempre vacío.
+  - Documentación: `README.md`, `db/README-DB.md`, `docs/mapa-producto.md`, `prompt-app-planos-3d.md` y `onboarding-nuevo-miembro.md` dejan de afirmar que la API no está desplegada, que solo existe la migración inicial o que el visor público no está implementado.
+- **Verificación ejecutada por el estudiante:** `pnpm -r typecheck` (4/4), `pnpm test` (45/45), `pnpm --filter web build` (con la advertencia conocida de chunks mayores a 500 kB) y `swa deploy` (`exit=0`). En el sitio desplegado, con un usuario y un proyecto ficticios, se entró directamente a `/editor-3d`: el proyecto se reanudó, *Compartir* quedó habilitado, el modal se abrió con el nombre correcto y `BROWSER_ERRORS=[]`. Los usuarios `@fsuni.test` se eliminaron al terminar.
+- **No verificado:** el recorrido desde un celular físico.
+
 ### 19-11-2026 — Integración de los cambios del compañero (OpenCode)
 
 - **Solicitud:** actualizar la carpeta con los cambios subidos por el compañero, analizar la compatibilidad con nuestro trabajo de enlaces compartidos y dejar un árbol funcional para publicar en `main`.

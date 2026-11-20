@@ -55,7 +55,7 @@ Anota el host, puerto, usuario y contraseña. No los escribas en el repositorio 
 4. Pulsa **Test Connection**. Si DataGrip pide descargar el driver de MySQL, acepta.
 5. Abre [`db/init.sql`](init.sql) en el editor SQL.
 6. Selecciona el origen de datos MySQL y ejecuta el script completo.
-7. Actualiza el esquema en el panel **Database Explorer**. Deben aparecer las tablas `User`, `Project` y `Plan` dentro de la base `floorplan`.
+7. Actualiza el esquema en el panel **Database Explorer**. Deben aparecer las tablas `User`, `Project`, `Plan` y `ShareLink` dentro de la base `floorplan`.
 
 El script crea la base con `utf8mb4` y `utf8mb4_unicode_ci`, que admiten tildes y caracteres fuera del inglés.
 
@@ -177,12 +177,12 @@ La cadena de conexión MySQL se configura mediante `DATABASE_URL` en el entorno 
 - La migración inicial se aplicó a una instancia real de Azure Database for MySQL (12-11-2026): existen las tablas `user`, `project`, `plan` y `_prisma_migrations`, con ambas llaves foráneas activas.
 - La migración de `ShareLink` se aplicó el 17-11-2026 con `prisma migrate deploy`, después de exportar un respaldo lógico de datos y del registro de migraciones a una carpeta fuera del repositorio. `migrate status` confirma que la base está al día.
 - La API implementa autenticación, CRUD de proyectos y planos y enlaces compartidos. `scripts/api-smoke.ps1` ejecutó 56 comprobaciones contra ese servidor sin fallos; los usuarios `@fsuni.test` se eliminaron al terminar.
-- La web integrada se verificó en navegador el 13-11-2026: registro, creación de proyecto, autoguardado de un cambio, recarga desde MySQL y aislamiento entre dos cuentas. Falta probar el consumidor del enlace público.
+- La web integrada se verificó en navegador el 13-11-2026: registro, creación de proyecto, autoguardado de un cambio, recarga desde MySQL y aislamiento entre dos cuentas. El 18-11 se repitió la suite de 56 comprobaciones contra el dominio desplegado. El 19-11 se verificó el consumidor del enlace público en navegador headless con un plano real: `/ver/:token` sin sesión devolvió `200` con `no-store`, dibujó el lienzo 3D y mostró el nombre de la propiedad sin errores de consola; además se creó el enlace desde la web desplegada y se comprobó que la URL generada usa `/ver/`.
 - Despliegue verificado el 18-11-2026: la Function App Linux se conecta a este MySQL con `require_secure_transport=ON` y `tls_version=TLSv1.2,TLSv1.3`; el firewall conserva las IP de desarrollo y `AllowAzureServices` (se eliminó la regla abierta temporal). `GET /api/health` y las 56 comprobaciones pasaron contra la URL pública bajo el mismo origen.
 
 ## Limitaciones conocidas
 
-- La web ya consume la API y persiste los proyectos en MySQL; la verificación de extremo a extremo se hizo en local (13-11-2026).
-- La API solo se ejecuta en un equipo de desarrollo; no está desplegada en Azure.
+- La web consume la API y persiste los proyectos en MySQL; la verificación de extremo a extremo se hizo en local (13-11-2026) y contra el despliegue (18-11 y 19-11-2026).
+- La API y la web están desplegadas bajo el mismo origen en el Static Web App. Las peticiones directas a la Function App vinculada devuelven `400`, así que el cliente soportado es el dominio del SWA.
 - El acceso al servidor depende del firewall por rangos de IP, por lo que desde una red no autorizada la conexión falla.
-- El servidor es de desarrollo: alta disponibilidad desactivada y sin red virtual.
+- El servidor es de desarrollo: alta disponibilidad desactivada, sin red virtual y con consumo de crédito mientras está encendido.

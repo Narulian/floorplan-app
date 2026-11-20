@@ -57,7 +57,7 @@ Las vistas comparten el estado del plano y el historial en memoria mediante `Pro
 ## Fuera de alcance (por ahora)
 
 - **Medición automática con el celular** — no está conectada; el prototipo trabaja con datos de ejemplo y trazado manual.
-- **Verificación de persistencia remota desde la web** — Ya se recorrió en navegador el CRUD, el autoguardado y el aislamiento entre cuentas contra una API activa. Queda pendiente repetir la prueba después del despliegue en Azure.
+- **Verificación de persistencia remota desde la web** — Se recorrió en navegador el CRUD, el autoguardado y el aislamiento entre cuentas contra una API activa, y se repitió la suite de 56 comprobaciones contra el dominio desplegado el 18-11-2026. No queda pendiente repetirla tras el despliegue.
 - **Cobro real** — el modelo de negocio (suscripción con plan gratuito) se diseña y se justifica en la propuesta, pero no se implementa durante el semestre.
 - **Reconstrucción de la geometría desde fotografías** — la foto identifica muebles, pero no entrega medidas ni posiciones; estimar la geometría exige profundidad calibrada y queda como posibilidad posterior.
 - **AR y LiDAR** — no forman parte del prototipo.

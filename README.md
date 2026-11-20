@@ -27,7 +27,7 @@ La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde
 - **Editor 3D:** Three.js, React Three Fiber y Drei.
 - **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador.
 - **API:** Node.js, TypeScript y Azure Functions v4, organizada en capas (rutas/controladores, lógica de negocio y acceso a datos).
-- **Datos remotos:** MySQL 8.4 en Azure y Prisma ORM. El esquema define `User`, `Project` y `Plan`, y la migración inicial está versionada.
+- **Datos remotos:** MySQL 8.4 en Azure y Prisma ORM. El esquema define `User`, `Project`, `Plan` y `ShareLink`, y las migraciones inicial y de enlaces compartidos están versionadas.
 - **Autenticación:** contraseñas con bcrypt (12 rondas) y sesión mediante JWT en cookie HttpOnly.
 - **Persistencia de proyectos:** API/MySQL como repositorio normal. `localStorage` se conserva para importar proyectos históricos y para el modo de prueba local de desarrollo.
 - **Aplicación móvil:** Expo 53 y React Native 0.79.

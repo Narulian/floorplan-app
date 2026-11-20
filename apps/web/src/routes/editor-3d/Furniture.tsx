@@ -58,9 +58,8 @@ export default function Furniture({ interactionEnabled, rooms, onDraggingChange,
   const canvas = gl.domElement
   const floorPoints = rooms.flatMap((room) => room.outline)
   const floorBounds = getBounds(floorPoints)
-  if (!floorBounds) return null
-  const centerX = (floorBounds.minX + floorBounds.maxX) / 2
-  const centerY = (floorBounds.minY + floorBounds.maxY) / 2
+  const centerX = floorBounds ? (floorBounds.minX + floorBounds.maxX) / 2 : 0
+  const centerY = floorBounds ? (floorBounds.minY + floorBounds.maxY) / 2 : 0
   const floorPlane = useMemo(() => new Plane(new Vector3(0, 1, 0), 0), [])
 
   useEffect(() => {
@@ -122,6 +121,8 @@ export default function Furniture({ interactionEnabled, rooms, onDraggingChange,
       canvas.removeEventListener('pointercancel', handlePointerEnd)
     }
   }, [camera, canvas, floorPlane, interactionEnabled, onDraggingChange, onMove, onMoveStart, raycaster])
+
+  if (!floorBounds) return null
 
   return (
     <group>

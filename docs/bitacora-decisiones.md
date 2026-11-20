@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 19-11-2026 — Reanudación del proyecto activo al abrir los editores
+
+- **Decisión:** al entrar directamente en `/editor-2d` o `/editor-3d` sin un proyecto activo en memoria, se reanuda el proyecto guardado más reciente en vez de mostrar el plano vacío «Proyecto nuevo». El modo de prueba local queda excluido y no se reanuda nada si hay cambios sin guardar.
+- **Motivo:** *Compartir* y *Guardar* necesitan `currentProjectId`. El proveedor se reinicia al recargar la página, de modo que una URL directa al editor dejaba el botón deshabilitado aunque la cuenta tuviera proyectos.
+- **Alternativas evaluadas:** habilitar el botón sin proyecto (descartada: `ShareModal` exige `projectId`) y recordar el último proyecto en `localStorage` (descartada: ampliaría el almacenamiento local previsto solo para importación y modo de prueba).
+- **Aplicación:** hook `useRestoreActiveProject`, apoyo en `mostRecentProject` con desempate estable y uso en ambos editores; el botón sin proyecto muestra ahora una explicación. La verificación reveló además hooks condicionales en `Furniture.tsx` al pasar de plano vacío a plano con habitaciones; el retorno anticipado se movió después de los hooks.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (45/45), `pnpm --filter web build` y `swa deploy` (`exit=0`). En el sitio desplegado, al abrir `/editor-3d` directamente se reanudó el proyecto, *Compartir* quedó habilitado, el modal abrió con el nombre correcto y no hubo errores de navegador; los usuarios ficticios se borraron al terminar.
+- **No verificado:** la prueba desde un celular físico.
+
 ## 19-11-2026 — Visor público de solo lectura en /ver/:token
 
 - **Decisión:** la propiedad se muestra al comprador en una ruta pública `/ver/:token`, fuera de las rutas protegidas, que consulta `GET /api/v1/shared/{token}` sin cookies (`credentials: 'omit'`) y dibuja el plano en una escena 3D de solo lectura. La escena no usa el estado editable de `ProjectContext`: no hay historial, autosave, `localStorage`, selección ni arrastre de muebles.

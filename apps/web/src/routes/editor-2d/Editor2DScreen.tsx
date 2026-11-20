@@ -25,6 +25,7 @@ import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
+import { useRestoreActiveProject } from '../../hooks/useRestoreActiveProject'
 import { isLocalTestMode } from '../../lib/projects/projectRepositories'
 import Canvas2D from './Canvas2D'
 import { useFloorPlanHistory } from './useFloorPlanHistory'
@@ -66,6 +67,7 @@ export default function Editor2DScreen() {
     moveFurniture,
     addFurniture,
   } = useProject()
+  useRestoreActiveProject()
   const { addPoint, closed, draft, reset, undo: undoDraft } = useWallDrawing()
   const clearSelection = useCallback(() => {
     setSelectedWallId(null)
@@ -290,7 +292,7 @@ export default function Editor2DScreen() {
       <header className="topbar">
         <Link to="/" className="brand"><span className="brand-mark">F</span><span>floorplan <b>studio</b></span></Link>
         <div className="project-name">{floorPlan.name} <span>·</span> piso {floorPlan.level}</div>
-        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={() => void save()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" disabled={!currentProjectId || isLocalTestMode} title={isLocalTestMode ? 'Disponible solo con proyectos guardados en tu cuenta' : undefined} onClick={() => setShareOpen(true)}>Compartir</Button><div className="avatar">N</div></div>
+        <div className="top-actions"><Button variant="icon" aria-label="Deshacer" onClick={undoWall} disabled={!draft.length && !canUndo}>↶</Button><Button variant="icon" aria-label="Rehacer" onClick={redoWall} disabled={!canRedo}><span>↷</span></Button><Button variant="secondary" onClick={() => void save()} disabled={isSaving || saveStatus === 'Sin cambios' || saveStatus === 'Guardado'} aria-live="polite">{saveStatus}</Button><Button variant="secondary" disabled={!currentProjectId || isLocalTestMode} title={isLocalTestMode ? 'Disponible solo con proyectos guardados en tu cuenta' : !currentProjectId ? 'Abre un proyecto desde Inicio para poder compartirlo' : undefined} onClick={() => setShareOpen(true)}>Compartir</Button><div className="avatar">N</div></div>
       </header>
       <section className="workspace">
         {leftPanelOpen ? <aside className="sidebar">
