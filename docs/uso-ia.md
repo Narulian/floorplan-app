@@ -31,8 +31,9 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
   - Conflictos resueltos en `docs/api.md`, `docs/bitacora-decisiones.md`, `docs/uso-ia.md`, `App.tsx` y `SharedPlanScreen.tsx`, conservando las entradas nuevas de ambos y corrigiendo afirmaciones desactualizadas (“endpoint pendiente”, “sin despliegue”, “suite no versionada”).
   - Se conservó el visor del compañero en `/ver/:token` como ruta canónica; `/shared/:token` quedó como alias. Se mantuvieron el botón *Compartir*, `PrivateProviders` y el control táctil en el editor 3D.
   - Se eliminó el cliente público duplicado de `shareApi.ts` y el modal ahora genera URLs `/ver/...`.
-- **Verificación ejecutada por el estudiante:** `pnpm install --frozen-lockfile`, `pnpm -r typecheck` (4/4), `pnpm test` (41/41), `pnpm --filter web build`, deploy con `swa deploy` (`exit=0`), smoke con **TOTAL=56 FALLOS=0** contra el dominio público y borrado de los dos usuarios `@fsuni.test`.
-- **No verificado:** el recorrido de un enlace válido desde un celular físico y la creación del enlace desde la interfaz ya desplegada.
+- **Verificación ejecutada por el estudiante:** `pnpm install --frozen-lockfile`, `pnpm -r typecheck` (4/4), `pnpm test` (41/41), `pnpm --filter web build`, deploy con `swa deploy` (`exit=0`), smoke con **TOTAL=56 FALLOS=0** contra el dominio público y borrado de los usuarios `@fsuni.test`.
+- **Verificación en navegador real (headless):** se creó un proyecto con un `FloorPlan` completo (habitación, muros y mueble), se generó un enlace y se abrió `/ver/:token` sin sesión. La API pública respondió `200` con `no-store`; el visor mostró el nombre de la propiedad y un lienzo 3D, sin errores de consola. Además, en la web desplegada se inició sesión, se pulsó *Compartir* en Inicio, se creó el enlace desde el modal y se comprobó que la URL generada usa `/ver/` y que el enlace queda activo. Todos los usuarios ficticios se eliminaron al terminar.
+- **No verificado:** el recorrido del enlace desde un celular físico real (el control táctil sí tiene 7 pruebas unitarias y se comprobó que convive con el botón *Compartir* en el editor).
 
 ### 19-11-2026 — Integración web de enlaces compartidos
 
@@ -46,7 +47,8 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
   - Estilos para el modal en `apps/web/src/styles.css`; la vista pública usa `sharedPlanScreen.css` del compañero.
 - **Verificación ejecutada por el estudiante:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter web build` correctos; deploy con `swa deploy` y salida `exit=0`; `GET /api/health` → `200`; `GET /shared/invalid-token` → `200` (SPA); `GET /api/v1/shared/invalid-token` → `400`. `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**, con borrado de los dos usuarios `@fsuni.test`. En navegador se comprobó que un token malformado y uno inexistente de 43 caracteres muestran su mensaje de error sin redirigir a `/login`.
 - **Verificación reportada por la herramienta:** el asistente propuso los fragmentos y los comandos; los resultados anteriores son observaciones reales de esas ejecuciones.
-- **No verificado:** apertura de un enlace **válido** con un plano real desde un celular físico, y el recorrido completo de creación/compartición hecho desde la interfaz ya desplegada (el flujo HTTP sí se cubrió con la suite de 56 comprobaciones).
+- **Verificación añadida el 19-11-2026:** el flujo HTTP se amplió con navegador headless sobre el sitio desplegado. Un enlace válido con un `FloorPlan` real abrió `/ver/:token` sin sesión: la API devolvió `200` con `no-store`, el visor dibujó el lienzo 3D y mostró el nombre de la propiedad sin errores de consola. Además, se inició sesión en la web desplegada, se pulsó *Compartir* en Inicio y se creó el enlace desde el modal, comprobándose que la URL generada usa `/ver/` y que el enlace queda activo. Los usuarios ficticios se eliminaron al terminar. El detalle está en la sesión «Integración de los cambios del compañero (OpenCode)».
+- **No verificado:** la apertura del enlace desde un celular físico real.
 
 ### 18-11-2026 — Despliegue en Azure bajo el mismo origen
 
@@ -156,7 +158,8 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Solicitud:** crear la ruta pública `/ver/:token` con un cliente sin cookies, una escena 3D de solo lectura y estados de carga y error, sin modificar `apps/api`, `packages/shared` ni el estado editable.
 - **Generado o ajustado:** (commit `cc73050`) `sharedPlanClient.ts` y su prueba, `SharedPlanScreen.tsx`, `sharedPlanScreen.css`, la ruta en `App.tsx`, el script `test: vitest run` y la dependencia `vitest` en `apps/web/package.json`, el script raíz `test` con `pnpm -r --if-present test` y su entrada en `pnpm-lock.yaml`, y el contrato del endpoint en `docs/api.md`.
 - **Verificación ejecutada por el estudiante:** sobre el árbol integrado, `pnpm -r typecheck` (4/4), `pnpm test` (41/41: 35 en `packages/shared` y 6 en `apps/web`, incluidos los 6 de `sharedPlanClient.test.ts`) y `pnpm --filter web build` correctos. La suite HTTP del enlace pasó **56/56** contra el SWA desplegado.
-- **No verificado:** el visor contra la API real en el momento del commit (el endpoint aún no estaba implementado; se integró después) y su uso en un celular real.
+- **Verificación posterior:** el visor sí se comprobó contra la API real el 19-11-2026, ya integrado, con un plano válido en navegador headless (véase la sesión «Integración de los cambios del compañero (OpenCode)»).
+- **No verificado:** su uso en un celular real.
 - **Revisión humana:** la escena no usa el estado editable de `ProjectContext`, no escribe en `localStorage` y el token no se registra en consola ni en mensajes de error; `getSharedPlan` usa `credentials: 'omit'`.
 
 ### 19-11-2026 — Control táctil en primera persona (GitHub Copilot en VS Code)
