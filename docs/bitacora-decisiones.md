@@ -2,6 +2,13 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Uso del backend desplegado en el servidor local
+
+- **Decisión:** usar `http://localhost:5173` con el proxy apuntando al backend desplegado, o iniciar con `iniciar-app.bat web-remoto`; no usar el modo normal mientras no exista una API local en `7071`.
+- **Motivo:** el servidor en `5174` tenía el proxy por defecto a `localhost:7071`, que no estaba levantado, y producía `ECONNREFUSED` en `/api/v1/auth/me` y `/api/v1/projects`. El servidor en `5173` sí apuntaba al backend desplegado y devolvió `/api/health` → `200`.
+- **Aplicación:** se detuvo el proceso de `5174`. No se hizo deploy ni cambio de código.
+- **Verificación ejecutada:** `/api/health` → `200` en `5173` y pantalla de acceso cargada en navegador.
+
 ## 21-11-2026 — Ajuste del payload de Gemini tras la prueba real
 
 - **Decisión:** quitar `temperature` del `generationConfig`, subir `maxOutputTokens` a `8192` y hacer que `extractPhotoAnalysisText` ignore las partes de razonamiento y seleccione la última parte que sea JSON válido.

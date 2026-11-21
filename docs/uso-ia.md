@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Error de proxy en el servidor local de Vite (OpenCode)
+
+- **Solicitud:** el usuario reportó `ECONNREFUSED` en `/api/v1/projects` y `/api/v1/auth/me` y el mensaje «No pudimos comprobar tu sesión» al iniciar la app en `localhost:5174`.
+- **Diagnóstico ejecutado:** había dos servidores Vite activos: `5173` iniciado con `VITE_API_PROXY_TARGET` apuntando al backend desplegado y `5174` con el proxy por defecto a `localhost:7071`, que no estaba levantado. `/api/health` en `5173` devolvió `200` y la pantalla de acceso cargaba correctamente.
+- **Generado o ajustado:** se detuvo el proceso de `5174` para que el usuario no siga usando ese puerto. No se cambió código.
+- **Verificación ejecutada:** `http://localhost:5173/api/health` → `200` y pantalla de registro visible en el navegador.
+- **No verificado:** el inicio posterior por el propio usuario desde su terminal con `iniciar-app.bat web-remoto`.
+
 ### 21-11-2026 — Diagnóstico de la llamada real a Gemini (OpenCode)
 
 - **Solicitud:** el usuario confirmó que aplicó `GEMINI_API_KEY` y que la app seguía sin avanzar.
