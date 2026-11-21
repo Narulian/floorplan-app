@@ -19,11 +19,13 @@ describe('photo analysis contract', () => {
   it('builds a structured Gemini payload with the image and the category enum', () => {
     const payload = buildPhotoAnalysisPayload({ imageBase64: 'QUJD', mimeType: 'image/jpeg' }) as {
       contents: Array<{ parts: Array<{ inlineData?: { data: string }; text?: string }> }>
-      generationConfig: { responseMimeType: string; responseSchema: { properties: Record<string, { items?: { properties: Record<string, { enum?: string[] }> } }> } }
+      generationConfig: { temperature?: number; maxOutputTokens: number; responseMimeType: string; responseSchema: { properties: Record<string, { items?: { properties: Record<string, { enum?: string[] }> } }> } }
     }
 
     expect(payload.contents[0].parts[0].inlineData?.data).toBe('QUJD')
     expect(payload.contents[0].parts[1].text).toContain('encimera')
+    expect(payload.generationConfig.temperature).toBeUndefined()
+    expect(payload.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(8192)
     expect(payload.generationConfig.responseMimeType).toBe('application/json')
     expect(payload.generationConfig.responseSchema.properties.objects.items?.properties.categoria.enum)
       .toContain('encimera')
@@ -32,6 +34,16 @@ describe('photo analysis contract', () => {
   it('extracts the JSON text from a Gemini response', () => {
     expect(extractPhotoAnalysisText({ candidates: [{ content: { parts: [{ text: '{"objects":[]}' }] } }] }))
       .toBe('{"objects":[]}')
+    expect(extractPhotoAnalysisText({
+      candidates: [{
+        content: {
+          parts: [
+            { text: 'Estoy pensando la respuesta', thought: true },
+            { text: '{"objects":[]}' },
+          ],
+        },
+      }],
+    })).toBe('{"objects":[]}')
     expect(extractPhotoAnalysisText({ candidates: [] })).toBeNull()
     expect(extractPhotoAnalysisText(null)).toBeNull()
   })

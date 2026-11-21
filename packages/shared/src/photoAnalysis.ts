@@ -111,9 +111,9 @@ Para cada objeto devuelve:
 - categoria: exactamente uno de los valores permitidos por el esquema.
 - confidence: número entre 0 y 1.
 - bbox: recuadro ajustado al objeto con coordenadas enteras de 0 a 1000 relativas a la imagen (x, y, ancho, alto).
-Usa "encimera" para encimeras e islas de cocina, "mueble" para armarios o estanterías a medida que no encajen en otra categoría, y "alacena" para despenseros altos.
-No incluyas objetos pequeños. Indica también el color aproximado de paredes y suelo en hexadecimal (#RRGGBB), o omítelo si no es visible.
-Añade una nota breve en español si algo resulta ambiguo.`
+Usa "encimera" para encimeras e islas de cocina; detecta la encimera como objeto independiente cuando sea visible, aunque tenga electrodomésticos encima, y no la fusiones con una alacena. Usa "alacena" solo para muebles altos y estrechos de almacenaje, y "mueble" para armarios o estanterías a medida que no encajen en otra categoría.
+No incluyas objetos pequeños. Para wallColor y floorColor devuelve únicamente un código hexadecimal #RRGGBB, o una cadena vacía si no es visible; no añadas instrucciones ni texto adicional.
+Añade en notes una nota breve en español si algo resulta ambiguo; si no hay nada que aclarar, devuelve una cadena vacía.`
 
 const CATEGORY_SCHEMA = {
   type: 'STRING',
@@ -144,8 +144,9 @@ export function buildPhotoAnalysisPayload(request: PhotoAnalysisRequest): unknow
       ],
     }],
     generationConfig: {
-      temperature: 0.2,
-      maxOutputTokens: 2048,
+      // Los modelos Gemini 3.x ignoran temperature y pueden gastar el cupo de
+      // salida en razonamiento interno; dejarlo fuera evita respuestas vacías.
+      maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       responseSchema: {
         type: 'OBJECT',
@@ -183,13 +184,30 @@ export function extractPhotoAnalysisText(payload: unknown): string | null {
   const content = first?.content as Record<string, unknown> | undefined
   if (!content || !Array.isArray(content.parts)) return null
 
-  const text = content.parts
+  const texts = content.parts
     .filter((part): part is Record<string, unknown> => Boolean(part) && typeof part === 'object')
+    // Los modelos con razonamiento pueden incluir partes de pensamiento que no
+    // son el JSON final; se descartan antes de intentar analizar la respuesta.
+    .filter((part) => part.thought !== true)
     .map((part) => part.text)
     .filter((value): value is string => typeof value === 'string')
-    .join('')
-    .trim()
-  return text || null
+    .map((value) => value.trim())
+    .filter(Boolean)
+
+  if (texts.length === 0) return null
+
+  // Si el modelo emitió varias partes, la última que sea JSON válido es la
+  // respuesta final; las anteriores pueden ser texto de razonamiento.
+  for (const candidate of [...texts].reverse()) {
+    try {
+      JSON.parse(candidate)
+      return candidate
+    } catch {
+      // Se prueba la siguiente parte.
+    }
+  }
+
+  return texts.join('')
 }
 
 /** Valida y convierte la respuesta del modelo antes de dejarla entrar en la app. */

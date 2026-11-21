@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Ajuste del payload de Gemini tras la prueba real
+
+- **Decisión:** quitar `temperature` del `generationConfig`, subir `maxOutputTokens` a `8192` y hacer que `extractPhotoAnalysisText` ignore las partes de razonamiento y seleccione la última parte que sea JSON válido.
+- **Motivo:** con la clave ya guardada, la API devolvió `502` «El proveedor de IA devolvió un JSON inválido». La llamada directa a Gemini (clave leída desde Azure, nunca mostrada) reveló `finishReason: MAX_TOKENS` en `gemini-3.6-flash`: el razonamiento interno agotaba los `2048` tokens y el JSON quedaba truncado. `gemini-2.5-flash` respondió `404` por no estar disponible para cuentas nuevas y `gemini-3.8-flash` devolvió `503` temporal por demanda.
+- **Aplicación:** `packages/shared/src/photoAnalysis.ts` y su prueba unitaria. El prompt también pide separar encimera de alacena y devolver solo hexadecimales en colores. El ajuste temporal `GEMINI_MODEL` en Azure se restauró a `gemini-3.6-flash`; no se cambió la credencial.
+- **Verificación ejecutada:** diagnóstico HTTP real contra Gemini; con el payload corregido y la foto real, Gemini devolvió `200`/`STOP` y 6 objetos válidos (estufa, campana, mueble, alacena, microondas y estantería). Localmente: `pnpm test` → 64/64, `pnpm -r typecheck` → 4/4, `pnpm --filter api build` correcto.
+- **No verificado:** la respuesta de la API corregida ya desplegada y la prueba en celular. **Requiere aprobación explícita para publicar.**
+
 ## 21-11-2026 — Corrección del destino posterior al inicio de sesión
 
 - **Decisión:** tratar `/login` y `/register` como destino inválido al calcular a dónde volver después de autenticarse; en ese caso el destino es `/`.

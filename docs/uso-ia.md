@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Diagnóstico de la llamada real a Gemini (OpenCode)
+
+- **Solicitud:** el usuario confirmó que aplicó `GEMINI_API_KEY` y que la app seguía sin avanzar.
+- **Diagnóstico ejecutado:** el nombre del ajuste `GEMINI_API_KEY` ya aparece en `floorplan-api-fsuni`. Con una sesión real, `POST /api/v1/photo-analysis` con la foto de cocina devolvió `502` con «El proveedor de IA devolvió un JSON inválido». Una llamada directa a Gemini con la misma clave (sin mostrarla) mostró que el modelo `gemini-3.6-flash` terminaba con `MAX_TOKENS`: `temperature: 0.2` activa razonamiento interno y `maxOutputTokens: 2048` cortaba el JSON antes de cerrarlo. También se comprobó que `gemini-2.5-flash` ya no está disponible para cuentas nuevas y que `gemini-3.8-flash` respondió `503` por demanda temporal.
+- **Generado o ajustado:** en `packages/shared/src/photoAnalysis.ts` se quitó `temperature`, se elevó `maxOutputTokens` a `8192`, `extractPhotoAnalysisText` ahora descarta partes de razonamiento y elige la última parte que sea JSON válido, y el prompt pide separar la encimera de la alacena y devolver solo códigos hexadecimales en los colores. Se agregaron pruebas para esos casos. El ajuste temporal `GEMINI_MODEL` se restauró a `gemini-3.6-flash`.
+- **Verificación ejecutada:** diagnóstico HTTP ejecutado contra Gemini con la clave leída desde Azure en memoria. Con el payload corregido y la foto real, Gemini devolvió `200`/`STOP` y un JSON válido con 6 objetos: estufa, campana, mueble de cocina, alacena superior, microondas y estantería auxiliar. Localmente: `pnpm test` → **64/64**, `pnpm -r typecheck` → 4/4 y `pnpm --filter api build` correctos.
+- **No verificado:** aún no se repitió la llamada con el código corregido desplegado; tampoco hay prueba en celular físico. **Se necesita aprobación explícita antes de publicar la API corregida.**
+
 ### 21-11-2026 — Corrección del destino posterior al inicio de sesión (OpenCode)
 
 - **Solicitud:** el usuario reportó que, después del error de sesión, la app no le permitía avanzar aunque había iniciado sesión.
