@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Permitir eliminar muebles ya creados (OpenCode)
+
+- **Solicitud:** el usuario confirmó que el microondas ya se reconoce como tal, pero reportó que no puede eliminar objetos que la app creó con la foto.
+- **Diagnóstico ejecutado:** existía borrado de muros y recintos, y el atajo `Supr` solo atendía esos casos; no había operación para quitar un `FurnitureItem` del plano ni botón en los paneles 2D/3D.
+- **Generado o ajustado:** `removeFurnitureFromPlan` elimina un mueble de forma inmutable y respeta el bloqueo; `deleteFurniture` se expone desde `ProjectContext`; los editores 2D y 3D muestran **Eliminar mueble** y `Supr` también funciona sobre el mueble seleccionado.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (57/57: 44 en `packages/shared` y 13 en `apps/web`) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. En una instancia nueva de Vite, `http://localhost:5174/register` cargó sin errores de consola; la instancia antigua en `5173` seguía sirviendo un módulo compartido cacheado y debe reiniciarse.
+- **No verificado:** la interacción táctil en celular físico y el resultado con la foto del usuario después de este cambio.
+
 ### 21-11-2026 — Ajuste del reconocimiento tras prueba con foto de cocina (OpenCode)
 
 - **Solicitud:** el usuario probó la app con una imagen de cocina. Según su reporte, el microondas se reconoció como «Otro» y aparecieron dos detecciones que no eran muebles —probablemente frascos— que quedaron como cubos genéricos. Pidió ampliar el catálogo local y dejar de reconocer ese tipo de objetos pequeños. No pude visualizar las imágenes adjuntas desde este modelo; el diagnóstico se basa en el reporte escrito y en el análisis de la escena que el usuario pegó.

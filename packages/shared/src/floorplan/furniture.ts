@@ -15,6 +15,20 @@ export function addFurnitureToRoom(
   return roomFound ? { ...floorPlan, rooms } : floorPlan
 }
 
+export function removeFurnitureFromPlan(
+  floorPlan: FloorPlan,
+  furnitureId: string,
+): FloorPlan {
+  let removed = false
+  const rooms = floorPlan.rooms.map((room) => {
+    const target = room.furniture.find((item) => item.id === furnitureId)
+    if (!target || target.locked) return room
+    removed = true
+    return { ...room, furniture: room.furniture.filter((item) => item.id !== furnitureId) }
+  })
+  return removed ? { ...floorPlan, rooms } : floorPlan
+}
+
 export function applyFurnitureUpdatesInRoom(
   floorPlan: FloorPlan,
   roomId: string,

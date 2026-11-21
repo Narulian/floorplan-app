@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Borrado de muebles generados desde foto
+
+- **Decisión:** añadir una operación de borrado de muebles en el plano y exponerla en los paneles 2D y 3D, además del atajo `Supr`.
+- **Motivo:** el usuario pudo confirmar que el microondas ya se reconoce, pero no podía quitar los objetos creados por detecciones falsas. Borrar muebles es necesario para corregir el resultado de cualquier modelo, no solo de COCO.
+- **Alternativas evaluadas:** borrar solo desde la revisión previa a aplicar (insuficiente: el problema aparece después de guardar) y eliminar la habitación completa (descartado: destruye muros y otros muebles).
+- **Aplicación:** `removeFurnitureFromPlan` respeta el bloqueo; `deleteFurniture` se usa en ambos editores y limpia la selección activa.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (57/57) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. Instancia nueva de Vite sin errores de consola; la instancia previa en `5173` requiere reinicio por caché del módulo compartido.
+- **No verificado:** prueba táctil en celular y repetición con la foto del usuario.
+
 ## 21-11-2026 — Filtrar objetos pequeños y ampliar el catálogo de cocina
 
 - **Decisión:** mantener COCO-SSD, pero aceptar solo clases que representen muebles o electrodomésticos de la app; ampliar el catálogo con microondas, horno, fregadero, estufa, campana y alacena; mostrar la clase COCO original en la revisión y usar umbrales de confianza por clase.

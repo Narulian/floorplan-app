@@ -44,6 +44,7 @@ export default function Editor3DScreen() {
     standardizeWallColors,
     standardizeFloorColors,
     applyFurnitureUpdates,
+    deleteFurniture,
   } = useProject()
   useRestoreActiveProject()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -96,6 +97,10 @@ export default function Editor3DScreen() {
   }, [firstPersonNotice])
   const save = saveNow
   const handleFurnitureDraggingChange = useCallback((dragging: boolean) => setFurnitureDragging(dragging), [])
+  const handleDeleteFurniture = useCallback((itemId: string) => {
+    deleteFurniture(itemId)
+    setSelectedId(null)
+  }, [deleteFurniture])
   const handleFurnitureMoveStart = useCallback(() => {
     recordFloorPlanSnapshot(floorPlan)
   }, [floorPlan, recordFloorPlanSnapshot])
@@ -171,6 +176,9 @@ export default function Editor3DScreen() {
     onSave: save,
     onUndo: undo,
     onRedo: redo,
+    onDelete: () => {
+      if (selected && !selected.locked) handleDeleteFurniture(selected.id)
+    },
     onToggleLock: () => {
       if (selectedWall) toggleWallLock(selectedWall.id)
       else if (selectedRoom) toggleFloorLock(selectedRoom.id)
@@ -309,7 +317,7 @@ export default function Editor3DScreen() {
               }}
             />
           </aside>
-        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onApplyFurniture={applyFurnitureUpdates} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
+        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onApplyFurniture={applyFurnitureUpdates} onDelete={handleDeleteFurniture} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
       {!isPresenting && guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
       {shareOpen && currentProjectId && (

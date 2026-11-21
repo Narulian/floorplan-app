@@ -25,7 +25,7 @@ La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde
 - **Web:** React 19, Vite 6 y React Router 7.
 - **Editor 2D:** Konva 9 y `react-konva`.
 - **Editor 3D:** Three.js, React Three Fiber y Drei.
-- **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador. Incluye refrigeradores, microondas, horno, fregadero y floreros; ignora frascos y objetos pequeños, usa el recuadro detectado como guía y sustituye muebles del mismo tipo.
+- **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador. Incluye refrigeradores, microondas, horno, fregadero y floreros; ignora frascos y objetos pequeños, usa el recuadro detectado como guía y sustituye muebles del mismo tipo. Los muebles creados pueden bloquearse, moverse o eliminarse desde los editores 2D y 3D.
 - **API:** Node.js, TypeScript y Azure Functions v4, organizada en capas (rutas/controladores, lógica de negocio y acceso a datos).
 - **Datos remotos:** MySQL 8.4 en Azure y Prisma ORM. El esquema define `User`, `Project`, `Plan` y `ShareLink`, y las migraciones inicial y de enlaces compartidos están versionadas.
 - **Autenticación:** contraseñas con bcrypt (12 rondas) y sesión mediante JWT en cookie HttpOnly.

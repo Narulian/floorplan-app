@@ -78,6 +78,7 @@ interface ProjectContextValue {
   loadTemplate: (id: ProjectTemplateId) => Promise<boolean>
   addFurniture: (roomId: string, furniture: FurnitureItem) => void
   applyFurnitureUpdates: (roomId: string, updates: FurniturePhotoUpdate[]) => void
+  deleteFurniture: (furnitureId: string) => void
   updateFurniture: (furniture: FurnitureItem) => void
   moveFurniture: (itemId: string, position: [number, number, number]) => void
   updateWallHeight: (height: number) => void

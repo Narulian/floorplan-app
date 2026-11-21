@@ -10,6 +10,7 @@ import {
   mergeCollinearWalls,
   moveFurnitureInPlan,
   pointOnSegment,
+  removeFurnitureFromPlan,
   samePoint,
   segmentOverlapLength,
   splitExistingRoom,
@@ -185,6 +186,17 @@ describe('furniture operations', () => {
 
     expect(updated.rooms[0].furniture).toEqual([item])
     expect(plan.rooms[0].furniture).toEqual([])
+  })
+
+  it('removes furniture immutably and leaves locked items untouched', () => {
+    const other = { ...item, id: 'locked-chair', locked: true }
+    const plan = createPlan([{ ...createRoom('room-1', []), furniture: [item, other] }])
+
+    const updated = removeFurnitureFromPlan(plan, item.id)
+
+    expect(updated.rooms[0].furniture.map((entry) => entry.id)).toEqual(['locked-chair'])
+    expect(removeFurnitureFromPlan(plan, other.id)).toBe(plan)
+    expect(plan.rooms[0].furniture).toEqual([item, other])
   })
 
   it('replaces furniture in place while keeping the original id and other items', () => {

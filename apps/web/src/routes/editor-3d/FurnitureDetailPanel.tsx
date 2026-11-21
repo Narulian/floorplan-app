@@ -9,10 +9,11 @@ interface FurnitureDetailPanelProps {
   item: FurnitureItem | null
   onChange: (next: FurnitureItem) => void
   onApplyFurniture: (roomId: string, updates: FurniturePhotoUpdate[]) => void
+  onDelete: (itemId: string) => void
   onCollapse: () => void
 }
 
-export default function FurnitureDetailPanel({ item, onChange, onApplyFurniture, onCollapse }: FurnitureDetailPanelProps) {
+export default function FurnitureDetailPanel({ item, onChange, onApplyFurniture, onDelete, onCollapse }: FurnitureDetailPanelProps) {
   const { floorPlan } = useProject()
   const [showPhotoModal, setShowPhotoModal] = useState(false)
   const targetRoom = useMemo(() => (
@@ -51,6 +52,12 @@ export default function FurnitureDetailPanel({ item, onChange, onApplyFurniture,
             Reconocer muebles desde foto
           </Button>
           <p>Detecta muebles en una foto y los agrega a esta habitación</p>
+        </div>
+        <div className="detail-actions">
+          {item.locked && <div className="detail-tip">Desbloquea el mueble con <kbd>E</kbd> antes de eliminarlo.</div>}
+          <Button className="button-primary full-button" onClick={() => onDelete(item.id)} disabled={item.locked}>
+            Eliminar mueble
+          </Button>
         </div>
       </aside>
       {showPhotoModal && targetRoom && roomBounds && (

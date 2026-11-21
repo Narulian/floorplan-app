@@ -4,6 +4,7 @@ import {
   applyFurnitureUpdatesInRoom,
   getWallColor,
   moveFurnitureInPlan,
+  removeFurnitureFromPlan,
   updateFurnitureInPlan,
   type FloorPlan,
   type FurnitureItem,
@@ -33,6 +34,13 @@ export function useProjectEdits({ updateFloorPlan, commitFloorPlan }: ProjectEdi
   ) => {
     commitFloorPlan((current) => {
       const next = applyFurnitureUpdatesInRoom(current, roomId, updates)
+      return next === current ? current : classifyPlan(next)
+    })
+  }, [commitFloorPlan])
+
+  const deleteFurniture = useCallback((furnitureId: string) => {
+    commitFloorPlan((current) => {
+      const next = removeFurnitureFromPlan(current, furnitureId)
       return next === current ? current : classifyPlan(next)
     })
   }, [commitFloorPlan])
@@ -143,6 +151,7 @@ export function useProjectEdits({ updateFloorPlan, commitFloorPlan }: ProjectEdi
   return {
     addFurniture,
     applyFurnitureUpdates,
+    deleteFurniture,
     updateFurniture,
     moveFurniture,
     updateWallHeight,

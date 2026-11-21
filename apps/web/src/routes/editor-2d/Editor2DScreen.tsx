@@ -64,6 +64,7 @@ export default function Editor2DScreen() {
     standardizeFloorColors,
     moveFurniture,
     applyFurnitureUpdates,
+    deleteFurniture,
   } = useProject()
   useRestoreActiveProject()
   const { addPoint, closed, draft, reset, undo: undoDraft } = useWallDrawing()
@@ -129,6 +130,11 @@ export default function Editor2DScreen() {
     setSelectedWallId(null)
     setSelectedRoomId(null)
   }, [floorPlan, selectedWallId, updateFloorPlan])
+  const deleteSelectedFurniture = useCallback(() => {
+    if (!selectedFurnitureId) return
+    deleteFurniture(selectedFurnitureId)
+    setSelectedFurnitureId(null)
+  }, [deleteFurniture, selectedFurnitureId])
   const deleteSelectedRoom = useCallback(() => {
     if (!selectedRoomId) return
     const room = floorPlan.rooms.find((item) => item.id === selectedRoomId)
@@ -147,8 +153,9 @@ export default function Editor2DScreen() {
   }, [floorPlan, selectedRoomId, updateFloorPlan])
   const deleteSelection = useCallback(() => {
     if (selectedWallId) deleteSelectedWall()
+    else if (selectedFurnitureId) deleteSelectedFurniture()
     else deleteSelectedRoom()
-  }, [deleteSelectedRoom, deleteSelectedWall, selectedWallId])
+  }, [deleteSelectedFurniture, deleteSelectedRoom, deleteSelectedWall, selectedFurnitureId, selectedWallId])
   const undoWall = useCallback(() => {
     if (draft.length) {
       undoDraft()
@@ -368,7 +375,7 @@ export default function Editor2DScreen() {
               closesRoom={closesRoom}
             />
             {drawing && <div className="canvas-hint drawing-hint"><span>{draft.length < 1 ? 'Haz clic para iniciar una pared' : 'Enter confirma esta pared · Esc cancela el trazo'}</span><button onClick={finishDrawing} disabled={draft.length < 2}>Confirmar pared</button><button onClick={cancelDrawing}>Cancelar</button></div>}
-            {!drawing && <div className="canvas-hint">Clic en pared o recinto para seleccionar · <kbd>Supr</kbd> eliminar · <kbd>E</kbd> bloquear</div>}
+            {!drawing && <div className="canvas-hint">Clic en pared, recinto o mueble para seleccionar · <kbd>Supr</kbd> eliminar · <kbd>E</kbd> bloquear</div>}
           </div>
         </section>
         {rightPanelOpen ? <aside className="detail-sidebar">
@@ -376,9 +383,23 @@ export default function Editor2DScreen() {
             <div className="eyebrow">RESUMEN</div>
             <button className="panel-collapse" type="button" aria-label="Contraer panel de detalles" onClick={() => setRightPanelOpen(false)}>›</button>
           </div>
-          <h2>{selectedWall ? 'Muro seleccionado' : selectedRoom ? 'Recinto seleccionado' : 'Piso completo'}</h2>
+          <h2>{selectedFurniture ? 'Mueble seleccionado' : selectedWall ? 'Muro seleccionado' : selectedRoom ? 'Recinto seleccionado' : 'Piso completo'}</h2>
           <div className="area-card"><span>Superficie total</span><strong>{area.toFixed(2)} <small>m²</small></strong></div>
-          {selectedWall ? (
+          {selectedFurniture ? (
+            <>
+              <div className="panel-section">
+                <div className="section-heading">{selectedFurniture.category.toUpperCase()}</div>
+                <div className="measurement-row"><span>{selectedFurniture.name}</span><strong>{selectedFurniture.size[0].toFixed(2)} × {selectedFurniture.size[2].toFixed(2)} m</strong></div>
+                {selectedFurniture.locked && <div className="detail-tip">Desbloquea el mueble con <kbd>E</kbd> antes de eliminarlo.</div>}
+              </div>
+              <Button variant="secondary" className="full-button" onClick={toggleSelectedLock}>
+                {selectedFurniture.locked ? 'Desbloquear mueble' : 'Bloquear mueble'}
+              </Button>
+              <Button className="button-primary full-button" onClick={deleteSelectedFurniture} disabled={selectedFurniture.locked}>
+                Eliminar mueble
+              </Button>
+            </>
+          ) : selectedWall ? (
             <>
               <WallDetailPanel
                 wall={selectedWall}
