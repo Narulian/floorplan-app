@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Categoría y modelo del módulo de cocina
+
+- **Decisión:** representar el mueble de cocina con puertas altas y hueco para el microondas como una categoría propia (`modulo-cocina`), no como `alacena`, y dibujarlo con base, hueco abierto y dos puertas superiores. La base comparte la altura de encimera (0,92 m) con el `fregadero` para que la transición sea continua.
+- **Motivo:** el usuario aclaró que el objeto visto en la foto no es una despensa: arriba tiene dos puertas, en medio la apertura del microondas y abajo otro mueble que conecta con el fregadero. El modelo genérico de alacena no mostraba esa estructura y el prompt no permitía pedirla.
+- **Aplicación:** `packages/shared/src/photoFurniture.ts` añade la categoría, etiqueta, tamaño y mapeo por texto; `packages/shared/src/photoAnalysis.ts` la pide explícitamente en el prompt; `apps/web/src/routes/editor-3d/ProceduralFurniture.tsx` incorpora `KitchenModuleGeometry`; `docs/api.md` y las pruebas se actualizan. Sin deploy.
+- **Verificación ejecutada:** build del paquete compartido, `pnpm test` → 68/68, `pnpm -r typecheck` → 4/4 y build web correcto; nuevas pruebas de categoría, tamaño, orden módulo→microondas y altura. El editor 3D cargó un objeto de prueba `modulo-cocina` sin errores de consola.
+- **No verificado:** revisión visual final del usuario y respuesta de Gemini con la categoría nueva; API y web siguen pendientes de publicar.
+
 ## 21-11-2026 — Ubicación semántica de los objetos detectados
 
 - **Decisión:** tratar la foto como vista frontal: conservar el orden izquierda→derecha a lo largo de la pared del fondo y usar `nivel` y `profundidad` para altura y distancia a esa pared. Objetos en capas distintas pueden compartir hueco en planta. Los muebles apoyados en la pared se marcan como `fondo` aunque se vean en la zona media de la imagen.

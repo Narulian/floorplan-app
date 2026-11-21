@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Módulo de cocina con hueco para microondas (OpenCode)
+
+- **Solicitud:** tras revisar la ubicación, el usuario precisó que el objeto detectado como «alacena» no es una despensa: tiene dos puertas arriba, una apertura donde va el microondas y una base inferior que continúa hacia el fregadero.
+- **Diagnóstico ejecutado:** `ProceduralFurniture.tsx` dibujaba ese objeto con `CabinetGeometry` (dos puertas genéricas), sin hueco para el microondas, y el prompt de Gemini solo ofrecía `alacena` y `mueble`, por lo que la respuesta real se clasificó como `alacena` (`mueble alacena de cocina`).
+- **Generado o ajustado:** se añade la categoría `modulo-cocina` al catálogo compartido, con nombre «Módulo de cocina», tamaño 1,6 × 2,2 × 0,6 m y reconstrucción por etiqueta. El prompt pide esa categoría para el mueble alto con puertas superiores y hueco para microondas, y reserva `alacena` para despensas estrechas sin ese hueco. La nueva geometría procedural dibuja la base con puertas y encimera a 0,92 m, el hueco abierto a esa altura y las dos puertas superiores; la encimera de la base queda a la misma altura que el objeto `fregadero` para que visualmente continúe hacia él. `docs/api.md` describe la categoría nueva.
+- **Verificación ejecutada:** `pnpm --filter @floorplan/shared build`, `pnpm test` → **68/68** (52 compartidos + 16 web), `pnpm -r typecheck` → 4/4 y `pnpm --filter web build` correctos. Pruebas nuevas: reconstrucción de la etiqueta, tamaño del módulo, conservación del orden módulo→microondas y altura del microondas sobre la base. Se insertó un objeto `modulo-cocina` en el proyecto de prueba «Departamento Estudio» y el editor 3D lo cargó con «Mobiliario 10» y sin errores en consola.
+- **No verificado:** revisión visual del usuario en 2D/3D con la foto real y respuesta de Gemini con la categoría nueva; la API desplegada sigue sin el fix de JSON ni este catálogo. No se publicó nada.
+
 ### 21-11-2026 — Ubicación semántica de muebles a partir de la foto (OpenCode)
 
 - **Solicitud:** el usuario indicó que los modelos 3D seguían «revueltos» y aportó un análisis de la misma foto de cocina con zonas concretas: zona de cocción a la izquierda, mueble modular al fondo/centro-derecha, estantería a la derecha y alfombra en primer plano.

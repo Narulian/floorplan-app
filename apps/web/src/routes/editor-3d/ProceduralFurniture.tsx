@@ -76,6 +76,11 @@ export default function ProceduralFurniture({ item, isSelected }: ProceduralFurn
       case 'extractor':
       case 'hood':
         return <HoodGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'modulo-cocina':
+      case 'modulo de cocina':
+      case 'cocina modular':
+      case 'kitchen module':
+        return <KitchenModuleGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
       case 'alacena':
       case 'despensero':
       case 'pantry':
@@ -475,6 +480,94 @@ function HoodGeometry({ width, height, depth, color, emissive }: { width: number
         <boxGeometry args={[width * 0.76, height * 0.08, depth * 0.04]} />
         <meshStandardMaterial color="#5f6d6a" emissive={emissive} />
       </mesh>
+    </group>
+  )
+}
+
+function KitchenModuleGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const doorDepth = Math.max(0.03, depth * 0.05)
+  const slabHeight = Math.max(0.04, Math.min(0.06, height * 0.03))
+  const counterHeight = Math.min(0.92, height * 0.45)
+  const baseHeight = Math.max(0.1, counterHeight - slabHeight)
+  const nicheBottom = counterHeight + 0.01
+  const nicheTop = Math.min(height - 0.08, nicheBottom + 0.42)
+  const upperBottom = nicheTop + 0.02
+  const upperHeight = Math.max(0.1, height - upperBottom)
+  const frame = Math.max(0.04, width * 0.03)
+  const nicheHeight = nicheTop - nicheBottom
+  const handleColor = '#74837f'
+
+  return (
+    <group>
+      <mesh position={[0, baseHeight / 2, -depth * 0.03]} castShadow receiveShadow>
+        <boxGeometry args={[width, baseHeight, depth * 0.9]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + slabHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, slabHeight, depth]} />
+        <meshStandardMaterial color="#d7dbd8" emissive={emissive} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={`base-${side}`}>
+          <mesh
+            position={[side * width * 0.24, baseHeight * 0.52, depth * 0.45 + doorDepth / 2]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[width * 0.46, baseHeight * 0.82, doorDepth]} />
+            <meshStandardMaterial color={color} emissive={emissive} />
+          </mesh>
+          <mesh
+            position={[side * width * 0.04, baseHeight * 0.52, depth * 0.45 + doorDepth]}
+            castShadow
+          >
+            <boxGeometry args={[0.02, baseHeight * 0.14, 0.02]} />
+            <meshStandardMaterial color={handleColor} emissive={emissive} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, (nicheBottom + nicheTop) / 2, -depth * 0.42]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.94, nicheHeight, 0.02]} />
+        <meshStandardMaterial color="#e6e5e1" emissive={emissive} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`niche-${side}`}
+          position={[side * (width / 2 - frame / 2), (nicheBottom + nicheTop) / 2, 0]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[frame, nicheHeight, depth * 0.9]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+      <mesh position={[0, nicheTop, -depth * 0.02]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.03, depth * 0.9]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, upperBottom + upperHeight / 2, -depth * 0.04]} castShadow receiveShadow>
+        <boxGeometry args={[width, upperHeight, depth * 0.85]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={`upper-${side}`}>
+          <mesh
+            position={[side * width * 0.24, upperBottom + upperHeight * 0.5, depth * 0.39 + doorDepth / 2]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[width * 0.46, upperHeight * 0.9, doorDepth]} />
+            <meshStandardMaterial color={color} emissive={emissive} />
+          </mesh>
+          <mesh
+            position={[side * width * 0.04, upperBottom + upperHeight * 0.5, depth * 0.39 + doorDepth]}
+            castShadow
+          >
+            <boxGeometry args={[0.02, upperHeight * 0.12, 0.02]} />
+            <meshStandardMaterial color={handleColor} emissive={emissive} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }

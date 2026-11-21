@@ -104,6 +104,24 @@ describe('photo analysis contract', () => {
     expect(result.notes).toBe('Cocina luminosa')
   })
 
+  it('keeps the kitchen module category and its floor level', () => {
+    const result = normalizePhotoAnalysis({
+      objects: [{
+        label: 'mueble modular de cocina',
+        categoria: 'modulo-cocina',
+        confidence: 0.93,
+        bbox: { x: 400, y: 200, width: 300, height: 700 },
+      }],
+    })
+
+    expect(result.objects[0]).toMatchObject({
+      categoria: 'modulo-cocina',
+      nivel: 'suelo',
+      profundidad: 'fondo',
+    })
+    expect(result.objects[0].label).toBe('mueble modular de cocina')
+  })
+
   it('falls back to the label when the category is unknown and clamps boxes', () => {
     const result = normalizePhotoAnalysis({
       objects: [{

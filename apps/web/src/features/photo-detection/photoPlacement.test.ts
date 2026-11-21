@@ -78,6 +78,23 @@ describe('findFurniturePlacements', () => {
     expect(placed.get('mueble')!.position[0]).toBeLessThan(placed.get('microondas')!.position[0])
   })
 
+  it('keeps the kitchen module on the floor with the microwave at counter height', () => {
+    const placements = findFurniturePlacements(createRoom(), bounds!, [
+      { id: 'module', categoria: 'modulo-cocina', centroNormalizado: [0.66, 0.45], nivel: 'suelo', profundidad: 'fondo' },
+      { id: 'microondas', categoria: 'microondas', centroNormalizado: [0.78, 0.35], nivel: 'encimera', profundidad: 'fondo' },
+    ])
+
+    expect(placements).not.toBeNull()
+    const placed = placements!
+    expect(placed.get('module')!.size).toEqual([1.6, 2.2, 0.6])
+    expect(placed.get('module')!.position[1]).toBeCloseTo(1.1)
+    expect(placed.get('microondas')!.position[1]).toBeGreaterThan(0.92)
+    expect(placed.get('microondas')!.position[1]).toBeLessThan(placed.get('module')!.position[1])
+    expect(placed.get('module')!.position[0]).toBeLessThan(placed.get('microondas')!.position[0])
+    expect(Math.abs(placed.get('module')!.position[0] - placed.get('microondas')!.position[0])).toBeLessThan(1)
+    expect(Math.max(...[...placed.values()].map((item) => item.position[2]))).toBeLessThan(1)
+  })
+
   it('places objects declared as foreground away from the back wall', () => {
     const placements = findFurniturePlacements(createRoom(), bounds!, [
       { id: 'sofa', categoria: 'sofa', centroNormalizado: [0.5, 0.8], nivel: 'suelo', profundidad: 'primero' },
