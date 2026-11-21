@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Ubicación semántica de muebles a partir de la foto (OpenCode)
+
+- **Solicitud:** el usuario indicó que los modelos 3D seguían «revueltos» y aportó un análisis de la misma foto de cocina con zonas concretas: zona de cocción a la izquierda, mueble modular al fondo/centro-derecha, estantería a la derecha y alfombra en primer plano.
+- **Diagnóstico ejecutado:** mapeo del pipeline completo. `usePhotoFurnitureDetection.ts` convierte cada recuadro en un centro normalizado y `photoPlacement.ts` lo proyectaba directamente sobre el rectángulo envolvente del recinto; después buscaba el hueco libre más cercano con una rejilla de 0,2 m. No había noción de pared, altura ni capas, y los objetos colgados competían por el mismo hueco que los de suelo.
+- **Generado o ajustado:** el contrato compartido incorpora `nivel` (`suelo`/`encimera`/`pared`) y `profundidad` (`fondo`/`media`/`primero`), con deducción automática cuando el proveedor no los devuelve. El prompt de Gemini pide esos campos, respeta el orden izquierda→derecha y aclara que una cocina o mueble apoyado en la pared es `fondo` aunque aparezca en la parte media de la imagen. `photoPlacement.ts` conserva la coordenada horizontal de la foto a lo largo de la pared del fondo, coloca los objetos de `pared` y `encimera` a esa pared y a su altura real, separa capas para que una campana pueda estar sobre la estufa, y limita la búsqueda a la franja de profundidad declarada. Las respuestas sin los campos nuevos mantienen el mapeo antiguo. `docs/api.md` describe el contrato ampliado.
+- **Verificación ejecutada:** `pnpm test` → **66/66** (51 compartidos + 15 web), `pnpm -r typecheck` → 4/4 y `pnpm --filter web build` correctos. Pruebas nuevas: anclaje a pared, separación por capas, conservación del orden y objeto en primer plano. Llamada directa a Gemini con el prompt ampliado y la foto de la cocina: `200`/`STOP`, 5 objetos con orden izquierda→derecha (campana y estufa en `x≈290`, alacena en `660`, microondas en `776`, estantería en `964`) y campana/microondas como `pared`/`encimera` en `fondo`. En el navegador, con la API aún antigua, la web cayó a COCO pero situó el microondas en la pared del fondo (`z=0.24`) y a altura de encimera (`y=1.095`).
+- **No verificado:** la revisión final del usuario con la disposición completa de Gemini en pantalla. La API desplegada todavía no incluye ni el fix de JSON ni estos campos, aunque la web los deduce igualmente de la categoría y del recuadro. No se publicó nada.
+
 ### 21-11-2026 — Error de proxy en el servidor local de Vite (OpenCode)
 
 - **Solicitud:** el usuario reportó `ECONNREFUSED` en `/api/v1/projects` y `/api/v1/auth/me` y el mensaje «No pudimos comprobar tu sesión» al iniciar la app en `localhost:5174`.

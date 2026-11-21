@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Ubicación semántica de los objetos detectados
+
+- **Decisión:** tratar la foto como vista frontal: conservar el orden izquierda→derecha a lo largo de la pared del fondo y usar `nivel` y `profundidad` para altura y distancia a esa pared. Objetos en capas distintas pueden compartir hueco en planta. Los muebles apoyados en la pared se marcan como `fondo` aunque se vean en la zona media de la imagen.
+- **Motivo:** el usuario aportó el análisis espacial de la foto y reportó que los modelos quedaban revueltos. El algoritmo anterior proyectaba el centro de la imagen sobre el recinto sin distinguir paredes ni alturas y desplazaba los objetos al primer hueco libre, rompiendo la disposición de la cocina.
+- **Aplicación:** `packages/shared/src/photoAnalysis.ts` amplía el contrato y el prompt; `apps/web/src/features/photo-detection/usePhotoFurnitureDetection.ts` propaga o deduce los campos; `apps/web/src/features/photo-detection/photoPlacement.ts` ancla y separa por capas; `docs/api.md` y las pruebas se actualizan. Sin deploy.
+- **Verificación ejecutada:** `pnpm test` → 66/66, `pnpm -r typecheck` → 4/4, `pnpm --filter web build` correcto; nuevas pruebas de anclaje, capas, orden y primer plano. Llamada directa a Gemini con la foto real: `200`/`STOP`, 5 objetos ordenados de izquierda a derecha con los campos nuevos. En navegador, con la API antigua, el detector integrado colocó el microondas en `z=0.24` y `y=1.095`, comprobando la deducción local de campos.
+- **No verificado:** revisión final del usuario con la disposición completa de Gemini; la corrección de Gemini y estos cambios siguen pendientes de publicar.
+
 ## 21-11-2026 — Uso del backend desplegado en el servidor local
 
 - **Decisión:** el lanzador `iniciar-app.bat` debe funcionar tal cual; se corrige para que detecte si hay API local en `7071` y, si no, use automáticamente el backend desplegado. Se conservan `web-remoto` y `web-local` para forzar el destino.

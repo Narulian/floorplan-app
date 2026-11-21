@@ -167,7 +167,9 @@ Respuesta:
       "label": "encimera",
       "categoria": "encimera",
       "confianza": 0.91,
-      "bbox": [0.12, 0.48, 0.55, 0.21]
+      "bbox": [0.12, 0.48, 0.55, 0.21],
+      "nivel": "suelo",
+      "profundidad": "fondo"
     }
   ],
   "wallColor": "#f2efe8",
@@ -178,13 +180,13 @@ Respuesta:
 }
 ```
 
-`bbox` es `[x, y, ancho, alto]` normalizado entre 0 y 1. La API valida el objeto con el mismo normalizador que usa la web, descarta recuadros demasiado pequeños o solapados y limita la respuesta a 16 objetos. `categoria` pertenece al catálogo compartido e incluye `encimera` y `mueble`.
+`bbox` es `[x, y, ancho, alto]` normalizado entre 0 y 1. `nivel` vale `suelo`, `encimera` o `pared` y `profundidad` vale `fondo`, `media` o `primero`; cuando el proveedor omite estos campos, la API los deduce de la categoría y de la posición vertical del recuadro. La web usa `nivel` para dar altura al modelo 3D y `profundidad` junto con la coordenada horizontal del recuadro para conservar el orden de la foto y pegar a la pared los objetos del fondo. La API valida el objeto con el mismo normalizador que usa la web, descarta recuadros demasiado pequeños o solapados y limita la respuesta a 16 objetos. `categoria` pertenece al catálogo compartido e incluye `encimera` y `mueble`.
 
 La credencial se lee de `GEMINI_API_KEY` y se envía al proveedor en la cabecera `x-goog-api-key`; no aparece en la URL, en logs ni en la respuesta. `GEMINI_MODEL` permite sobrescribir el modelo por defecto. Si falta la clave, la respuesta es `503`; si el proveedor falla o devuelve un JSON inválido, `502`. Ninguno de esos errores incluye la clave ni el cuerpo privado del proveedor.
 
 La web reescala la imagen antes de enviarla y usa COCO-SSD como respaldo si la petición falla. En `VITE_AUTH_MODE=test` no se llama a este endpoint. La ruta exige sesión para evitar uso anónimo de un proveedor de pago, aunque el `userId` no se persista: el análisis no guarda datos de la imagen.
 
-Comprobación local ejecutada el 21-11-2026 con Azure Functions Core Tools portátil: la ruta aparece en el listado de funciones, `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin cookie → `401`. No se envió ninguna imagen a Gemini porque `GEMINI_API_KEY` no está configurada.
+Comprobación ejecutada el 21-11-2026: la ruta aparece en el listado de funciones, `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin cookie → `401`. Con la clave configurada, la primera foto real devolvió `502` por un JSON truncado; el payload corregido (commit `4978127`) se validó con una llamada directa a Gemini (`200`/`STOP`, 6 objetos) y **sigue pendiente de publicar** en la API.
 
 ## Ejemplo completo (PowerShell)
 

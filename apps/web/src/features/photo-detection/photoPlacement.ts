@@ -3,35 +3,108 @@ import {
   getPhotoFurnitureSize,
   pointOnRoomBoundary,
   type PhotoFurnitureCategory,
+  type PhotoFurnitureDepth,
+  type PhotoFurnitureLevel,
   type Point2D,
   type Room,
 } from '@floorplan/shared'
 
 type RoomBounds = NonNullable<ReturnType<typeof getBounds>>
+type Layer = 0 | 1 | 2
 
 export interface FurniturePlacement {
   position: [number, number, number]
   size: [number, number, number]
+  nivel: PhotoFurnitureLevel
 }
 
 export interface PlacementDetection {
   id: string
   categoria: PhotoFurnitureCategory
   centroNormalizado?: [number, number]
+  nivel?: PhotoFurnitureLevel
+  profundidad?: PhotoFurnitureDepth
+}
+
+interface OccupiedSpace {
+  position: [number, number, number]
+  size: [number, number, number]
+  layer: Layer
+}
+
+const GRID_STEP = 0.1
+const WALL_CLEARANCE = 0.04
+const DEPTH_BAND = 0.4
+const COUNTER_HEIGHT = 0.92
+
+/** Altura del centro de los objetos que no descansan en el suelo. */
+const MOUNT_HEIGHT: Partial<Record<PhotoFurnitureCategory, number>> = {
+  campana: 1.75,
+  tv: 1.35,
+  microondas: 1.15,
+  horno: 1.15,
 }
 
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.max(minimum, Math.min(maximum, value))
 }
 
-function getTargetPoint(center: [number, number] | undefined, bounds: RoomBounds): Point2D {
-  const normalizedX = center?.[0]
-  const normalizedY = center?.[1]
-  const x = typeof normalizedX === 'number' && Number.isFinite(normalizedX) ? normalizedX : 0.5
-  const y = typeof normalizedY === 'number' && Number.isFinite(normalizedY) ? normalizedY : 0.5
+function normalizedComponent(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? clamp(value, 0, 1) : 0.5
+}
+
+function layerOf(nivel: PhotoFurnitureLevel): Layer {
+  if (nivel === 'pared') return 2
+  if (nivel === 'encimera') return 1
+  return 0
+}
+
+function verticalCenter(
+  nivel: PhotoFurnitureLevel,
+  categoria: PhotoFurnitureCategory,
+  size: FurniturePlacement['size'],
+): number {
+  if (nivel === 'pared') return Math.max(size[1] / 2, MOUNT_HEIGHT[categoria] ?? 1.5)
+  if (nivel === 'encimera' && categoria !== 'encimera') return COUNTER_HEIGHT + size[1] / 2
+  return size[1] / 2
+}
+
+/**
+ * La foto se lee como una vista frontal: el eje horizontal conserva el orden
+ * izquierda→derecha y la altura/profundidad declarada decide la distancia a la
+ * pared del fondo. No se intenta reconstruir perspectiva sin calibración.
+ */
+function getAnchoredTarget(
+  detection: PlacementDetection,
+  size: FurniturePlacement['size'],
+  bounds: RoomBounds,
+): Point2D {
+  const minimumX = bounds.minX + size[0] / 2
+  const maximumX = bounds.maxX - size[0] / 2
+  const x = maximumX >= minimumX
+    ? minimumX + normalizedComponent(detection.centroNormalizado?.[0]) * (maximumX - minimumX)
+    : (bounds.minX + bounds.maxX) / 2
+
+  const nivel = detection.nivel ?? 'suelo'
+  const profundidad: PhotoFurnitureDepth = nivel !== 'suelo'
+    ? 'fondo'
+    : detection.profundidad ?? 'fondo'
+  const minimumZ = bounds.minY + size[2] / 2 + WALL_CLEARANCE
+  const maximumZ = bounds.maxY - size[2] / 2 - WALL_CLEARANCE
+  const z = profundidad === 'primero'
+    ? maximumZ
+    : profundidad === 'media'
+      ? (minimumZ + maximumZ) / 2
+      : minimumZ
+
+  return { x, y: clamp(z, Math.min(minimumZ, maximumZ), Math.max(minimumZ, maximumZ)) }
+}
+
+/** Compatibilidad con respuestas que aún no incluyen nivel ni profundidad. */
+function getLegacyTarget(center: [number, number] | undefined, bounds: RoomBounds): Point2D {
   return {
-    x: bounds.minX + clamp(x, 0, 1) * (bounds.maxX - bounds.minX),
-    y: bounds.minY + clamp(y, 0, 1) * (bounds.maxY - bounds.minY),
+    x: bounds.minX + normalizedComponent(center?.[0]) * (bounds.maxX - bounds.minX),
+    y: bounds.minY + normalizedComponent(center?.[1]) * (bounds.maxY - bounds.minY),
   }
 }
 
@@ -53,8 +126,9 @@ function footprintFits(
   x: number,
   z: number,
   size: FurniturePlacement['size'],
+  layer: Layer,
   room: Room,
-  occupied: FurniturePlacement[],
+  occupied: OccupiedSpace[],
 ) {
   const halfWidth = size[0] / 2
   const halfDepth = size[2] / 2
@@ -69,10 +143,24 @@ function footprintFits(
       || !isInsideOutline({ x: x + halfWidth, y: z + offsetZ }, room)) return false
   }
 
-  return !occupied.some((other) => (
-    Math.abs(x - other.position[0]) < (size[0] + other.size[0]) / 2
-    && Math.abs(z - other.position[2]) < (size[2] + other.size[2]) / 2
-  ))
+  // Una campana puede quedar sobre la estufa y un microondas sobre el mueble:
+  // solo compiten por el mismo hueco los objetos que están en la misma altura.
+  return !occupied.some((other) => other.layer === layer
+    && Math.abs(x - other.position[0]) < (size[0] + other.size[0]) / 2
+    && Math.abs(z - other.position[2]) < (size[2] + other.size[2]) / 2)
+}
+
+function searchGrid(
+  fromX: number,
+  toX: number,
+  fromZ: number,
+  toZ: number,
+  step: number,
+  consider: (x: number, z: number) => void,
+) {
+  for (let x = fromX; x <= toX + 1e-9; x += step) {
+    for (let z = fromZ; z <= toZ + 1e-9; z += step) consider(x, z)
+  }
 }
 
 export function findFurniturePlacements(
@@ -81,39 +169,70 @@ export function findFurniturePlacements(
   detections: PlacementDetection[],
   excludedIds: ReadonlySet<string> = new Set<string>(),
 ): Map<string, FurniturePlacement> | null {
-  const occupied: FurniturePlacement[] = room.furniture
+  const occupied: OccupiedSpace[] = room.furniture
     .filter((item) => !excludedIds.has(item.id))
-    .map((item) => ({ position: item.position, size: item.size }))
+    .map((item) => ({ position: item.position, size: item.size, layer: 0 as Layer }))
   const placements = new Map<string, FurniturePlacement>()
   const orderedDetections = detections
     .map((detection) => ({ detection, size: getPhotoFurnitureSize(detection.categoria) }))
     .sort((left, right) => right.size[0] * right.size[2] - left.size[0] * left.size[2])
 
   for (const { detection, size } of orderedDetections) {
-    const target = getTargetPoint(detection.centroNormalizado, bounds)
+    const anchored = detection.nivel !== undefined || detection.profundidad !== undefined
+    const nivel = detection.nivel ?? 'suelo'
+    const layer = layerOf(nivel)
+    const target = anchored
+      ? getAnchoredTarget(detection, size, bounds)
+      : getLegacyTarget(detection.centroNormalizado, bounds)
     let best: FurniturePlacement | null = null
     let bestDistance = Number.POSITIVE_INFINITY
 
     const consider = (x: number, z: number) => {
-      if (!footprintFits(x, z, size, room, occupied)) return
-      const distance = (x - target.x) ** 2 + (z - target.y) ** 2
+      if (!footprintFits(x, z, size, layer, room, occupied)) return
+      const depthWeight = anchored ? 4 : 1
+      const distance = (x - target.x) ** 2 + depthWeight * (z - target.y) ** 2
       if (distance < bestDistance) {
         bestDistance = distance
-        best = { position: [x, size[1] / 2, z], size }
+        best = {
+          position: [
+            x,
+            anchored ? verticalCenter(nivel, detection.categoria, size) : size[1] / 2,
+            z,
+          ],
+          size,
+          nivel,
+        }
       }
     }
 
     consider(target.x, target.y)
-    for (let x = bounds.minX + size[0] / 2; x <= bounds.maxX - size[0] / 2; x += 0.2) {
-      for (let z = bounds.minY + size[2] / 2; z <= bounds.maxY - size[2] / 2; z += 0.2) {
-        consider(x, z)
-      }
+    const minimumX = bounds.minX + size[0] / 2
+    const maximumX = bounds.maxX - size[0] / 2
+    const minimumZ = bounds.minY + size[2] / 2
+    const maximumZ = bounds.maxY - size[2] / 2
+
+    if (anchored) {
+      const band = layer === 0 ? DEPTH_BAND : 0
+      searchGrid(
+        minimumX,
+        maximumX,
+        Math.max(minimumZ, target.y - band),
+        Math.min(maximumZ, target.y + band),
+        GRID_STEP,
+        consider,
+      )
+    }
+
+    if (!best || !anchored) {
+      // Segundo intento: cualquier hueco del recinto, para no perder la foto
+      // completa cuando el sitio deseado está ocupado por otro mueble.
+      searchGrid(minimumX, maximumX, minimumZ, maximumZ, anchored ? GRID_STEP : 0.2, consider)
     }
 
     if (!best) return null
     const placement = best as FurniturePlacement
     placements.set(detection.id, placement)
-    occupied.push(placement)
+    occupied.push({ position: placement.position, size: placement.size, layer })
   }
 
   return placements

@@ -17,12 +17,22 @@ export interface PhotoAnalysisRequest {
   mimeType: PhotoAnalysisMimeType
 }
 
+/** Altura a la que se ve el objeto respecto del suelo de la estancia. */
+export type PhotoFurnitureLevel = 'suelo' | 'encimera' | 'pared'
+/** Posición relativa del objeto en la foto, de la pared del fondo al primer plano. */
+export type PhotoFurnitureDepth = 'fondo' | 'media' | 'primero'
+
+const PHOTO_FURNITURE_LEVELS: readonly PhotoFurnitureLevel[] = ['suelo', 'encimera', 'pared']
+const PHOTO_FURNITURE_DEPTHS: readonly PhotoFurnitureDepth[] = ['fondo', 'media', 'primero']
+
 export interface PhotoAnalyzedObject {
   label: string
   categoria: PhotoFurnitureCategory
   confianza: number
   /** Posición normalizada [x, y, ancho, alto] en el rango 0..1. */
   bbox: [number, number, number, number]
+  nivel: PhotoFurnitureLevel
+  profundidad: PhotoFurnitureDepth
 }
 
 export interface PhotoAnalysisResult {
@@ -89,6 +99,36 @@ function asText(value: unknown, maximum: number): string | null {
   return trimmed ? trimmed.slice(0, maximum) : null
 }
 
+function asOption<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (options as readonly string[]).includes(value)
+    ? value as T
+    : fallback
+}
+
+/** Objetos que se apoyan sobre una encimera en lugar de hacerlo en el suelo. */
+export const COUNTERTOP_CATEGORIES: ReadonlySet<PhotoFurnitureCategory> = new Set([
+  'microondas',
+  'horno',
+  'fregadero',
+])
+
+/** Objetos que se fijan a la pared y no ocupan el suelo. */
+export const WALL_MOUNTED_CATEGORIES: ReadonlySet<PhotoFurnitureCategory> = new Set([
+  'campana',
+  'tv',
+])
+
+function defaultNivel(categoria: PhotoFurnitureCategory): PhotoFurnitureLevel {
+  if (WALL_MOUNTED_CATEGORIES.has(categoria)) return 'pared'
+  if (COUNTERTOP_CATEGORIES.has(categoria)) return 'encimera'
+  return 'suelo'
+}
+
+function defaultProfundidad(nivel: PhotoFurnitureLevel, bbox: [number, number, number, number]): PhotoFurnitureDepth {
+  if (nivel !== 'suelo') return 'fondo'
+  return bbox[1] + bbox[3] / 2 > 0.62 ? 'primero' : 'fondo'
+}
+
 export function isPhotoAnalysisRequest(value: unknown): value is PhotoAnalysisRequest {
   if (!value || typeof value !== 'object') return false
   const candidate = value as Record<string, unknown>
@@ -111,8 +151,10 @@ Para cada objeto devuelve:
 - categoria: exactamente uno de los valores permitidos por el esquema.
 - confidence: número entre 0 y 1.
 - bbox: recuadro ajustado al objeto con coordenadas enteras de 0 a 1000 relativas a la imagen (x, y, ancho, alto).
+- nivel: "suelo" si descansa en el suelo, "encimera" si está apoyado sobre una encimera o dentro de un hueco de mueble, "pared" si está colgado o fijado a la pared (como una campana o un televisor).
+- profundidad: "fondo" si está contra la pared del fondo o en la zona posterior, "media" si está a mitad de la estancia y "primero" si está en primer plano. Los objetos de nivel "encimera" o "pared" siempre son "fondo". Una cocina, un mueble modular o una estantería apoyados en la pared son "fondo" aunque se vean en la parte media de la imagen; reserva "primero" para objetos claramente separados de esa pared, como una alfombra.
 Usa "encimera" para encimeras e islas de cocina; detecta la encimera como objeto independiente cuando sea visible, aunque tenga electrodomésticos encima, y no la fusiones con una alacena. Usa "alacena" solo para muebles altos y estrechos de almacenaje, y "mueble" para armarios o estanterías a medida que no encajen en otra categoría.
-No incluyas objetos pequeños. Para wallColor y floorColor devuelve únicamente un código hexadecimal #RRGGBB, o una cadena vacía si no es visible; no añadas instrucciones ni texto adicional.
+Respeta la posición relativa izquierda/derecha de la foto: no reordenes los objetos y no inventes simetrías. No incluyas objetos pequeños. Para wallColor y floorColor devuelve únicamente un código hexadecimal #RRGGBB, o una cadena vacía si no es visible; no añadas instrucciones ni texto adicional.
 Añade en notes una nota breve en español si algo resulta ambiguo; si no hay nada que aclarar, devuelve una cadena vacía.`
 
 const CATEGORY_SCHEMA = {
@@ -130,6 +172,18 @@ const BOX_SCHEMA = {
     height: { type: 'INTEGER', description: 'Alto, de 0 a 1000' },
   },
   required: ['x', 'y', 'width', 'height'],
+}
+
+const LEVEL_SCHEMA = {
+  type: 'STRING',
+  enum: [...PHOTO_FURNITURE_LEVELS],
+  description: 'suelo, encimera o pared',
+}
+
+const DEPTH_SCHEMA = {
+  type: 'STRING',
+  enum: [...PHOTO_FURNITURE_DEPTHS],
+  description: 'fondo, media o primero',
 }
 
 /** Construye el cuerpo de `generateContent` con salida JSON estructurada. */
@@ -161,8 +215,10 @@ export function buildPhotoAnalysisPayload(request: PhotoAnalysisRequest): unknow
                 categoria: CATEGORY_SCHEMA,
                 confidence: { type: 'NUMBER', description: 'Confianza entre 0 y 1' },
                 bbox: BOX_SCHEMA,
+                nivel: LEVEL_SCHEMA,
+                profundidad: DEPTH_SCHEMA,
               },
-              required: ['label', 'categoria', 'confidence', 'bbox'],
+              required: ['label', 'categoria', 'confidence', 'bbox', 'nivel', 'profundidad'],
             },
           },
           wallColor: { type: 'STRING', description: 'Color de pared en hexadecimal' },
@@ -224,11 +280,20 @@ export function normalizePhotoAnalysis(value: unknown, model = PHOTO_ANALYSIS_MO
 
       const label = asText(candidate.label, 80)
         ?? PHOTO_FURNITURE_LABELS[asCategory(candidate.categoria, '')]
+      const categoria = asCategory(candidate.categoria, label)
+      const nivel = asOption(candidate.nivel, PHOTO_FURNITURE_LEVELS, defaultNivel(categoria))
+      const profundidad = asOption(
+        candidate.profundidad,
+        PHOTO_FURNITURE_DEPTHS,
+        defaultProfundidad(nivel, bbox),
+      )
       return [{
         label,
-        categoria: asCategory(candidate.categoria, label),
+        categoria,
         confianza: asConfidence(candidate.confidence),
         bbox,
+        nivel,
+        profundidad,
       }]
     }).slice(0, MAX_OBJECTS),
   )

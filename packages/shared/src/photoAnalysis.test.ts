@@ -24,11 +24,17 @@ describe('photo analysis contract', () => {
 
     expect(payload.contents[0].parts[0].inlineData?.data).toBe('QUJD')
     expect(payload.contents[0].parts[1].text).toContain('encimera')
+    expect(payload.contents[0].parts[1].text).toContain('nivel')
+    expect(payload.contents[0].parts[1].text).toContain('profundidad')
     expect(payload.generationConfig.temperature).toBeUndefined()
     expect(payload.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(8192)
     expect(payload.generationConfig.responseMimeType).toBe('application/json')
     expect(payload.generationConfig.responseSchema.properties.objects.items?.properties.categoria.enum)
       .toContain('encimera')
+    expect(payload.generationConfig.responseSchema.properties.objects.items?.properties.nivel.enum)
+      .toEqual(['suelo', 'encimera', 'pared'])
+    expect(payload.generationConfig.responseSchema.properties.objects.items?.properties.profundidad.enum)
+      .toEqual(['fondo', 'media', 'primero'])
   })
 
   it('extracts the JSON text from a Gemini response', () => {
@@ -56,6 +62,8 @@ describe('photo analysis contract', () => {
           categoria: 'microondas',
           confidence: 0.91,
           bbox: { x: 600, y: 100, width: 200, height: 180 },
+          nivel: 'encimera',
+          profundidad: 'fondo',
         },
         {
           label: 'frasco de especias',
@@ -82,8 +90,15 @@ describe('photo analysis contract', () => {
       categoria: 'microondas',
       confianza: 0.91,
       bbox: [0.6, 0.1, 0.2, 0.18],
+      nivel: 'encimera',
+      profundidad: 'fondo',
     })
-    expect(result.objects[1]).toMatchObject({ categoria: 'encimera', label: 'isla de cocina' })
+    expect(result.objects[1]).toMatchObject({
+      categoria: 'encimera',
+      label: 'isla de cocina',
+      nivel: 'suelo',
+      profundidad: 'primero',
+    })
     expect(result.wallColor).toBe('#f5f1ea')
     expect(result.floorColor).toBeNull()
     expect(result.notes).toBe('Cocina luminosa')
@@ -102,6 +117,8 @@ describe('photo analysis contract', () => {
     expect(result.objects[0].categoria).toBe('mueble')
     expect(result.objects[0].confianza).toBe(1)
     expect(result.objects[0].bbox).toEqual([0.9, 0.9, 0.1, 0.1])
+    expect(result.objects[0].nivel).toBe('suelo')
+    expect(result.objects[0].profundidad).toBe('primero')
     expect(result.notes).toBeNull()
   })
 

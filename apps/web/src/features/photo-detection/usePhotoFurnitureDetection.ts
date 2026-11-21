@@ -1,9 +1,13 @@
 import { useCallback, useState } from 'react'
 import {
+  COUNTERTOP_CATEGORIES,
   filterOverlappingDetections,
   getCocoMinimumConfidence,
   getPhotoFurnitureCategory,
+  WALL_MOUNTED_CATEGORIES,
   type PhotoFurnitureCategory,
+  type PhotoFurnitureDepth,
+  type PhotoFurnitureLevel,
 } from '@floorplan/shared'
 import { analyzePhotoWithApi } from '../../lib/api/photoAnalysisApi'
 
@@ -20,6 +24,8 @@ export interface DetectedFurniture {
   colorPromedio: string
   bbox: [number, number, number, number]
   centroNormalizado: [number, number]
+  nivel: PhotoFurnitureLevel
+  profundidad: PhotoFurnitureDepth
 }
 
 export interface RegionPoint {
@@ -48,6 +54,22 @@ interface BoxDetection {
   confianza: number
   bbox: [number, number, number, number]
   normalized: boolean
+  nivel?: PhotoFurnitureLevel
+  profundidad?: PhotoFurnitureDepth
+}
+
+function inferNivel(categoria: FurnitureDetectionCategory): PhotoFurnitureLevel {
+  if (WALL_MOUNTED_CATEGORIES.has(categoria)) return 'pared'
+  if (COUNTERTOP_CATEGORIES.has(categoria)) return 'encimera'
+  return 'suelo'
+}
+
+function inferProfundidad(
+  nivel: PhotoFurnitureLevel,
+  centroNormalizado: [number, number],
+): PhotoFurnitureDepth {
+  if (nivel !== 'suelo') return 'fondo'
+  return centroNormalizado[1] > 0.62 ? 'primero' : 'fondo'
 }
 
 const MAX_ANALYSIS_IMAGE_SIZE = 1280
@@ -179,6 +201,12 @@ function buildDetections(
       size > 0 ? Math.min(1, Math.max(0, value / size)) : 0.5
     )
 
+    const centroNormalizado: [number, number] = [
+      normalize(x + cropWidth / 2, canvas.width),
+      normalize(y + cropHeight / 2, canvas.height),
+    ]
+    const nivel = box.nivel ?? inferNivel(box.categoria)
+
     return [{
       id: crypto.randomUUID(),
       label: box.label,
@@ -188,10 +216,9 @@ function buildDetections(
       recorteDataURL: cropCanvas.toDataURL('image/jpeg', 0.8),
       colorPromedio: getAverageColor(cropData, cropWidth, cropHeight),
       bbox: [x, y, cropWidth, cropHeight],
-      centroNormalizado: [
-        normalize(x + cropWidth / 2, canvas.width),
-        normalize(y + cropHeight / 2, canvas.height),
-      ] as [number, number],
+      centroNormalizado,
+      nivel,
+      profundidad: box.profundidad ?? inferProfundidad(nivel, centroNormalizado),
     }]
   })
 }
@@ -262,6 +289,8 @@ export function usePhotoFurnitureDetection() {
               confianza: object.confianza,
               bbox: object.bbox,
               normalized: true,
+              nivel: object.nivel,
+              profundidad: object.profundidad,
             })),
             'gemini',
           ))
