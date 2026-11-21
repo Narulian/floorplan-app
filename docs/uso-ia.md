@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Publicación de Gemini y corrección del despliegue de la API (OpenCode)
+
+- **Solicitud:** el usuario aprobó desplegar la web y la API con el código de Gemini y confirmó haber guardado la clave en Azure, pero pidió ayuda para ubicar el ajuste porque no lo encontraba en la pantalla de *Configuración*.
+- **Diagnóstico ejecutado:** el primer `swa deploy` terminó correctamente, pero la API publicada con artefactos construidos en Windows no registró funciones: el paquete no incluía el cliente Prisma generado para Linux y `/api/health` devolvió `404`. La comprobación de nombres de ajustes en `floorplan-api-fsuni` tampoco encontró `GEMINI_API_KEY`.
+- **Generado o ajustado:** no se cambió código del repositorio. Se preparó una carpeta temporal fuera del repo con el código de `apps/api`, el paquete compartido precompilado y un `package.json` sin dependencias de workspace; desde ahí se publicó con build remoto de Oryx.
+- **Verificación ejecutada:** build remoto correcto con 21 funciones listadas, incluida `photoAnalysis`; `GET /api/health` → `200`; `POST /api/v1/photo-analysis` sin sesión → `401`; smoke completo contra el dominio público → **56/56**. Web y API quedaron publicadas en `https://delightful-plant-05955d71e.4.azurestaticapps.net`. No se mostró ni guardó la clave.
+- **No verificado:** `GEMINI_API_KEY` no aparece entre los nombres de ajustes de la Function App, por lo que aún no se validó una respuesta real de Gemini; tampoco hay prueba en celular físico. Dos usuarios `@fsuni.test` creados por el smoke siguen en la base porque la limpieza local no pudo conectar con Azure MySQL por firewall.
+
 ### 21-11-2026 — Análisis de fotos con Gemini Flash y revisión humana (OpenCode)
 
 - **Solicitud:** el usuario reportó que el microondas ya se reconoce, pero que no podía borrar objetos creados y que el detector no identifica encimeras, muebles a medida ni otros elementos de una cocina; pidió mejorar «por mucho» el análisis de imágenes antes de plantear la venta del producto.
@@ -37,7 +45,7 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
   - `FurnitureIcons.tsx` y `ProceduralFurniture.tsx`: representaciones 2D y 3D para `encimera` y `mueble`.
   - El paquete compartido ahora compila a JS para Node y expone una condición `source` para que Vite siga consumiendo TypeScript directamente; la API declara `@floorplan/shared` como dependencia de workspace.
 - **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (64/64: 51 en `packages/shared` y 13 en `apps/web`), `pnpm --filter api build` y `pnpm --filter web build` correctos. Se verificó además la importación en Node del servicio compilado (`SERVICE_IMPORT_OK`) y el registro de la nueva función en `apps/api/dist/functions/photoAnalysis.js`. Con Azure Functions Core Tools portátil se listó `photoAnalysis: [POST] .../api/v1/photo-analysis`; `GET /api/health` devolvió `200` y `POST /api/v1/photo-analysis` sin sesión devolvió `401`. En una instancia limpia de Vite con `VITE_AUTH_MODE=test` se completó el registro local, la creación de un proyecto y la carga de `/editor-2d` sin errores de consola (`BROWSER_ERRORS=[]`).
-- **No verificado:** una respuesta real de Gemini porque todavía no hay clave configurada; precisión con la foto de cocina del usuario; apariencia de los nuevos modelos en escena 3D; prueba en celular físico y despliegue. No se ejecutó `swa deploy`; el sitio publicado sigue en la versión anterior.
+- **No verificado en ese momento:** una respuesta real de Gemini porque todavía no había clave configurada; precisión con la foto de cocina del usuario; apariencia de los nuevos modelos en escena 3D; prueba en celular físico y despliegue. El despliegue se realizó después, según la entrada inmediatamente superior.
 
 ### 21-11-2026 — Permitir eliminar muebles ya creados (OpenCode)
 

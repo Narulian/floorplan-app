@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Publicación de Gemini y corrección del despliegue de la API
+
+- **Decisión:** publicar la web con `swa deploy` y la API con build remoto de Oryx desde una carpeta temporal sin dependencias de workspace ni secretos, después de que el primer intento con artefactos locales dejara la Function App sin funciones registradas.
+- **Motivo:** el usuario aprobó el despliegue tras configurar la credencial. El paquete construido en Windows no incluía el cliente Prisma generado para Linux, por lo que el host no cargaba ninguna función y `/api/health` respondía `404`. El build remoto en Debian genera el cliente correcto y restaura el registro de funciones.
+- **Aplicación:** web publicada en `https://delightful-plant-05955d71e.4.azurestaticapps.net`; API publicada en `floorplan-api-fsuni` (Linux, Node 22, plan Consumption) con 21 funciones, incluida `photoAnalysis`. El repositorio quedó sin cambios de código: el ensamblado temporal se hizo fuera de él y se borró.
+- **Verificación ejecutada:** `swa deploy` (`exit=0`); build remoto de la API (`exit=0`) con lista de 21 funciones; `GET /api/health` → `200 {"status":"ok","service":"floorplan-api"}`; `POST /api/v1/photo-analysis` sin sesión → `401`; `scripts/api-smoke.ps1 -Base https://delightful-plant-05955d71e.4.azurestaticapps.net/api` → **56/56**. No se imprimió ni guardó ningún secreto; la comprobación de ajustes solo leyó nombres.
+- **No verificado:** la comprobación de nombres de ajustes de la Function App no encontró `GEMINI_API_KEY`, así que la respuesta real de Gemini sigue sin validarse; tampoco hay prueba en celular físico. La limpieza local de los usuarios `@fsuni.test` del smoke falló porque esta máquina no puede alcanzar el MySQL de Azure por firewall; quedan dos usuarios de prueba en la base de desarrollo.
+
 ## 21-11-2026 — Gemini Flash para análisis de fotos con revisión humana
 
 - **Decisión:** sustituir COCO-SSD como motor principal por Gemini Flash en el backend, con salida JSON estructurada y validación en el paquete compartido; COCO-SSD queda como respaldo. La credencial se configura como *app setting* `GEMINI_API_KEY` de Azure Functions y nunca se versiona ni se envía al navegador.
@@ -9,7 +17,7 @@
 - **Alternativas evaluadas:** seguir ampliando el catálogo COCO-SSD (descartada: parche limitado a objetos conocidos), sustituir el modelo local sin revisión (descartada: los recuadros y categorías requieren validación) y enviar la clave desde el cliente (descartada: expondría el secreto en el bundle). El modo `VITE_AUTH_MODE=test` omite la llamada al proveedor para no generar coste durante pruebas locales.
 - **Aplicación:** `POST /api/v1/photo-analysis` exige sesión, acepta JPEG/PNG/WEBP en base64 y devuelve `objects[]`, colores y notas normalizados. El cliente reescala la imagen, muestra el origen de cada detección y aplica solo lo confirmado en el modal. Se añadieron las categorías `encimera` y `mueble` con modelos 2D/3D. El paquete compartido compila a JS para Node y conserva la condición `source` para Vite.
 - **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (64/64: 51 compartidas y 13 web), `pnpm --filter api build`, `pnpm --filter web build`, importación Node del servicio compilado y registro de la nueva función en `apps/api/dist`. Con Core Tools portátil, `/api/health` → `200` y `POST /api/v1/photo-analysis` sin sesión → `401`. En Vite con `VITE_AUTH_MODE=test`, registro local, creación de proyecto y carga de `/editor-2d` sin errores de consola.
-- **No verificado:** respuesta real de Gemini (falta la clave), precisión con la foto del usuario, apariencia de los modelos en 3D, prueba en celular y deploy. No se ejecutó `swa deploy`.
+- **No verificado en ese momento:** respuesta real de Gemini (faltaba la clave), precisión con la foto del usuario, apariencia de los modelos en 3D, prueba en celular y deploy. El despliegue se ejecutó después, según la entrada inmediatamente superior.
 
 ## 21-11-2026 — Borrado de muebles generados desde foto
 
