@@ -4,6 +4,7 @@ import {
   addOpenWalls,
   addFurnitureToRoom,
   addRoom,
+  applyFurnitureUpdatesInRoom,
   calculateArea,
   deleteWallAndMergeRooms,
   mergeCollinearWalls,
@@ -184,6 +185,35 @@ describe('furniture operations', () => {
 
     expect(updated.rooms[0].furniture).toEqual([item])
     expect(plan.rooms[0].furniture).toEqual([])
+  })
+
+  it('replaces furniture in place while keeping the original id and other items', () => {
+    const other = { ...item, id: 'other', category: 'mesa' }
+    const replacement = { ...item, id: 'detected', name: 'Refrigerador 1', category: 'refrigerador' }
+    const room = { ...createRoom('room-1', []), furniture: [item, other] }
+    const plan = createPlan([room])
+
+    const updated = applyFurnitureUpdatesInRoom(plan, room.id, [
+      { furniture: replacement, replaceId: item.id },
+    ])
+
+    expect(updated.rooms[0].furniture.map((entry) => entry.id)).toEqual(['chair', 'other'])
+    expect(updated.rooms[0].furniture[0].category).toBe('refrigerador')
+    expect(updated.rooms[0].furniture[1]).toBe(other)
+    expect(plan.rooms[0].furniture[0]).toBe(item)
+  })
+
+  it('adds detected furniture when the matching item is locked', () => {
+    const locked = { ...item, locked: true }
+    const detected = { ...item, id: 'detected', name: 'Silla 1' }
+    const plan = createPlan([{ ...createRoom('room-1', []), furniture: [locked] }])
+
+    const updated = applyFurnitureUpdatesInRoom(plan, 'room-1', [
+      { furniture: detected, replaceId: locked.id },
+    ])
+
+    expect(updated.rooms[0].furniture.map((entry) => entry.id)).toEqual(['chair', 'detected'])
+    expect(updated.rooms[0].furniture[0]).toBe(locked)
   })
 
   it('moves a furniture center in x/z without changing other items', () => {

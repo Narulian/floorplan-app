@@ -1,6 +1,11 @@
 import { useCallback, useState } from 'react'
+import {
+  COCO_TO_PHOTO_CATEGORY,
+  filterOverlappingDetections,
+  type PhotoFurnitureCategory,
+} from '@floorplan/shared'
 
-export type FurnitureDetectionCategory = 'silla' | 'sofa' | 'cama' | 'mesa' | 'tv' | 'otro'
+export type FurnitureDetectionCategory = PhotoFurnitureCategory
 
 export interface DetectedFurniture {
   id: string
@@ -10,6 +15,7 @@ export interface DetectedFurniture {
   recorteDataURL: string
   colorPromedio: string
   bbox: [number, number, number, number]
+  centroNormalizado: [number, number]
 }
 
 export interface RegionPoint {
@@ -26,16 +32,6 @@ export interface ImageAnalysis {
   furniture: DetectedFurniture[]
   wallColor: string | null
   floorColor: string | null
-}
-
-const COCO_TO_CATEGORY: Record<string, FurnitureDetectionCategory> = {
-  chair: 'silla',
-  couch: 'sofa',
-  bed: 'cama',
-  'dining table': 'mesa',
-  tv: 'tv',
-  laptop: 'otro',
-  'cell phone': 'otro',
 }
 
 function getAverageColor(data: Uint8ClampedArray, width: number, height: number) {
@@ -151,10 +147,10 @@ export function usePhotoFurnitureDetection() {
       context.drawImage(image, 0, 0, canvas.width, canvas.height)
 
       const predictions = await model.detect(image)
-      const furniture = predictions
+      const detections = predictions
         .filter((prediction) => prediction.score >= 0.5)
         .map((prediction) => {
-          const categoria = COCO_TO_CATEGORY[prediction.class] ?? 'otro'
+          const categoria = COCO_TO_PHOTO_CATEGORY[prediction.class] ?? 'otro'
           const [x, y, width, height] = prediction.bbox
           const cropCanvas = document.createElement('canvas')
           cropCanvas.width = Math.max(1, Math.round(width))
@@ -164,6 +160,9 @@ export function usePhotoFurnitureDetection() {
 
           cropContext.drawImage(canvas, x, y, width, height, 0, 0, cropCanvas.width, cropCanvas.height)
           const cropData = cropContext.getImageData(0, 0, cropCanvas.width, cropCanvas.height).data
+          const normalize = (value: number, size: number) => (
+            size > 0 ? Math.min(1, Math.max(0, value / size)) : 0.5
+          )
 
           return {
             id: crypto.randomUUID(),
@@ -173,8 +172,13 @@ export function usePhotoFurnitureDetection() {
             recorteDataURL: cropCanvas.toDataURL('image/jpeg', 0.8),
             colorPromedio: getAverageColor(cropData, cropCanvas.width, cropCanvas.height),
             bbox: prediction.bbox,
+            centroNormalizado: [
+              normalize(x + width / 2, canvas.width),
+              normalize(y + height / 2, canvas.height),
+            ] as [number, number],
           }
         })
+      const furniture = filterOverlappingDetections(detections)
 
       return {
         furniture,

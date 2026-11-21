@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { calculateArea, findSpawnPoint, getBounds, getWallColor } from '@floorplan/shared'
 import { ALTURA_MINIMA_RECINTO_HABITABLE } from '../../../../../packages/shared/src/normativa'
-import type { FurnitureItem } from '@floorplan/shared'
 import Button from '../../components/Button'
 import LayerIcon from '../../components/LayerIcon'
 import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
 import ShareModal from '../../components/ShareModal'
 import WallDetailPanel from '../../components/WallDetailPanel'
-import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
@@ -45,7 +43,7 @@ export default function Editor3DScreen() {
     updateFloorColor,
     standardizeWallColors,
     standardizeFloorColors,
-    addFurniture,
+    applyFurnitureUpdates,
   } = useProject()
   useRestoreActiveProject()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -96,14 +94,6 @@ export default function Editor3DScreen() {
     const timeout = window.setTimeout(() => setFirstPersonNotice(false), 3000)
     return () => window.clearTimeout(timeout)
   }, [firstPersonNotice])
-  const handleFurnitureAddition = useCallback((
-    roomId: string,
-    item: FurnitureItem,
-    source: 'manual' | 'photo',
-  ) => {
-    if (source === 'manual' && !FEATURES.manualFurniture) return
-    addFurniture(roomId, item)
-  }, [addFurniture])
   const save = saveNow
   const handleFurnitureDraggingChange = useCallback((dragging: boolean) => setFurnitureDragging(dragging), [])
   const handleFurnitureMoveStart = useCallback(() => {
@@ -319,7 +309,7 @@ export default function Editor3DScreen() {
               }}
             />
           </aside>
-        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onAddFurniture={handleFurnitureAddition} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
+        ) : <FurnitureDetailPanel item={selected} onChange={updateFurnitureInContext} onApplyFurniture={applyFurnitureUpdates} onCollapse={() => setRightPanelOpen(false)} /> : !isPresenting && <button className="panel-reopen panel-reopen-right" type="button" aria-label="Expandir panel de detalles" onClick={() => setRightPanelOpen(true)}>‹</button>}
       </section>
       {!isPresenting && guideOpen && <QuickGuideModal editor="3d" onClose={() => setGuideOpen(false)} />}
       {shareOpen && currentProjectId && (
@@ -333,7 +323,7 @@ export default function Editor3DScreen() {
         <FurnitureFromPhotoModal
           roomId={photoRoomId}
           roomBounds={getBounds(photoRoom.outline)}
-          onAddFurniture={handleFurnitureAddition}
+          onApplyFurniture={applyFurnitureUpdates}
           onClose={() => setPhotoRoomId(null)}
         />
       )}

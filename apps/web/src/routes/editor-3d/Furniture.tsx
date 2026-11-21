@@ -131,7 +131,7 @@ export default function Furniture({ interactionEnabled, rooms, onDraggingChange,
         return (
           <group
             key={item.id}
-            position={[item.position[0] - centerX, item.position[1], item.position[2] - centerY]}
+            position={[item.position[0] - centerX, item.position[1] - item.size[1] / 2, item.position[2] - centerY]}
             onPointerDown={(event) => {
               if (!interactionEnabled) return
               event.stopPropagation()

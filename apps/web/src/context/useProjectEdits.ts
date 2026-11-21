@@ -1,11 +1,13 @@
 import { useCallback } from 'react'
 import {
   addFurnitureToRoom,
+  applyFurnitureUpdatesInRoom,
   getWallColor,
   moveFurnitureInPlan,
   updateFurnitureInPlan,
   type FloorPlan,
   type FurnitureItem,
+  type FurniturePhotoUpdate,
   type Room,
   type Wall,
 } from '@floorplan/shared'
@@ -21,6 +23,16 @@ export function useProjectEdits({ updateFloorPlan, commitFloorPlan }: ProjectEdi
   const addFurniture = useCallback((roomId: string, furniture: FurnitureItem) => {
     commitFloorPlan((current) => {
       const next = addFurnitureToRoom(current, roomId, furniture)
+      return next === current ? current : classifyPlan(next)
+    })
+  }, [commitFloorPlan])
+
+  const applyFurnitureUpdates = useCallback((
+    roomId: string,
+    updates: FurniturePhotoUpdate[],
+  ) => {
+    commitFloorPlan((current) => {
+      const next = applyFurnitureUpdatesInRoom(current, roomId, updates)
       return next === current ? current : classifyPlan(next)
     })
   }, [commitFloorPlan])
@@ -130,6 +142,7 @@ export function useProjectEdits({ updateFloorPlan, commitFloorPlan }: ProjectEdi
 
   return {
     addFurniture,
+    applyFurnitureUpdates,
     updateFurniture,
     moveFurniture,
     updateWallHeight,

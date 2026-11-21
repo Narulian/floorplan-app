@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import type { FurnitureItem } from './exampleFloorPlan'
+import {
+  COCO_TO_PHOTO_CATEGORY,
+  filterOverlappingDetections,
+  getPhotoFurnitureSize,
+  matchPhotoFurnitureDetections,
+} from './index'
+
+function makeFurniture(id: string, category: string, locked = false): FurnitureItem {
+  return {
+    id,
+    name: category,
+    category,
+    position: [1, 0.4, 1],
+    size: [0.5, 0.8, 0.5],
+    color: '#ffffff',
+    note: '',
+    locked,
+  }
+}
+
+describe('photo furniture catalog', () => {
+  it('maps the COCO classes used for the reported failures', () => {
+    expect(COCO_TO_PHOTO_CATEGORY.refrigerator).toBe('refrigerador')
+    expect(COCO_TO_PHOTO_CATEGORY.vase).toBe('florero')
+    expect(COCO_TO_PHOTO_CATEGORY['potted plant']).toBe('florero')
+    expect(COCO_TO_PHOTO_CATEGORY.bed).toBe('cama')
+  })
+
+  it('returns realistic footprints with depth and width in the right order', () => {
+    expect(getPhotoFurnitureSize('cama')).toEqual([1.5, 0.42, 2])
+    expect(getPhotoFurnitureSize('refrigerador')).toEqual([0.7, 2, 0.75])
+    expect(getPhotoFurnitureSize('florero')).toEqual([0.3, 0.5, 0.3])
+  })
+
+  it('matches detections with unlocked furniture of the same type', () => {
+    const existing = [
+      makeFurniture('old-chair', 'silla'),
+      makeFurniture('old-bed', 'cama matrimonio'),
+      makeFurniture('locked-bed', 'cama', true),
+    ]
+    const detections = [
+      { id: 'new-bed', categoria: 'cama' as const, confianza: 0.9 },
+      { id: 'new-chair', categoria: 'silla' as const, confianza: 0.7 },
+      { id: 'new-vase', categoria: 'florero' as const, confianza: 0.8 },
+    ]
+
+    expect(matchPhotoFurnitureDetections(detections, existing)).toEqual([
+      { detectionId: 'new-bed', replaceId: 'old-bed' },
+      { detectionId: 'new-chair', replaceId: 'old-chair' },
+      { detectionId: 'new-vase' },
+    ])
+  })
+
+  it('keeps the most confident prediction when two boxes overlap heavily', () => {
+    const detections = [
+      { id: 'low', bbox: [0, 0, 100, 100] as [number, number, number, number], confianza: 0.6 },
+      { id: 'high', bbox: [2, 2, 98, 98] as [number, number, number, number], confianza: 0.9 },
+      { id: 'far', bbox: [300, 300, 50, 50] as [number, number, number, number], confianza: 0.7 },
+    ]
+
+    expect(filterOverlappingDetections(detections).map((item) => item.id)).toEqual(['high', 'far'])
+  })
+})

@@ -10,7 +10,6 @@ import {
   getSnapPoint,
   pointOnRoomBoundary,
   samePoint,
-  type FurnitureItem,
   type FloorPlan,
   type Point2D,
   type Room,
@@ -21,7 +20,6 @@ import QuickGuideModal from '../../components/QuickGuideModal'
 import RoomDetailPanel from '../../components/RoomDetailPanel'
 import ShareModal from '../../components/ShareModal'
 import WallDetailPanel from '../../components/WallDetailPanel'
-import { FEATURES } from '../../config/features'
 import { useProject } from '../../context/ProjectContext'
 import { FurnitureFromPhotoModal } from '../../features/photo-detection/FurnitureFromPhotoModal'
 import { EDITOR_MODE_SHORTCUTS, useKeyboardShortcuts, type EditorMode } from '../../hooks/useKeyboardShortcuts'
@@ -65,7 +63,7 @@ export default function Editor2DScreen() {
     standardizeWallColors,
     standardizeFloorColors,
     moveFurniture,
-    addFurniture,
+    applyFurnitureUpdates,
   } = useProject()
   useRestoreActiveProject()
   const { addPoint, closed, draft, reset, undo: undoDraft } = useWallDrawing()
@@ -88,15 +86,6 @@ export default function Editor2DScreen() {
   )
   const furnitureCount = floorPlan.rooms.reduce((sum, room) => sum + room.furniture.length, 0)
   const drawing = mode === 'draw-wall'
-  const handleFurnitureAddition = useCallback((
-    roomId: string,
-    item: FurnitureItem,
-    source: 'manual' | 'photo',
-  ) => {
-    if (source === 'manual' && !FEATURES.manualFurniture) return
-    addFurniture(roomId, item)
-  }, [addFurniture])
-
   useEffect(() => {
     if (!closed) return
     updateFloorPlan(addRoom(floorPlan, closed))
@@ -444,7 +433,7 @@ export default function Editor2DScreen() {
         <FurnitureFromPhotoModal
           roomId={photoRoomId}
           roomBounds={getBounds(photoRoom.outline)}
-          onAddFurniture={handleFurnitureAddition}
+          onApplyFurniture={applyFurnitureUpdates}
           onClose={() => setPhotoRoomId(null)}
         />
       )}

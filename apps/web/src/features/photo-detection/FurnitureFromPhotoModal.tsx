@@ -1,113 +1,31 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
-import { getBounds, type FurnitureItem, type Point2D, type Room } from '@floorplan/shared'
+import {
+  getBounds,
+  matchPhotoFurnitureDetections,
+  PHOTO_FURNITURE_LABELS,
+  type FurnitureItem,
+  type FurniturePhotoUpdate,
+} from '@floorplan/shared'
 import Button from '../../components/Button'
 import { useProject } from '../../context/ProjectContext'
 import { usePhotoFurnitureDetection, type ColorRegion, type DetectedFurniture, type FurnitureDetectionCategory, type ImageAnalysis } from './usePhotoFurnitureDetection'
+import { findFurniturePlacements, type FurniturePlacement } from './photoPlacement'
 import { RegionMarker } from './RegionMarker'
 
 interface FurnitureFromPhotoModalProps {
   roomId: string
   roomBounds: ReturnType<typeof getBounds>
-  onAddFurniture: (roomId: string, furniture: FurnitureItem, source: 'manual' | 'photo') => void
+  onApplyFurniture: (roomId: string, updates: FurniturePhotoUpdate[]) => void
   onClose: () => void
   onComplete?: () => void
 }
 
-const CATEGORY_LABELS: Record<FurnitureDetectionCategory, string> = {
-  silla: 'Silla',
-  sofa: 'Sofá',
-  cama: 'Cama',
-  mesa: 'Mesa',
-  tv: 'TV',
-  otro: 'Otro',
-}
-
-interface FurniturePlacement {
-  position: [number, number, number]
-  size: [number, number, number]
-}
-
-function isInsideOutline(point: Point2D, outline: Point2D[]) {
-  let inside = false
-  for (let index = 0, previous = outline.length - 1; index < outline.length; previous = index, index += 1) {
-    const start = outline[previous]
-    const end = outline[index]
-    if ((start.y > point.y) !== (end.y > point.y)
-      && point.x < ((end.x - start.x) * (point.y - start.y)) / (end.y - start.y) + start.x) {
-      inside = !inside
-    }
-  }
-  return inside
-}
-
-function footprintFits(x: number, z: number, size: [number, number, number], room: Room, occupied: FurniturePlacement[]) {
-  const halfWidth = size[0] / 2
-  const halfDepth = size[2] / 2
-  const samples = Math.max(2, Math.ceil(Math.max(size[0], size[2]) / 0.2))
-  for (let index = 0; index <= samples; index += 1) {
-    const ratio = index / samples
-    const offsetX = -halfWidth + size[0] * ratio
-    const offsetZ = -halfDepth + size[2] * ratio
-    if (!isInsideOutline({ x: x + offsetX, y: z - halfDepth }, room.outline)
-      || !isInsideOutline({ x: x + offsetX, y: z + halfDepth }, room.outline)
-      || !isInsideOutline({ x: x - halfWidth, y: z + offsetZ }, room.outline)
-      || !isInsideOutline({ x: x + halfWidth, y: z + offsetZ }, room.outline)) return false
-  }
-
-  return !occupied.some((other) => (
-    Math.abs(x - other.position[0]) < (size[0] + other.size[0]) / 2
-    && Math.abs(z - other.position[2]) < (size[2] + other.size[2]) / 2
-  ))
-}
-
-function findFurniturePlacements(room: Room, bounds: NonNullable<ReturnType<typeof getBounds>>, items: DetectedFurniture[]) {
-  const occupied: FurniturePlacement[] = room.furniture.map((item) => ({
-    position: item.position,
-    size: item.size,
-  }))
-  const placements = new Map<string, FurniturePlacement>()
-  const orderedItems = items
-    .map((item) => ({ item, size: getFurnitureSize(item.categoria) }))
-    .sort((left, right) => right.size[0] * right.size[2] - left.size[0] * left.size[2])
-
-  for (const { item, size } of orderedItems) {
-    let placement: FurniturePlacement | null = null
-    for (let x = bounds.minX + size[0] / 2; x <= bounds.maxX - size[0] / 2 && !placement; x += 0.2) {
-      for (let z = bounds.minY + size[2] / 2; z <= bounds.maxY - size[2] / 2; z += 0.2) {
-        if (!footprintFits(x, z, size, room, occupied)) continue
-        placement = { position: [x, size[1] / 2, z], size }
-        break
-      }
-    }
-    if (!placement) return null
-    placements.set(item.id, placement)
-    occupied.push(placement)
-  }
-
-  return placements
-}
-
-function getFurnitureSize(category: FurnitureDetectionCategory): [number, number, number] {
-  switch (category) {
-    case 'silla':
-      return [0.5, 0.9, 0.5]
-    case 'sofa':
-      return [1.8, 0.8, 0.7]
-    case 'cama':
-      return [1.9, 0.45, 1.4]
-    case 'mesa':
-      return [1.1, 0.75, 0.8]
-    case 'tv':
-      return [1.2, 0.4, 0.4]
-    default:
-      return [0.9, 0.8, 0.9]
-  }
-}
+const CATEGORY_LABELS = PHOTO_FURNITURE_LABELS
 
 export function FurnitureFromPhotoModal({
   roomId,
   roomBounds,
-  onAddFurniture,
+  onApplyFurniture,
   onClose,
   onComplete,
 }: FurnitureFromPhotoModalProps) {
@@ -183,24 +101,33 @@ export function FurnitureFromPhotoModal({
   const handleConfirm = () => {
     if (!analysis) return
     const room = floorPlan.rooms.find((candidate) => candidate.id === roomId)
+    const matches = room
+      ? matchPhotoFurnitureDetections(detectedItems, room.furniture)
+      : []
+    const replacedIds = new Set(
+      matches.map((match) => match.replaceId).filter((id): id is string => id !== undefined),
+    )
     const placements = room && detectedItems.length > 0
-      ? findFurniturePlacements(room, safeRoomBounds, detectedItems)
+      ? findFurniturePlacements(room, safeRoomBounds, detectedItems, replacedIds)
       : new Map<string, FurniturePlacement>()
-    if (detectedItems.length > 0 && !placements) {
+    if (!placements) {
       setPlacementError(true)
       return
     }
 
     applyColors()
 
+    const replaceIdByDetection = new Map(
+      matches.map((match) => [match.detectionId, match.replaceId] as const),
+    )
+    const updates: FurniturePhotoUpdate[] = []
     detectedItems.forEach((item, index) => {
-      const placement = placements?.get(item.id)
+      const placement = placements.get(item.id)
       if (!placement) return
-      const itemName = `${CATEGORY_LABELS[item.categoria]} ${index + 1}`
-
-      onAddFurniture(roomId, {
-        id: item.id,
-        name: itemName,
+      const replaceId = replaceIdByDetection.get(item.id)
+      const furniture: FurnitureItem = {
+        id: replaceId ?? item.id,
+        name: `${CATEGORY_LABELS[item.categoria]} ${index + 1}`,
         category: item.categoria,
         position: placement.position,
         size: placement.size,
@@ -208,9 +135,11 @@ export function FurnitureFromPhotoModal({
         note: `Detectado por IA (${Math.round(item.confianza * 100)}% de confianza)`,
         photo: item.recorteDataURL,
         locked: false,
-      } satisfies FurnitureItem, 'photo')
+      }
+      updates.push(replaceId ? { furniture, replaceId } : { furniture })
     })
 
+    if (updates.length > 0) onApplyFurniture(roomId, updates)
     onComplete?.()
     onClose()
   }
@@ -291,7 +220,7 @@ export function FurnitureFromPhotoModal({
               </div>
 
               <div className="photo-detection-info" role="note">
-                Las posiciones son solo un punto de partida. Podrás arrastrar los muebles a su lugar en la vista 3D.
+                La zona detectada en la foto guía la posición inicial, que sigue siendo aproximada. Los muebles del mismo tipo se sustituyen; los bloqueados se conservan. Podrás arrastrarlos después en la vista 3D.
               </div>
 
               {detectedItems.length === 0 ? (
@@ -326,7 +255,7 @@ export function FurnitureFromPhotoModal({
               )}
               {placementError && (
                 <div className="photo-detection-error" role="alert">
-                  No hay espacio suficiente dentro de esta habitación para colocar todos los muebles sin superponerlos. No se agregó ningún mueble; puedes quitar detecciones o aplicar solo los colores.
+                  No hay espacio suficiente dentro de esta habitación para colocar todas las detecciones sin superponerlas. No se aplicó ningún mueble; puedes quitar detecciones o aplicar solo los colores.
                 </div>
               )}
             </div>

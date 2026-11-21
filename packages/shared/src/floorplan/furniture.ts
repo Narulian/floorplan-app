@@ -1,4 +1,5 @@
 import type { FloorPlan, FurnitureItem } from '../exampleFloorPlan'
+import type { FurniturePhotoUpdate } from '../photoFurniture'
 
 export function addFurnitureToRoom(
   floorPlan: FloorPlan,
@@ -10,6 +11,40 @@ export function addFurnitureToRoom(
     if (room.id !== roomId) return room
     roomFound = true
     return { ...room, furniture: [...room.furniture, furniture] }
+  })
+  return roomFound ? { ...floorPlan, rooms } : floorPlan
+}
+
+export function applyFurnitureUpdatesInRoom(
+  floorPlan: FloorPlan,
+  roomId: string,
+  updates: FurniturePhotoUpdate[],
+): FloorPlan {
+  let roomFound = false
+  const rooms = floorPlan.rooms.map((room) => {
+    if (room.id !== roomId) return room
+    roomFound = true
+
+    const replacements = new Map<string, FurnitureItem>()
+    const additions: FurnitureItem[] = []
+    for (const update of updates) {
+      const target = update.replaceId
+        ? room.furniture.find((item) => item.id === update.replaceId)
+        : undefined
+      if (target && !target.locked) {
+        replacements.set(target.id, { ...update.furniture, id: target.id })
+      } else {
+        additions.push(update.furniture)
+      }
+    }
+
+    return {
+      ...room,
+      furniture: [
+        ...room.furniture.map((item) => replacements.get(item.id) ?? item),
+        ...additions,
+      ],
+    }
   })
   return roomFound ? { ...floorPlan, rooms } : floorPlan
 }

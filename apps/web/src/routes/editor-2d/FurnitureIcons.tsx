@@ -110,6 +110,18 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
     )
   }
 
+  if (category.includes('florero') || category.includes('vase') || category.includes('jarron') || category.includes('planta')) {
+    const radius = Math.min(item.size[0], item.size[2]) * 0.3
+    return (
+      <IconShell item={item}>
+        <Circle x={0} y={0} radius={radius} fill="rgba(255,255,255,0.3)" stroke="#264d4a" strokeWidth={0.04} />
+        <Circle x={-radius * 0.35} y={-radius * 0.25} radius={radius * 0.28} fill="#d98fa7" stroke="#264d4a" strokeWidth={0.02} />
+        <Circle x={radius * 0.35} y={radius * 0.2} radius={radius * 0.25} fill="#d98fa7" stroke="#264d4a" strokeWidth={0.02} />
+        <Line points={[-radius, 0, radius, 0]} stroke="#264d4a" strokeWidth={0.03} />
+      </IconShell>
+    )
+  }
+
   return (
     <IconShell item={item}>
       <KonvaText

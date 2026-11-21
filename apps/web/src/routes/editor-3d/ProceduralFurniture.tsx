@@ -51,6 +51,17 @@ export default function ProceduralFurniture({ item, isSelected }: ProceduralFurn
       case 'television':
       case 'televisor':
         return <TVGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'refrigerador':
+      case 'refrigerator':
+      case 'fridge':
+      case 'nevera':
+      case 'frigorifico':
+        return <RefrigeratorGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'florero':
+      case 'vase':
+      case 'jarron':
+      case 'potted plant':
+        return <VaseGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
       case 'bano':
       case 'baño':
       case 'banyera':
@@ -90,7 +101,16 @@ function BedGeometry({ width, height, depth, color, emissive }: { width: number;
 }
 
 function SingleBedGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
-  return <BedGeometry width={Math.max(0.9, width)} height={height} depth={depth} color={color} emissive={emissive} />
+  const bedWidth = Math.max(0.9, width)
+  return (
+    <group>
+      <BedGeometry width={bedWidth} height={height} depth={depth} color={color} emissive={emissive} />
+      <mesh position={[0, height * 0.53, -depth * 0.3]} castShadow receiveShadow>
+        <boxGeometry args={[Math.min(0.55, bedWidth * 0.5), height * 0.08, depth * 0.22]} />
+        <meshStandardMaterial color="#f5f5ef" emissive={emissive} />
+      </mesh>
+    </group>
+  )
 }
 
 function DoubleBedGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
@@ -226,6 +246,68 @@ function TVGeometry({ width, height, depth, color, emissive }: { width: number; 
       <mesh position={[0, standHeight / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[standWidth, standHeight, depth * 0.5]} />
         <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function RefrigeratorGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const doorDepth = Math.max(0.06, depth * 0.12)
+  const handleX = width * 0.32
+  const handleZ = depth / 2 + doorDepth + 0.02
+  const doorColor = '#f4f7f6'
+
+  return (
+    <group>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.66, depth / 2 + doorDepth / 2]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.92, height * 0.56, doorDepth]} />
+        <meshStandardMaterial color={doorColor} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.23, depth / 2 + doorDepth / 2]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.92, height * 0.34, doorDepth]} />
+        <meshStandardMaterial color={doorColor} emissive={emissive} />
+      </mesh>
+      <mesh position={[handleX, height * 0.66, handleZ]} castShadow receiveShadow>
+        <boxGeometry args={[0.035, height * 0.18, 0.035]} />
+        <meshStandardMaterial color="#74837f" emissive={emissive} />
+      </mesh>
+      <mesh position={[handleX, height * 0.23, handleZ]} castShadow receiveShadow>
+        <boxGeometry args={[0.035, height * 0.12, 0.035]} />
+        <meshStandardMaterial color="#74837f" emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function VaseGeometry({ width, height, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const bodyRadius = Math.max(0.08, width * 0.32)
+  const neckRadius = Math.max(0.04, width * 0.14)
+
+  return (
+    <group>
+      <mesh position={[0, height * 0.26, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[bodyRadius * 0.8, bodyRadius, height * 0.52, 16]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.65, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[neckRadius, bodyRadius * 0.8, height * 0.26, 16]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.86, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[neckRadius * 1.3, neckRadius * 1.3, height * 0.06, 16]} />
+        <meshStandardMaterial color="#f3eee6" emissive={emissive} />
+      </mesh>
+      <mesh position={[-bodyRadius * 0.55, height * 0.78, 0]} rotation={[0, 0, -0.6]} castShadow>
+        <sphereGeometry args={[bodyRadius * 0.4, 8, 8]} />
+        <meshStandardMaterial color="#6f9b76" emissive={emissive} />
+      </mesh>
+      <mesh position={[bodyRadius * 0.55, height * 0.76, 0]} rotation={[0, 0, 0.6]} castShadow>
+        <sphereGeometry args={[bodyRadius * 0.36, 8, 8]} />
+        <meshStandardMaterial color="#6f9b76" emissive={emissive} />
       </mesh>
     </group>
   )

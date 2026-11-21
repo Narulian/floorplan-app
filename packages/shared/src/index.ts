@@ -3,6 +3,7 @@ export * from './exampleFloorPlan'
 export * from './geometry'
 export * from './floorplan'
 export * from './roomClassification'
+export * from './photoFurniture'
 export * from './projectNames'
 export * from './authValidation'
 

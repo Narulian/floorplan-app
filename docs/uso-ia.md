@@ -23,11 +23,25 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Mejora del reconocimiento por foto (OpenCode)
+
+- **Solicitud:** corregir los tres síntomas reportados: refrigeradores, camas y floreros mal modelados o no reconocidos; objetos detectados que se «sueltan» lejos de su lugar; y ausencia de sustitución cuando ya existe un mueble del mismo tipo.
+- **Diagnóstico ejecutado:** revisión del flujo real en `apps/web/src/features/photo-detection/`. COCO-SSD sí distingue `refrigerator`, `vase` y `potted plant`, pero el mapa local solo traducía seis clases; la cama se creaba con ancho/profundidad intercambiados; el recuadro de la imagen se calculaba y descartaba; `addFurnitureToRoom` solo agregaba; y el grupo 3D sumaba la mitad de la altura a una geometría que ya nace desde el suelo.
+- **Generado o ajustado:**
+  - `packages/shared/src/photoFurniture.ts`: catálogo tipado de categorías, nombres y tamaños; traducción ampliada de COCO; correspondencia por tipo para reemplazo; supresión de recuadros muy solapados.
+  - `packages/shared/src/floorplan/furniture.ts` y `apps/web/src/context/useProjectEdits.ts`: `applyFurnitureUpdatesInRoom` aplica altas y sustituciones en un solo `commit`, respetando muebles bloqueados y conservando el `id` del objeto reemplazado.
+  - `apps/web/src/features/photo-detection/photoPlacement.ts`: la posición inicial se elige entre candidatos válidos cercanos al centro del recuadro detectado; excluye del cálculo los muebles que serán sustituidos y valida el contorno con tolerancia para puntos sobre las paredes.
+  - `usePhotoFurnitureDetection.ts` y `FurnitureFromPhotoModal.tsx`: guardan el centro normalizado de cada detección, usan el catálogo compartido y construyen una sola lista de actualizaciones.
+  - `ProceduralFurniture.tsx` y `FurnitureIcons.tsx`: modelos procedurales para refrigerador y florero, cama con una almohada y corrección de la altura del grupo 3D para apoyar los muebles en el suelo.
+  - `README.md`, `docs/bitacora-decisiones.md` y pruebas unitarias nuevas para catálogo, reemplazo y ubicación.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (54/54: 41 en `packages/shared` y 13 en `apps/web`) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. Las pruebas nuevas cubren traducción de clases, tamaños, reemplazo por categoría, conservación de bloqueados, supresión de duplicados, ubicación guiada por el recuadro, exclusión de reemplazos y falta de espacio. La página `http://localhost:5173/register` se recargó sin errores de consola.
+- **No verificado:** precisión con una foto real tomada con cámara, resultado perceptivo de los nuevos modelos en una escena 3D y prueba en celular físico. No se ejecutó `swa deploy` para este cambio.
+
 ### 21-11-2026 — Limitaciones reportadas en el reconocimiento por foto (OpenCode)
 
 - **Solicitud:** el usuario reportó que refrigeradores, camas y floreros no están bien modelados, que algunos objetos detectados se ubican mal y que no se reemplazan cuando ya existe un mueble del mismo tipo.
 - **Estado:** reporte del usuario durante el uso de la app; no fue reproducido ni verificado por el agente en esta sesión. No se modificó código de reconocimiento ni se ejecutaron pruebas específicas para este tema.
-- **Registro:** queda como trabajo pendiente. El diagnóstico técnico y el cambio propuesto se documentarán aquí cuando se ejecuten.
+- **Registro:** en ese momento quedó como trabajo pendiente; fue abordado en la entrada superior de esta misma fecha.
 - **No verificado:** causa real, alcance y corrección de los tres síntomas.
 
 ### 21-11-2026 — Arranque local con el backend desplegado (OpenCode)

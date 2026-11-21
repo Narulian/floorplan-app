@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
-import { getBounds, type FurnitureItem } from '@floorplan/shared'
+import { getBounds, type FurnitureItem, type FurniturePhotoUpdate } from '@floorplan/shared'
 import Button from '../../components/Button'
 import ColorField from '../../components/ColorField'
 import { useProject } from '../../context/ProjectContext'
@@ -8,11 +8,11 @@ import { FurnitureFromPhotoModal } from '../../features/photo-detection/Furnitur
 interface FurnitureDetailPanelProps {
   item: FurnitureItem | null
   onChange: (next: FurnitureItem) => void
-  onAddFurniture: (roomId: string, furniture: FurnitureItem, source: 'manual' | 'photo') => void
+  onApplyFurniture: (roomId: string, updates: FurniturePhotoUpdate[]) => void
   onCollapse: () => void
 }
 
-export default function FurnitureDetailPanel({ item, onChange, onAddFurniture, onCollapse }: FurnitureDetailPanelProps) {
+export default function FurnitureDetailPanel({ item, onChange, onApplyFurniture, onCollapse }: FurnitureDetailPanelProps) {
   const { floorPlan } = useProject()
   const [showPhotoModal, setShowPhotoModal] = useState(false)
   const targetRoom = useMemo(() => (
@@ -54,7 +54,7 @@ export default function FurnitureDetailPanel({ item, onChange, onAddFurniture, o
         </div>
       </aside>
       {showPhotoModal && targetRoom && roomBounds && (
-        <FurnitureFromPhotoModal roomId={targetRoom.id} roomBounds={roomBounds} onAddFurniture={onAddFurniture} onClose={() => setShowPhotoModal(false)} />
+        <FurnitureFromPhotoModal roomId={targetRoom.id} roomBounds={roomBounds} onApplyFurniture={onApplyFurniture} onClose={() => setShowPhotoModal(false)} />
       )}
     </>
   )

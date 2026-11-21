@@ -25,7 +25,7 @@ La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde
 - **Web:** React 19, Vite 6 y React Router 7.
 - **Editor 2D:** Konva 9 y `react-konva`.
 - **Editor 3D:** Three.js, React Three Fiber y Drei.
-- **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador.
+- **Reconocimiento de muebles desde foto:** TensorFlow.js y COCO-SSD; el análisis de la imagen se ejecuta en el navegador. Incluye refrigeradores y floreros, ubicación guiada por el recuadro detectado y sustitución de muebles del mismo tipo.
 - **API:** Node.js, TypeScript y Azure Functions v4, organizada en capas (rutas/controladores, lógica de negocio y acceso a datos).
 - **Datos remotos:** MySQL 8.4 en Azure y Prisma ORM. El esquema define `User`, `Project`, `Plan` y `ShareLink`, y las migraciones inicial y de enlaces compartidos están versionadas.
 - **Autenticación:** contraseñas con bcrypt (12 rondas) y sesión mediante JWT en cookie HttpOnly.
@@ -183,6 +183,6 @@ pnpm --filter web build
 
 ## Alcance y licencias
 
-Los proyectos nuevos y sus planos se guardan en la API/MySQL y se restauran desde la cuenta. Las versiones locales anteriores pueden importarse desde la pantalla de inicio; sus copias no se eliminan hasta confirmarlo. El modo `VITE_AUTH_MODE=test` usa el repositorio local durante desarrollo y no crea una sesión real. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio. Limitación reportada el 21-11-2026: refrigeradores, camas y floreros no están bien modelados, algunos objetos detectados se ubican mal y no se sustituyen muebles existentes del mismo tipo; su mejora queda pendiente.
+Los proyectos nuevos y sus planos se guardan en la API/MySQL y se restauran desde la cuenta. Las versiones locales anteriores pueden importarse desde la pantalla de inicio; sus copias no se eliminan hasta confirmarlo. El modo `VITE_AUTH_MODE=test` usa el repositorio local durante desarrollo y no crea una sesión real. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio. Desde el 21-11-2026, las detecciones de refrigerador y florero tienen modelo propio, la cama usa medidas coherentes con el catálogo, la posición inicial se elige cerca del recuadro visto en la foto y los muebles del mismo tipo se sustituyen en una sola operación (los bloqueados se conservan).
 
 El paquete declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos.

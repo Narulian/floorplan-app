@@ -13,6 +13,7 @@ export type FurnitureCategory =
   | 'mesa'
   | 'tv'
   | 'refrigerador'
+  | 'florero'
   | 'estufa'
   | 'lavaplatos'
   | 'escritorio'

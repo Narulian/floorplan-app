@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Catálogo compartido y una sola operación para aplicar detecciones de foto
+
+- **Decisión:** ampliar el catálogo de muebles reconocibles, usar el recuadro de la imagen como guía de posición y aplicar todas las detecciones confirmadas en un único `commit`; cuando exista un mueble del mismo tipo, sustituirlo conservando su `id` y respetando los bloqueos.
+- **Motivo:** el reporte del usuario mostraba tres fallos concretos: `refrigerator`, `vase` y `potted plant` no se traducían a categorías de la app, la cama se creaba con medidas intercambiadas y el centro calculado desde el recuadro se descartaba; además, el flujo solo agregaba muebles y el grupo 3D elevaba geometrías que ya partían del suelo.
+- **Alternativas evaluadas:** seguir agregando muebles sin detectar duplicados (descartada: acumula objetos del mismo tipo), colocar cada detección en el centro exacto de la habitación (descartada: ignora la foto) y hacer un `commit` por mueble (descartado: deja estados intermedios si falla una sustitución).
+- **Aplicación:** `packages/shared/src/photoFurniture.ts` centraliza categorías, nombres, tamaños, correspondencia por tipo y supresión de recuadros solapados. `applyFurnitureUpdatesInRoom` y `applyFurnitureUpdates` envían altas y reemplazos juntos desde el modal. `photoPlacement.ts` busca posiciones válidas cerca del recuadro, excluye los muebles que se van a sustituir y tolera puntos sobre el contorno. `ProceduralFurniture.tsx`, `FurnitureIcons.tsx` y `Furniture.tsx` añaden modelos de refrigerador y florero, corrigen la cama y apoyan la geometría en el suelo.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (54/54) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. La recarga de `http://localhost:5173/register` no produjo errores de consola. `git diff --check` sin errores de whitespace.
+- **No verificado:** exactitud con fotos reales, apariencia de los modelos en escena 3D y prueba en celular físico. No se ejecutó `swa deploy` para este cambio; el sitio desplegado sigue en la versión anterior.
+
 ## 21-11-2026 — Mejora pendiente del reconocimiento por foto
 
 - **Decisión:** no modificar el reconocimiento por foto en el push actual; dejar registrado el reporte del usuario para abordarlo por separado, con diagnóstico ejecutado y verificación propia.
