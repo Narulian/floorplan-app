@@ -220,7 +220,7 @@ export function FurnitureFromPhotoModal({
               </div>
 
               <div className="photo-detection-info" role="note">
-                La zona detectada en la foto guía la posición inicial, que sigue siendo aproximada. Los muebles del mismo tipo se sustituyen; los bloqueados se conservan. Podrás arrastrarlos después en la vista 3D.
+                La zona detectada guía la posición inicial, que sigue siendo aproximada. Se ignoran frascos, tazas y otros objetos pequeños. Si una clase no corresponde, cambia la categoría o quita la detección. Los muebles del mismo tipo se sustituyen y los bloqueados se conservan.
               </div>
 
               {detectedItems.length === 0 ? (
@@ -237,7 +237,9 @@ export function FurnitureFromPhotoModal({
                           <strong>{CATEGORY_LABELS[item.categoria]}</strong>
                           <button type="button" className="ghost-button" onClick={() => removeItem(item.id)}>Quitar</button>
                         </div>
-                        <div className="photo-detection-item-meta">Confianza {Math.round(item.confianza * 100)}%</div>
+                        <div className="photo-detection-item-meta">
+                          COCO: {item.cocoClass} · Confianza {Math.round(item.confianza * 100)}%
+                        </div>
                         <label className="field-label" htmlFor={`category-${item.id}`}>Categoría</label>
                         <select
                           id={`category-${item.id}`}

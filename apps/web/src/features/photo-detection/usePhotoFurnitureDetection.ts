@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 import {
-  COCO_TO_PHOTO_CATEGORY,
   filterOverlappingDetections,
+  getCocoMinimumConfidence,
+  getPhotoFurnitureCategory,
   type PhotoFurnitureCategory,
 } from '@floorplan/shared'
 
@@ -147,37 +148,37 @@ export function usePhotoFurnitureDetection() {
       context.drawImage(image, 0, 0, canvas.width, canvas.height)
 
       const predictions = await model.detect(image)
-      const detections = predictions
-        .filter((prediction) => prediction.score >= 0.5)
-        .map((prediction) => {
-          const categoria = COCO_TO_PHOTO_CATEGORY[prediction.class] ?? 'otro'
-          const [x, y, width, height] = prediction.bbox
-          const cropCanvas = document.createElement('canvas')
-          cropCanvas.width = Math.max(1, Math.round(width))
-          cropCanvas.height = Math.max(1, Math.round(height))
-          const cropContext = cropCanvas.getContext('2d')
-          if (!cropContext) throw new Error('No se pudo preparar el recorte de un mueble detectado.')
+      const detections = predictions.flatMap((prediction): DetectedFurniture[] => {
+        const categoria = getPhotoFurnitureCategory(prediction.class)
+        if (!categoria || prediction.score < getCocoMinimumConfidence(prediction.class)) return []
 
-          cropContext.drawImage(canvas, x, y, width, height, 0, 0, cropCanvas.width, cropCanvas.height)
-          const cropData = cropContext.getImageData(0, 0, cropCanvas.width, cropCanvas.height).data
-          const normalize = (value: number, size: number) => (
-            size > 0 ? Math.min(1, Math.max(0, value / size)) : 0.5
-          )
+        const [x, y, width, height] = prediction.bbox
+        const cropCanvas = document.createElement('canvas')
+        cropCanvas.width = Math.max(1, Math.round(width))
+        cropCanvas.height = Math.max(1, Math.round(height))
+        const cropContext = cropCanvas.getContext('2d')
+        if (!cropContext) throw new Error('No se pudo preparar el recorte de un mueble detectado.')
 
-          return {
-            id: crypto.randomUUID(),
-            cocoClass: prediction.class,
-            categoria,
-            confianza: prediction.score,
-            recorteDataURL: cropCanvas.toDataURL('image/jpeg', 0.8),
-            colorPromedio: getAverageColor(cropData, cropCanvas.width, cropCanvas.height),
-            bbox: prediction.bbox,
-            centroNormalizado: [
-              normalize(x + width / 2, canvas.width),
-              normalize(y + height / 2, canvas.height),
-            ] as [number, number],
-          }
-        })
+        cropContext.drawImage(canvas, x, y, width, height, 0, 0, cropCanvas.width, cropCanvas.height)
+        const cropData = cropContext.getImageData(0, 0, cropCanvas.width, cropCanvas.height).data
+        const normalize = (value: number, size: number) => (
+          size > 0 ? Math.min(1, Math.max(0, value / size)) : 0.5
+        )
+
+        return [{
+          id: crypto.randomUUID(),
+          cocoClass: prediction.class,
+          categoria,
+          confianza: prediction.score,
+          recorteDataURL: cropCanvas.toDataURL('image/jpeg', 0.8),
+          colorPromedio: getAverageColor(cropData, cropCanvas.width, cropCanvas.height),
+          bbox: prediction.bbox,
+          centroNormalizado: [
+            normalize(x + width / 2, canvas.width),
+            normalize(y + height / 2, canvas.height),
+          ] as [number, number],
+        }]
+      })
       const furniture = filterOverlappingDetections(detections)
 
       return {

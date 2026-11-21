@@ -3,6 +3,8 @@ import type { FurnitureItem } from './exampleFloorPlan'
 import {
   COCO_TO_PHOTO_CATEGORY,
   filterOverlappingDetections,
+  getCocoMinimumConfidence,
+  getPhotoFurnitureCategory,
   getPhotoFurnitureSize,
   matchPhotoFurnitureDetections,
 } from './index'
@@ -23,14 +25,34 @@ function makeFurniture(id: string, category: string, locked = false): FurnitureI
 describe('photo furniture catalog', () => {
   it('maps the COCO classes used for the reported failures', () => {
     expect(COCO_TO_PHOTO_CATEGORY.refrigerator).toBe('refrigerador')
+    expect(COCO_TO_PHOTO_CATEGORY.microwave).toBe('microondas')
+    expect(COCO_TO_PHOTO_CATEGORY.oven).toBe('horno')
+    expect(COCO_TO_PHOTO_CATEGORY.sink).toBe('fregadero')
     expect(COCO_TO_PHOTO_CATEGORY.vase).toBe('florero')
     expect(COCO_TO_PHOTO_CATEGORY['potted plant']).toBe('florero')
     expect(COCO_TO_PHOTO_CATEGORY.bed).toBe('cama')
   })
 
+  it('ignores small COCO objects instead of creating generic cubes', () => {
+    expect(getPhotoFurnitureCategory('bottle')).toBeNull()
+    expect(getPhotoFurnitureCategory('wine glass')).toBeNull()
+    expect(getPhotoFurnitureCategory('cup')).toBeNull()
+    expect(getPhotoFurnitureCategory('fork')).toBeNull()
+    expect(getPhotoFurnitureCategory('cell phone')).toBeNull()
+    expect(getPhotoFurnitureCategory('microwave')).toBe('microondas')
+  })
+
+  it('uses higher confidence thresholds for easily confused classes', () => {
+    expect(getCocoMinimumConfidence('refrigerator')).toBeGreaterThan(getCocoMinimumConfidence('chair'))
+    expect(getCocoMinimumConfidence('microwave')).toBeGreaterThan(getCocoMinimumConfidence('chair'))
+    expect(getCocoMinimumConfidence('chair')).toBe(0.5)
+  })
+
   it('returns realistic footprints with depth and width in the right order', () => {
     expect(getPhotoFurnitureSize('cama')).toEqual([1.5, 0.42, 2])
     expect(getPhotoFurnitureSize('refrigerador')).toEqual([0.7, 2, 0.75])
+    expect(getPhotoFurnitureSize('microondas')).toEqual([0.6, 0.35, 0.4])
+    expect(getPhotoFurnitureSize('fregadero')).toEqual([0.8, 0.2, 0.5])
     expect(getPhotoFurnitureSize('florero')).toEqual([0.3, 0.5, 0.3])
   })
 
@@ -38,17 +60,20 @@ describe('photo furniture catalog', () => {
     const existing = [
       makeFurniture('old-chair', 'silla'),
       makeFurniture('old-bed', 'cama matrimonio'),
+      makeFurniture('old-microwave', 'microondas'),
       makeFurniture('locked-bed', 'cama', true),
     ]
     const detections = [
       { id: 'new-bed', categoria: 'cama' as const, confianza: 0.9 },
       { id: 'new-chair', categoria: 'silla' as const, confianza: 0.7 },
+      { id: 'new-microwave', categoria: 'microondas' as const, confianza: 0.8 },
       { id: 'new-vase', categoria: 'florero' as const, confianza: 0.8 },
     ]
 
     expect(matchPhotoFurnitureDetections(detections, existing)).toEqual([
       { detectionId: 'new-bed', replaceId: 'old-bed' },
       { detectionId: 'new-chair', replaceId: 'old-chair' },
+      { detectionId: 'new-microwave', replaceId: 'old-microwave' },
       { detectionId: 'new-vase' },
     ])
   })

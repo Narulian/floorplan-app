@@ -64,6 +64,62 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
     )
   }
 
+  if (category.includes('estufa') || category.includes('stove') || category.includes('cocina a gas')) {
+    return (
+      <IconShell item={item}>
+        {[-1, 1].flatMap((x) => [-1, 1].map((y) => (
+          <Circle key={`${x}-${y}`} x={x * item.size[0] * 0.22} y={y * item.size[2] * 0.22} radius={Math.min(item.size[0], item.size[2]) * 0.1} fill="rgba(255,255,255,0.28)" stroke="#264d4a" strokeWidth={0.03} />
+        )))}
+      </IconShell>
+    )
+  }
+
+  if (category.includes('microondas') || category.includes('microwave')) {
+    return (
+      <IconShell item={item}>
+        <Rect x={-item.size[0] * 0.3} y={-item.size[2] * 0.24} width={item.size[0] * 0.6} height={item.size[2] * 0.48} fill="rgba(255,255,255,0.18)" stroke="#264d4a" strokeWidth={0.03} />
+        <Line points={[item.size[0] * 0.12, -item.size[2] * 0.1, item.size[0] * 0.12, item.size[2] * 0.1]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('horno') || category.includes('oven')) {
+    return (
+      <IconShell item={item}>
+        <Rect x={-item.size[0] * 0.32} y={-item.size[2] * 0.26} width={item.size[0] * 0.64} height={item.size[2] * 0.52} fill="rgba(255,255,255,0.16)" stroke="#264d4a" strokeWidth={0.03} />
+        <Line points={[-item.size[0] * 0.22, 0, item.size[0] * 0.22, 0]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('fregadero') || category.includes('lavaplatos') || category.includes('sink')) {
+    return (
+      <IconShell item={item}>
+        <Rect x={-item.size[0] * 0.32} y={-item.size[2] * 0.26} width={item.size[0] * 0.64} height={item.size[2] * 0.52} fill="rgba(255,255,255,0.22)" stroke="#264d4a" strokeWidth={0.03} cornerRadius={0.12} />
+        <Circle x={0} y={item.size[2] * 0.12} radius={Math.min(item.size[0], item.size[2]) * 0.06} fill="#264d4a" />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('campana') || category.includes('extractor') || category.includes('hood')) {
+    return (
+      <IconShell item={item}>
+        <Line points={[-item.size[0] * 0.38, 0, item.size[0] * 0.38, 0]} stroke="#264d4a" strokeWidth={0.05} />
+        <Line points={[0, -item.size[2] * 0.34, 0, 0]} stroke="#264d4a" strokeWidth={0.05} />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('alacena') || category.includes('despensero') || category.includes('pantry')) {
+    return (
+      <IconShell item={item}>
+        <Line points={[0, -item.size[2] * 0.4, 0, item.size[2] * 0.4]} stroke="#264d4a" strokeWidth={0.04} />
+        <Line points={[-item.size[0] * 0.18, item.size[2] * 0.1, -item.size[0] * 0.06, item.size[2] * 0.1]} stroke="#264d4a" strokeWidth={0.04} />
+        <Line points={[item.size[0] * 0.06, item.size[2] * 0.1, item.size[0] * 0.18, item.size[2] * 0.1]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
   if (category.includes('mesa') || category.includes('table') || category.includes('cocina')) {
     return (
       <IconShell item={item}>
@@ -80,16 +136,6 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
       <IconShell item={item}>
         <Line points={[-item.size[0] * 0.38, -item.size[2] * 0.12, item.size[0] * 0.38, -item.size[2] * 0.12]} stroke="#264d4a" strokeWidth={0.04} />
         <Line points={[item.size[0] * 0.23, -item.size[2] * 0.38, item.size[0] * 0.23, -item.size[2] * 0.17]} stroke="#264d4a" strokeWidth={0.04} />
-      </IconShell>
-    )
-  }
-
-  if (category.includes('estufa') || category.includes('stove')) {
-    return (
-      <IconShell item={item}>
-        {[-1, 1].flatMap((x) => [-1, 1].map((y) => (
-          <Circle key={`${x}-${y}`} x={x * item.size[0] * 0.22} y={y * item.size[2] * 0.22} radius={Math.min(item.size[0], item.size[2]) * 0.1} fill="rgba(255,255,255,0.28)" stroke="#264d4a" strokeWidth={0.03} />
-        )))}
       </IconShell>
     )
   }

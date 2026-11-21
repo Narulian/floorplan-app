@@ -8,6 +8,12 @@ export type PhotoFurnitureCategory =
   | 'mesa'
   | 'tv'
   | 'refrigerador'
+  | 'microondas'
+  | 'horno'
+  | 'fregadero'
+  | 'estufa'
+  | 'campana'
+  | 'alacena'
   | 'florero'
   | 'otro'
 
@@ -18,6 +24,12 @@ export const PHOTO_FURNITURE_CATEGORIES: PhotoFurnitureCategory[] = [
   'mesa',
   'tv',
   'refrigerador',
+  'microondas',
+  'horno',
+  'fregadero',
+  'estufa',
+  'campana',
+  'alacena',
   'florero',
   'otro',
 ]
@@ -29,6 +41,12 @@ export const PHOTO_FURNITURE_LABELS: Record<PhotoFurnitureCategory, string> = {
   mesa: 'Mesa',
   tv: 'TV',
   refrigerador: 'Refrigerador',
+  microondas: 'Microondas',
+  horno: 'Horno',
+  fregadero: 'Fregadero',
+  estufa: 'Estufa',
+  campana: 'Campana extractora',
+  alacena: 'Alacena',
   florero: 'Florero',
   otro: 'Otro',
 }
@@ -42,10 +60,17 @@ export const PHOTO_FURNITURE_SIZES: Record<PhotoFurnitureCategory, PhotoFurnitur
   mesa: [1.1, 0.75, 0.8],
   tv: [1.2, 0.4, 0.4],
   refrigerador: [0.7, 2, 0.75],
+  microondas: [0.6, 0.35, 0.4],
+  horno: [0.6, 0.6, 0.6],
+  fregadero: [0.8, 0.2, 0.5],
+  estufa: [0.6, 0.85, 0.6],
+  campana: [0.7, 0.35, 0.5],
+  alacena: [0.8, 2, 0.6],
   florero: [0.3, 0.5, 0.3],
   otro: [0.9, 0.8, 0.9],
 }
 
+/** Solo se aceptan clases COCO que representen muebles o electrodomésticos de la app. */
 export const COCO_TO_PHOTO_CATEGORY: Record<string, PhotoFurnitureCategory> = {
   chair: 'silla',
   couch: 'sofa',
@@ -53,10 +78,30 @@ export const COCO_TO_PHOTO_CATEGORY: Record<string, PhotoFurnitureCategory> = {
   'dining table': 'mesa',
   tv: 'tv',
   refrigerator: 'refrigerador',
+  microwave: 'microondas',
+  oven: 'horno',
+  sink: 'fregadero',
   vase: 'florero',
   'potted plant': 'florero',
-  laptop: 'otro',
-  'cell phone': 'otro',
+}
+
+/** Umbrales por clase para reducir falsos positivos en objetos confundidos con frecuencia. */
+export const COCO_MIN_CONFIDENCE: Record<string, number> = {
+  refrigerator: 0.7,
+  microwave: 0.6,
+  oven: 0.6,
+  sink: 0.6,
+  'dining table': 0.55,
+  vase: 0.6,
+  'potted plant': 0.6,
+}
+
+export function getPhotoFurnitureCategory(cocoClass: string): PhotoFurnitureCategory | null {
+  return COCO_TO_PHOTO_CATEGORY[cocoClass] ?? null
+}
+
+export function getCocoMinimumConfidence(cocoClass: string): number {
+  return COCO_MIN_CONFIDENCE[cocoClass] ?? 0.5
 }
 
 export interface PhotoFurnitureDetectionLike {
@@ -90,6 +135,12 @@ export function getPhotoFurnitureMatchKey(
   const text = normalizeFurnitureText(`${piece.category} ${piece.name}`)
 
   if (/(refrigerador|refrigerator|fridge|nevera|frigorifico)/.test(text)) return 'refrigerador'
+  if (/(microondas|microwave)/.test(text)) return 'microondas'
+  if (/(horno|oven)/.test(text)) return 'horno'
+  if (/(fregadero|lavaplatos|sink)/.test(text)) return 'fregadero'
+  if (/(estufa|stove|cocina a gas)/.test(text)) return 'estufa'
+  if (/(campana|extractor|hood)/.test(text)) return 'campana'
+  if (/(alacena|despensero|pantry|cabinet)/.test(text)) return 'alacena'
   if (/(florero|jarron|vase|potted plant|planta)/.test(text)) return 'florero'
   if (/(silla|chair|sillon|butaca)/.test(text)) return 'silla'
   if (/(sofa|sofa modular|living)/.test(text)) return 'sofa'

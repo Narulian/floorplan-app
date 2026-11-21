@@ -23,6 +23,19 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Ajuste del reconocimiento tras prueba con foto de cocina (OpenCode)
+
+- **Solicitud:** el usuario probó la app con una imagen de cocina. Según su reporte, el microondas se reconoció como «Otro» y aparecieron dos detecciones que no eran muebles —probablemente frascos— que quedaron como cubos genéricos. Pidió ampliar el catálogo local y dejar de reconocer ese tipo de objetos pequeños. No pude visualizar las imágenes adjuntas desde este modelo; el diagnóstico se basa en el reporte escrito y en el análisis de la escena que el usuario pegó.
+- **Diagnóstico ejecutado:** revisión de `usePhotoFurnitureDetection.ts` y `photoFurniture.ts`. COCO-SSD sí tiene las clases `microwave`, `oven` y `sink`, pero el mapa local no las traducía; cualquier clase no mapeada caía en `otro`, de modo que botellas, tazas o cubiertos se convertían en muebles. Además, el umbral único de `0.5` aceptaba detecciones dudosas y la revisión no mostraba la clase COCO original para corregirla.
+- **Generado o ajustado:**
+  - `packages/shared/src/photoFurniture.ts`: nuevas categorías `microondas`, `horno`, `fregadero`, `estufa`, `campana` y `alacena`; mapeo de `microwave`, `oven` y `sink`; umbrales por clase y funciones para ignorar clases no muebles.
+  - `usePhotoFurnitureDetection.ts`: las predicciones sin categoría de mueble se descartan antes de crear recortes o posiciones; se aplica el umbral específico de cada clase.
+  - `FurnitureFromPhotoModal.tsx`: la revisión muestra `COCO: <clase> · Confianza <n>%` y advierte que frascos, tazas y objetos pequeños se ignoran.
+  - `ProceduralFurniture.tsx` y `FurnitureIcons.tsx`: modelos 2D y 3D para microondas, horno, fregadero, estufa, campana y alacena.
+  - `photoFurniture.test.ts` y documentación: pruebas de mapeo, descarte de clases pequeñas, umbrales, tamaños y sustitución por tipo.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (56/56: 43 en `packages/shared` y 13 en `apps/web`) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. La recarga de `http://localhost:5173/register` no produjo errores de consola.
+- **No verificado:** el resultado con la foto de cocina que reportó el usuario, la apariencia de los nuevos modelos en escena 3D y la prueba en celular físico. No se ejecutó `swa deploy`; el sitio desplegado sigue en la versión anterior.
+
 ### 21-11-2026 — Mejora del reconocimiento por foto (OpenCode)
 
 - **Solicitud:** corregir los tres síntomas reportados: refrigeradores, camas y floreros mal modelados o no reconocidos; objetos detectados que se «sueltan» lejos de su lugar; y ausencia de sustitución cuando ya existe un mueble del mismo tipo.

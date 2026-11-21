@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Filtrar objetos pequeños y ampliar el catálogo de cocina
+
+- **Decisión:** mantener COCO-SSD, pero aceptar solo clases que representen muebles o electrodomésticos de la app; ampliar el catálogo con microondas, horno, fregadero, estufa, campana y alacena; mostrar la clase COCO original en la revisión y usar umbrales de confianza por clase.
+- **Motivo:** en la prueba del usuario el microondas apareció como «Otro» y dos objetos sin sentido —probablemente frascos— se crearon como cubos. COCO sí conoce `microwave`, `oven` y `sink`, pero el mapa local los ignoraba y el fallback `otro` convertía cualquier detección en mueble.
+- **Alternativas evaluadas:** integrar visión multimodal con API key (diferida: añade coste, latencia y un secreto que debe vivir fuera del repo) y conservar el fallback `otro` (descartada: produce cubos y ruido). El marcado guiado sigue disponible como tercera vía si el usuario lo pide.
+- **Aplicación:** `photoFurniture.ts` centraliza el catálogo ampliado, el descarte de clases no muebles y los umbrales; `usePhotoFurnitureDetection.ts` filtra antes de generar recortes; `FurnitureFromPhotoModal.tsx` muestra la clase y la confianza; `ProceduralFurniture.tsx` y `FurnitureIcons.tsx` añaden los modelos correspondientes.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (56/56) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. Recarga de `http://localhost:5173/register` sin errores de consola.
+- **No verificado:** reproducir la foto de cocina del usuario, apariencia de los nuevos modelos en 3D, prueba en celular físico y deploy. COCO-SSD sigue sin reconocer muebles a medida ni escenas completas de forma fiable.
+
 ## 21-11-2026 — Catálogo compartido y una sola operación para aplicar detecciones de foto
 
 - **Decisión:** ampliar el catálogo de muebles reconocibles, usar el recuadro de la imagen como guía de posición y aplicar todas las detecciones confirmadas en un único `commit`; cuando exista un mueble del mismo tipo, sustituirlo conservando su `id` y respetando los bloqueos.
