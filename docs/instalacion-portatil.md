@@ -26,7 +26,7 @@ La carpeta `tools/` está excluida de git. Si dejas varias carpetas `node-v*` en
 ## 2. Camino A: doble clic
 
 1. Clona el repositorio (sección 5) y abre su carpeta.
-2. Haz doble clic en `iniciar-app.bat`. Muestra las versiones de Node y pnpm, instala las dependencias y abre la app. La dirección aparece en la ventana (normalmente `http://localhost:5173`; si ese puerto está ocupado, Vite usa el siguiente y lo informa).
+2. Haz doble clic en `iniciar-app.bat` para abrir la interfaz. Muestra las versiones de Node y pnpm, instala las dependencias y abre la app. Si vas a registrarte o iniciar sesión desde esta red, abre una terminal en la carpeta y ejecuta `iniciar-app.bat web-remoto`: ese modo usa el backend desplegado y permite crear cuenta. La dirección aparece en la ventana (normalmente `http://localhost:5173`; si ese puerto está ocupado, Vite usa el siguiente y lo informa).
 3. Para comprobar que todo funciona sin abrir la app, ejecuta `iniciar-app.bat verificar`: corre las pruebas, la verificación de tipos y el build.
 
 El lanzador instala las dependencias **cada vez** (es casi instantáneo si ya están al día), así que no falla después de traer cambios nuevos con `git pull`.

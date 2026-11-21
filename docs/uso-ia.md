@@ -23,6 +23,13 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Limitaciones reportadas en el reconocimiento por foto (OpenCode)
+
+- **Solicitud:** el usuario reportó que refrigeradores, camas y floreros no están bien modelados, que algunos objetos detectados se ubican mal y que no se reemplazan cuando ya existe un mueble del mismo tipo.
+- **Estado:** reporte del usuario durante el uso de la app; no fue reproducido ni verificado por el agente en esta sesión. No se modificó código de reconocimiento ni se ejecutaron pruebas específicas para este tema.
+- **Registro:** queda como trabajo pendiente. El diagnóstico técnico y el cambio propuesto se documentarán aquí cuando se ejecuten.
+- **No verificado:** causa real, alcance y corrección de los tres síntomas.
+
 ### 21-11-2026 — Arranque local con el backend desplegado (OpenCode)
 
 - **Solicitud:** dejar la web local usable para iniciar sesión y crear cuenta cuando la MySQL de Azure no es alcanzable desde la red del equipo.

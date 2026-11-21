@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Mejora pendiente del reconocimiento por foto
+
+- **Decisión:** no modificar el reconocimiento por foto en el push actual; dejar registrado el reporte del usuario para abordarlo por separado, con diagnóstico ejecutado y verificación propia.
+- **Motivo:** el usuario necesita que su compañero pruebe primero el estado funcional del login local y los cambios ya integrados. Los síntomas reportados —refrigeradores, camas y floreros mal modelados, objetos detectados mal ubicados y ausencia de sustitución de muebles existentes del mismo tipo— todavía no fueron reproducidos por el agente.
+- **Aplicación:** `docs/uso-ia.md` registra el reporte; `README.md` y `docs/instalacion-portatil.md` aclaran el arranque con login. No hay cambios en el código de detección en este commit.
+- **Verificación ejecutada:** no aplica: no se hizo código nuevo para esta mejora. El estado verificado sigue siendo el registrado en `da8d9f7`.
+- **No verificado:** causa real, alcance y corrección de los tres síntomas reportados.
+
 ## 21-11-2026 — Proxy opcional al backend desplegado para desarrollo local
 
 - **Decisión:** permitir que el proxy `/api` de Vite apunte al origen desplegado mediante `VITE_API_PROXY_TARGET` y exponer el modo `iniciar-app.bat web-remoto`. El modo por defecto conserva la API local en `localhost:7071`.

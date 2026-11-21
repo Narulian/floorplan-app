@@ -183,6 +183,6 @@ pnpm --filter web build
 
 ## Alcance y licencias
 
-Los proyectos nuevos y sus planos se guardan en la API/MySQL y se restauran desde la cuenta. Las versiones locales anteriores pueden importarse desde la pantalla de inicio; sus copias no se eliminan hasta confirmarlo. El modo `VITE_AUTH_MODE=test` usa el repositorio local durante desarrollo y no crea una sesión real. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio.
+Los proyectos nuevos y sus planos se guardan en la API/MySQL y se restauran desde la cuenta. Las versiones locales anteriores pueden importarse desde la pantalla de inicio; sus copias no se eliminan hasta confirmarlo. El modo `VITE_AUTH_MODE=test` usa el repositorio local durante desarrollo y no crea una sesión real. El reconocimiento desde foto propone muebles y ubicaciones aproximadas; no reconstruye automáticamente el espacio. Limitación reportada el 21-11-2026: refrigeradores, camas y floreros no están bien modelados, algunos objetos detectados se ubican mal y no se sustituyen muebles existentes del mismo tipo; su mejora queda pendiente.
 
 El paquete declara `UNLICENSED`: este repositorio no concede una licencia abierta para el código propio. Las dependencias y recursos de terceros conservan sus licencias y avisos.
