@@ -6,8 +6,9 @@ set "MODE=%~1"
 
 :: ==========================================================================
 :: Floorplan Studio - lanzador de un clic (Windows, sin permisos de administrador)
-::   iniciar-app.bat             instala dependencias y abre la app web con la API local (7071)
-::   iniciar-app.bat web-remoto  abre la app web usando el backend desplegado (cuando MySQL local no es accesible)
+::   iniciar-app.bat             instala dependencias y abre la app web; usa la API local si esta en 7071, si no, el backend desplegado
+::   iniciar-app.bat web-remoto  fuerza el backend desplegado como proxy de /api
+::   iniciar-app.bat web-local   fuerza la API local en 7071 como proxy de /api
 ::   iniciar-app.bat api         compila y ejecuta la API (Azure Functions, puerto 7071)
 ::   iniciar-app.bat verificar   corre pruebas, verificacion de tipos y build
 :: No modifica .npmrc de forma permanente (ver docs\instalacion-portatil.md).
@@ -96,11 +97,23 @@ echo Instalacion lista. Si git muestra pnpm-lock.yaml modificado, revisalo antes
 if /i "%MODE%"=="verificar" goto verify
 if /i "%MODE%"=="api" goto api
 
-:: 6. Iniciar la aplicacion web
-if /i "%MODE%"=="web-remoto" (
-    set "VITE_API_PROXY_TARGET=https://delightful-plant-05955d71e.4.azurestaticapps.net"
-    echo Usando el backend desplegado como proxy de /api.
+:: 6. Elegir el destino del proxy /api antes de iniciar la aplicacion web
+if /i "%MODE%"=="web-remoto" goto proxy_remote
+if /i "%MODE%"=="web-local" goto proxy_local
+if defined VITE_API_PROXY_TARGET goto proxy_ready
+netstat -ano | findstr ":7071" | findstr "LISTENING" >nul 2>&1
+if not errorlevel 1 (
+    echo API local detectada en 7071; se usara como proxy de /api.
+    goto proxy_ready
 )
+:proxy_remote
+set "VITE_API_PROXY_TARGET=https://delightful-plant-05955d71e.4.azurestaticapps.net"
+echo No hay API local en 7071; se usara el backend desplegado como proxy de /api.
+goto proxy_ready
+:proxy_local
+set "VITE_API_PROXY_TARGET=http://localhost:7071"
+echo Usando la API local en 7071 como proxy de /api.
+:proxy_ready
 echo.
 echo Iniciando la aplicacion web. Si el navegador no se abre solo, usa la direccion que muestra Vite.
 echo Para detenerla, presiona Ctrl+C.

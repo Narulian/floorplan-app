@@ -4,10 +4,10 @@
 
 ## 21-11-2026 — Uso del backend desplegado en el servidor local
 
-- **Decisión:** usar `http://localhost:5173` con el proxy apuntando al backend desplegado, o iniciar con `iniciar-app.bat web-remoto`; no usar el modo normal mientras no exista una API local en `7071`.
-- **Motivo:** el servidor en `5174` tenía el proxy por defecto a `localhost:7071`, que no estaba levantado, y producía `ECONNREFUSED` en `/api/v1/auth/me` y `/api/v1/projects`. El servidor en `5173` sí apuntaba al backend desplegado y devolvió `/api/health` → `200`.
-- **Aplicación:** se detuvo el proceso de `5174`. No se hizo deploy ni cambio de código.
-- **Verificación ejecutada:** `/api/health` → `200` en `5173` y pantalla de acceso cargada en navegador.
+- **Decisión:** el lanzador `iniciar-app.bat` debe funcionar tal cual; se corrige para que detecte si hay API local en `7071` y, si no, use automáticamente el backend desplegado. Se conservan `web-remoto` y `web-local` para forzar el destino.
+- **Motivo:** el usuario indicó que debe usar `iniciar-app.bat` sí o sí, pero el modo normal apuntaba siempre a `localhost:7071`, que no estaba levantado, y producía `ECONNREFUSED` en `/api/v1/auth/me` y `/api/v1/projects`.
+- **Aplicación:** `iniciar-app.bat` elige el proxy antes de iniciar Vite, respeta `VITE_API_PROXY_TARGET` si ya está definida y muestra qué destino eligió. No se hizo deploy.
+- **Verificación ejecutada:** ejecutar `iniciar-app.bat` sin argumentos mostró «No hay API local en 7071; se usara el backend desplegado como proxy de /api»; `/api/health` → `200` y la pantalla de inicio cargó con la sesión activa en `http://localhost:5173`.
 
 ## 21-11-2026 — Ajuste del payload de Gemini tras la prueba real
 

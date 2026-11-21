@@ -5,7 +5,7 @@ Esta guía deja Floorplan Studio funcionando en un computador de la universidad 
 - **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app web.
 - **Camino B (manual):** terminal Git Bash dentro de VS Code, para trabajar con git y correr comandos a mano.
 
-El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` sin argumentos levanta solo la web con la API local en `localhost:7071`; `iniciar-app.bat api` compila y levanta la API; `iniciar-app.bat web-remoto` levanta la web usando el backend desplegado cuando la MySQL de Azure no es accesible desde tu red. En ese modo puedes registrarte e iniciar sesión normalmente en `http://localhost:5173` (o el puerto que indique Vite). El proxy adapta la cookie de sesión para `localhost`, así que no necesitas HTTPS ni configurar dominios.
+El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` sin argumentos levanta la web y elige el proxy `/api`: usa la API local si está escuchando en `localhost:7071`; si no, usa el backend desplegado. `iniciar-app.bat api` compila y levanta la API local; `iniciar-app.bat web-remoto` fuerza el backend desplegado y `iniciar-app.bat web-local` fuerza la API local. En cualquier caso puedes registrarte e iniciar sesión normalmente en `http://localhost:5173` (o el puerto que indique Vite). El proxy adapta la cookie de sesión para `localhost`, así que no necesitas HTTPS ni configurar dominios.
 
 En esta guía, `<TU_USUARIO>` es tu usuario de Windows. No pongas tu nombre real ni tu correo en archivos que se suban al repositorio.
 
@@ -26,7 +26,7 @@ La carpeta `tools/` está excluida de git. Si dejas varias carpetas `node-v*` en
 ## 2. Camino A: doble clic
 
 1. Clona el repositorio (sección 5) y abre su carpeta.
-2. Haz doble clic en `iniciar-app.bat` para abrir la interfaz. Muestra las versiones de Node y pnpm, instala las dependencias y abre la app. Si vas a registrarte o iniciar sesión desde esta red, abre una terminal en la carpeta y ejecuta `iniciar-app.bat web-remoto`: ese modo usa el backend desplegado y permite crear cuenta. La dirección aparece en la ventana (normalmente `http://localhost:5173`; si ese puerto está ocupado, Vite usa el siguiente y lo informa).
+2. Haz doble clic en `iniciar-app.bat` para abrir la interfaz. Muestra las versiones de Node y pnpm, instala las dependencias y abre la app. Si no hay API local en `7071`, el propio lanzador usa el backend desplegado, así que puedes registrarte e iniciar sesión sin hacer nada más. La dirección aparece en la ventana (normalmente `http://localhost:5173`; si ese puerto está ocupado, Vite usa el siguiente y lo informa).
 3. Para comprobar que todo funciona sin abrir la app, ejecuta `iniciar-app.bat verificar`: corre las pruebas, la verificación de tipos y el build.
 
 El lanzador instala las dependencias **cada vez** (es casi instantáneo si ya están al día), así que no falla después de traer cambios nuevos con `git pull`.

@@ -138,7 +138,7 @@ pnpm dev:web
 Vite muestra la dirección local en la terminal, normalmente `http://localhost:5173`.
 Para probar la interfaz sin la API ni MySQL, inicia Vite con `VITE_AUTH_MODE=test` (por ejemplo, `$env:VITE_AUTH_MODE="test"; pnpm dev:web`). El modo simula una sesión solo durante el desarrollo; no crea usuarios ni persiste la sesión. En ese modo el análisis de fotos omite la llamada a Gemini y usa directamente el detector local. Déjalo vacío para usar la autenticación real.
 
-Si la API local no puede alcanzar la MySQL de Azure (el log de `func` muestra `Can't reach database server`), usa `iniciar-app.bat web-remoto`: mantiene la web en `localhost` pero reenvía `/api` al sitio desplegado, donde registro e inicio de sesión sí funcionan. El proxy elimina el `Domain` de Azure y el atributo `Secure` de la cookie de sesión solo en desarrollo, para que `http://localhost` pueda guardarla. El modo estándar `iniciar-app.bat` sigue usando la API local en `localhost:7071`. También puedes fijar otro destino con `VITE_API_PROXY_TARGET=<origen>`.
+`iniciar-app.bat` elige solo el destino del proxy `/api`: si detecta una API local escuchando en `localhost:7071`, la usa; si no, reenvía `/api` al sitio desplegado, donde registro e inicio de sesión funcionan sin depender de la MySQL local. Por eso el lanzador normal ya funciona sin levantar la API. `iniciar-app.bat web-remoto` fuerza el backend desplegado y `iniciar-app.bat web-local` fuerza la API local. El proxy elimina el `Domain` de Azure y el atributo `Secure` de la cookie de sesión solo en desarrollo, para que `http://localhost` pueda guardarla. También puedes fijar otro destino con `VITE_API_PROXY_TARGET=<origen>`.
 
 ### Ejecutar la API
 
