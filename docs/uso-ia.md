@@ -23,6 +23,17 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Arranque local con el backend desplegado (OpenCode)
+
+- **Solicitud:** dejar la web local usable para iniciar sesión y crear cuenta cuando la MySQL de Azure no es alcanzable desde la red del equipo.
+- **Diagnóstico ejecutado:** `iniciar-app.bat` levantó Vite en `5174` y el proxy `/api` devolvió `ECONNREFUSED` porque la API local no estaba corriendo. Se levantó la API (`/api/health` → `200`), pero `authRegister` y `authLogin` fallaron con `PrismaClientInitializationError: Can't reach database server at floorplan-dev-fsuni.mysql.database.azure.com:3306`; es una restricción de firewall/red, no una credencial inválida. No se creó ningún usuario con esos intentos.
+- **Generado o ajustado:**
+  - `apps/web/vite.config.ts`: el destino del proxy `/api` se puede override con `VITE_API_PROXY_TARGET` (por defecto sigue siendo `http://localhost:7071`) y el proxy adapta la cookie de sesión del backend desplegado para `localhost` (quita `Domain` y `Secure` solo en desarrollo).
+  - `iniciar-app.bat`: nuevo modo `web-remoto`, que fija ese destino al origen desplegado y abre la web sin depender de la MySQL local.
+  - `README.md` y `docs/instalacion-portatil.md`: documentan el nuevo modo y cuándo usarlo.
+- **Verificación ejecutada por el estudiante:** `pnpm -r typecheck` (4/4), `pnpm test` (45/45: 35 en `packages/shared` y 10 en `apps/web`) y `pnpm --filter web build` correctos, con la advertencia conocida de chunks mayores a 500 kB. En `http://localhost:5173` se completó desde la interfaz el registro, la carga de proyectos (`200`), el cierre de sesión y un nuevo inicio de sesión (`200`), sin avisos de error ni errores de consola. Al inicio la cookie se descartaba por el `Domain` de Azure y el atributo `Secure`; tras adaptarla en el proxy el flujo funcionó. Se borraron 9 usuarios `@fsuni.test` creados durante la verificación; conteos finales: `users:1, projects:1, plans:0, shareLinks:0`. La regla temporal del firewall de Azure usada para la limpieza fue eliminada.
+- **No verificado:** la prueba en celular físico sigue pendiente.
+
 ### 21-11-2026 — Procedimiento de prueba en celular y cierre documental (OpenCode)
 
 - **Solicitud:** explicar cómo ejecutar la prueba del visor en un teléfono físico y actualizar los documentos que aún no reflejaban los cambios ya publicados.

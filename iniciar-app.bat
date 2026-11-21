@@ -6,7 +6,8 @@ set "MODE=%~1"
 
 :: ==========================================================================
 :: Floorplan Studio - lanzador de un clic (Windows, sin permisos de administrador)
-::   iniciar-app.bat             instala dependencias y abre la app web
+::   iniciar-app.bat             instala dependencias y abre la app web con la API local (7071)
+::   iniciar-app.bat web-remoto  abre la app web usando el backend desplegado (cuando MySQL local no es accesible)
 ::   iniciar-app.bat api         compila y ejecuta la API (Azure Functions, puerto 7071)
 ::   iniciar-app.bat verificar   corre pruebas, verificacion de tipos y build
 :: No modifica .npmrc de forma permanente (ver docs\instalacion-portatil.md).
@@ -96,6 +97,10 @@ if /i "%MODE%"=="verificar" goto verify
 if /i "%MODE%"=="api" goto api
 
 :: 6. Iniciar la aplicacion web
+if /i "%MODE%"=="web-remoto" (
+    set "VITE_API_PROXY_TARGET=https://delightful-plant-05955d71e.4.azurestaticapps.net"
+    echo Usando el backend desplegado como proxy de /api.
+)
 echo.
 echo Iniciando la aplicacion web. Si el navegador no se abre solo, usa la direccion que muestra Vite.
 echo Para detenerla, presiona Ctrl+C.

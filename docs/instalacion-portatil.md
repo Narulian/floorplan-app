@@ -5,7 +5,7 @@ Esta guía deja Floorplan Studio funcionando en un computador de la universidad 
 - **Camino A (recomendado):** doble clic en `iniciar-app.bat`. Detecta Node, habilita pnpm, instala las dependencias y abre la app web.
 - **Camino B (manual):** terminal Git Bash dentro de VS Code, para trabajar con git y correr comandos a mano.
 
-El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` sin argumentos levanta solo la web; `iniciar-app.bat api` compila y levanta la API.
+El backend (API y base de datos) tiene sus propios pasos en la sección 7. `iniciar-app.bat` sin argumentos levanta solo la web con la API local en `localhost:7071`; `iniciar-app.bat api` compila y levanta la API; `iniciar-app.bat web-remoto` levanta la web usando el backend desplegado cuando la MySQL de Azure no es accesible desde tu red. En ese modo puedes registrarte e iniciar sesión normalmente en `http://localhost:5173` (o el puerto que indique Vite). El proxy adapta la cookie de sesión para `localhost`, así que no necesitas HTTPS ni configurar dominios.
 
 En esta guía, `<TU_USUARIO>` es tu usuario de Windows. No pongas tu nombre real ni tu correo en archivos que se suban al repositorio.
 

@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Proxy opcional al backend desplegado para desarrollo local
+
+- **Decisión:** permitir que el proxy `/api` de Vite apunte al origen desplegado mediante `VITE_API_PROXY_TARGET` y exponer el modo `iniciar-app.bat web-remoto`. El modo por defecto conserva la API local en `localhost:7071`.
+- **Motivo:** desde la red actual la API local arranca pero Prisma no alcanza la MySQL de Azure (`Can't reach database server ...:3306`), así que registro e inicio de sesión fallan con `500`. El backend desplegado sí tiene base de datos y permite crear cuenta. Su cookie fija `Domain=<origen Azure>` y `Secure`, por lo que el navegador en `http://localhost` la descartaba; el proxy de desarrollo ahora elimina ambos atributos para que la sesión quede ligada al host local.
+- **Alternativas evaluadas:** usar solo el sitio desplegado (descartada como única opción: el usuario necesita probar la web local) y autorizar una IP en el firewall de Azure (usada solo de forma temporal para limpiar los usuarios ficticios; la regla fue eliminada, sin dejar accesos permanentes ni credenciales en el repositorio).
+- **Aplicación:** `vite.config.ts` lee la variable de entorno y adapta la cookie de sesión en desarrollo; `iniciar-app.bat` ofrece el modo `web-remoto`; la documentación de instalación explica ambos caminos.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (45/45) y `pnpm --filter web build` correctos. En `http://localhost:5173` se registró un usuario temporal, se cargaron proyectos con `200`, se cerró sesión y se volvió a ingresar con `200`, sin errores de consola. Se borraron 9 usuarios `@fsuni.test` y se retiró la regla temporal del firewall; conteos finales: `users:1, projects:1, plans:0, shareLinks:0`.
+- **No verificado:** la prueba en celular físico.
+
 ## 21-11-2026 — Documentar la prueba en celular y cerrar contradicciones documentales
 
 - **Decisión:** publicar un procedimiento único y reproducible para la prueba pendiente en celular físico (`docs/prueba-celular.md`) y mantener los documentos alineados con el estado real del código y del despliegue.

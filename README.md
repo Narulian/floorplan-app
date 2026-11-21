@@ -136,6 +136,8 @@ pnpm dev:web
 Vite muestra la dirección local en la terminal, normalmente `http://localhost:5173`.
 Para probar la interfaz sin la API ni MySQL, inicia Vite con `VITE_AUTH_MODE=test` (por ejemplo, `$env:VITE_AUTH_MODE="test"; pnpm dev:web`). El modo simula una sesión solo durante el desarrollo; no crea usuarios ni persiste la sesión. Déjalo vacío para usar la autenticación real.
 
+Si la API local no puede alcanzar la MySQL de Azure (el log de `func` muestra `Can't reach database server`), usa `iniciar-app.bat web-remoto`: mantiene la web en `localhost` pero reenvía `/api` al sitio desplegado, donde registro e inicio de sesión sí funcionan. El proxy elimina el `Domain` de Azure y el atributo `Secure` de la cookie de sesión solo en desarrollo, para que `http://localhost` pueda guardarla. El modo estándar `iniciar-app.bat` sigue usando la API local en `localhost:7071`. También puedes fijar otro destino con `VITE_API_PROXY_TARGET=<origen>`.
+
 ### Ejecutar la API
 
 Con Azure Functions Core Tools v4 instalado y `apps/api/local.settings.json` configurado (`DATABASE_URL`, `SESSION_SECRET` de al menos 32 caracteres y, si se necesita, `CORS_ORIGINS` y `SESSION_COOKIE_SAME_SITE`):
