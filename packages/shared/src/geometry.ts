@@ -1,4 +1,4 @@
-import type { Point2D, Room, Wall } from './exampleFloorPlan'
+import type { Point2D, Room, Wall } from './exampleFloorPlan.js'
 
 export interface Bounds2D {
   minX: number

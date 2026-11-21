@@ -1,4 +1,4 @@
-import type { FloorPlan, Point2D, Room, Wall } from '../exampleFloorPlan'
+import type { FloorPlan, Point2D, Room, Wall } from '../exampleFloorPlan.js'
 import {
   calculateArea,
   getBoundaryPath,
@@ -10,8 +10,8 @@ import {
   sameSegment,
   segmentOverlapLength,
   sameOutline,
-} from '../geometry'
-import { mergeCollinearWalls } from './walls'
+} from '../geometry.js'
+import { mergeCollinearWalls } from './walls.js'
 
 export function splitExistingRoom(floorPlan: FloorPlan, stroke: Point2D[]): FloorPlan | null {
   const start = stroke[0]

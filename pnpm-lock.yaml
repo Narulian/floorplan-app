@@ -13,6 +13,9 @@ importers:
       '@azure/functions':
         specifier: ^4.7.2
         version: 4.16.5
+      '@floorplan/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@prisma/client':
         specifier: ^6.8.2
         version: 6.19.3(prisma@6.19.3(typescript@5.8.3))(typescript@5.8.3)

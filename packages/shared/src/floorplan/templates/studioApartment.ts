@@ -1,5 +1,5 @@
-import { detectRoomType, getRoomKindFromType } from '../../roomClassification'
-import type { FloorPlan, FurnitureItem, Point2D, Room, Wall } from '../../exampleFloorPlan'
+import { detectRoomType, getRoomKindFromType } from '../../roomClassification.js'
+import type { FloorPlan, FurnitureItem, Point2D, Room, Wall } from '../../exampleFloorPlan.js'
 
 function furniture(
   id: string,

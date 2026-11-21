@@ -1,5 +1,5 @@
-import type { FurnitureItem } from './exampleFloorPlan'
-import { normalizeFurnitureText } from './roomClassification'
+import type { FurnitureItem } from './exampleFloorPlan.js'
+import { normalizeFurnitureText } from './roomClassification.js'
 
 export type PhotoFurnitureCategory =
   | 'silla'
@@ -14,6 +14,8 @@ export type PhotoFurnitureCategory =
   | 'estufa'
   | 'campana'
   | 'alacena'
+  | 'encimera'
+  | 'mueble'
   | 'florero'
   | 'otro'
 
@@ -30,6 +32,8 @@ export const PHOTO_FURNITURE_CATEGORIES: PhotoFurnitureCategory[] = [
   'estufa',
   'campana',
   'alacena',
+  'encimera',
+  'mueble',
   'florero',
   'otro',
 ]
@@ -47,6 +51,8 @@ export const PHOTO_FURNITURE_LABELS: Record<PhotoFurnitureCategory, string> = {
   estufa: 'Estufa',
   campana: 'Campana extractora',
   alacena: 'Alacena',
+  encimera: 'Encimera',
+  mueble: 'Mueble a medida',
   florero: 'Florero',
   otro: 'Otro',
 }
@@ -66,6 +72,8 @@ export const PHOTO_FURNITURE_SIZES: Record<PhotoFurnitureCategory, PhotoFurnitur
   estufa: [0.6, 0.85, 0.6],
   campana: [0.7, 0.35, 0.5],
   alacena: [0.8, 2, 0.6],
+  encimera: [1.8, 0.92, 0.65],
+  mueble: [0.9, 1.9, 0.55],
   florero: [0.3, 0.5, 0.3],
   otro: [0.9, 0.8, 0.9],
 }
@@ -141,6 +149,8 @@ export function getPhotoFurnitureMatchKey(
   if (/(estufa|stove|cocina a gas)/.test(text)) return 'estufa'
   if (/(campana|extractor|hood)/.test(text)) return 'campana'
   if (/(alacena|despensero|pantry|cabinet)/.test(text)) return 'alacena'
+  if (/(encimera|countertop|counter|isla de cocina|isla|barra)/.test(text)) return 'encimera'
+  if (/(mueble a medida|mueble|armario|gabinete|cupboard|almacenaje)/.test(text)) return 'mueble'
   if (/(florero|jarron|vase|potted plant|planta)/.test(text)) return 'florero'
   if (/(silla|chair|sillon|butaca)/.test(text)) return 'silla'
   if (/(sofa|sofa modular|living)/.test(text)) return 'sofa'

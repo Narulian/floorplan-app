@@ -120,6 +120,25 @@ export default function FurnitureIcon({ item }: { item: FurnitureItem }) {
     )
   }
 
+  if (category.includes('encimera') || category.includes('countertop') || category.includes('isla de cocina')) {
+    return (
+      <IconShell item={item}>
+        <Rect x={-item.size[0] * 0.42} y={-item.size[2] * 0.34} width={item.size[0] * 0.84} height={item.size[2] * 0.68} fill="rgba(255,255,255,0.14)" stroke="#264d4a" strokeWidth={0.03} />
+        <Line points={[-item.size[0] * 0.42, -item.size[2] * 0.08, item.size[0] * 0.42, -item.size[2] * 0.08]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
+  if (category.includes('mueble') || category.includes('armario') || category.includes('gabinete')) {
+    return (
+      <IconShell item={item}>
+        <Line points={[0, -item.size[2] * 0.42, 0, item.size[2] * 0.42]} stroke="#264d4a" strokeWidth={0.04} />
+        <Line points={[-item.size[0] * 0.14, -item.size[2] * 0.08, -item.size[0] * 0.04, -item.size[2] * 0.08]} stroke="#264d4a" strokeWidth={0.04} />
+        <Line points={[item.size[0] * 0.04, -item.size[2] * 0.08, item.size[0] * 0.14, -item.size[2] * 0.08]} stroke="#264d4a" strokeWidth={0.04} />
+      </IconShell>
+    )
+  }
+
   if (category.includes('mesa') || category.includes('table') || category.includes('cocina')) {
     return (
       <IconShell item={item}>

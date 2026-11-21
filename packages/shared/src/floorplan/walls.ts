@@ -1,5 +1,5 @@
-import type { FloorPlan, Point2D, Wall } from '../exampleFloorPlan'
-import { samePoint, sameSegment } from '../geometry'
+import type { FloorPlan, Point2D, Wall } from '../exampleFloorPlan.js'
+import { samePoint, sameSegment } from '../geometry.js'
 
 export function mergeCollinearWalls(walls: Wall[]): Wall[] {
   const merged = [...walls]

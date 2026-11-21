@@ -1,7 +1,7 @@
 # API — Floorplan Studio
 
 > Backend del Hito 2: Azure Functions v4 (Node/TypeScript) + Prisma ORM + MySQL 8.4.
-> Última actualización: **19-11-2026**.
+> Última actualización: **21-11-2026**.
 
 ## URL base
 
@@ -56,7 +56,9 @@ Todas las respuestas de error tienen la misma forma:
 | `401` | Sin sesión válida, o credenciales incorrectas en login |
 | `404` | El recurso no existe o pertenece a otro usuario |
 | `409` | Ya existe una cuenta con ese correo |
-| `413` | Cuerpo mayor a 1 000 000 de caracteres |
+| `413` | Cuerpo mayor a 1 000 000 de caracteres (6 000 000 en `/v1/photo-analysis`) |
+| `502` | El proveedor de IA no pudo analizar la imagen |
+| `503` | El análisis de fotos no está configurado en el servidor |
 | `500` | Error interno (no expone detalles) |
 
 ## Validaciones
@@ -71,11 +73,11 @@ Todas las respuestas de error tienen la misma forma:
 | `expiresAt` (compartir) | ISO 8601 con zona horaria; debe ser una fecha futura; se admite `null` |
 | `token` (compartido) | 43 caracteres base64url (`A-Z a-z 0-9 - _`), resultante de 32 bytes aleatorios |
 
-Los espacios al inicio y al final se recortan. El cuerpo de la petición no puede superar 1 MB.
+Los espacios al inicio y al final se recortan. El cuerpo de la petición no puede superar 1 MB, salvo en `/v1/photo-analysis`, que admite hasta 6 000 000 de caracteres porque recibe la imagen en base64.
 
 ## Endpoints
 
-18 rutas de negocio más el health check.
+19 rutas de negocio más el health check.
 
 ### Autenticación
 
@@ -143,6 +145,46 @@ El token se genera con `crypto.randomBytes(32)` en base64url (256 bits de entrop
 **Atención:** `plan.data` es el `FloorPlan` completo. Si contiene fotos incrustadas como data URL, cualquier persona con el enlace podrá verlas. Solo se admite `GET` en `/shared/{token}`; los demás métodos (excepto el preflight `OPTIONS` de CORS) responden `404` del host.
 
 El visor público de la web se sirve en `/ver/:token` y llama a esta lectura con `credentials: 'omit'`: no envía cookies, no registra el token en consola y no lo guarda en `localStorage`. Es una escena 3D de solo lectura que no usa el estado editable del editor.
+
+### Análisis de fotos
+
+| Método | Ruta | Sesión | Descripción |
+|---|---|---|---|
+| POST | `/api/v1/photo-analysis` | Sí | Analiza una foto con Gemini Flash → `200` |
+
+Petición:
+
+```json
+{ "imageBase64": "<JPEG/PNG/WEBP en base64>", "mimeType": "image/jpeg" }
+```
+
+Respuesta:
+
+```json
+{
+  "objects": [
+    {
+      "label": "encimera",
+      "categoria": "encimera",
+      "confianza": 0.91,
+      "bbox": [0.12, 0.48, 0.55, 0.21]
+    }
+  ],
+  "wallColor": "#f2efe8",
+  "floorColor": "#b79a72",
+  "notes": null,
+  "provider": "gemini",
+  "model": "gemini-3.6-flash"
+}
+```
+
+`bbox` es `[x, y, ancho, alto]` normalizado entre 0 y 1. La API valida el objeto con el mismo normalizador que usa la web, descarta recuadros demasiado pequeños o solapados y limita la respuesta a 16 objetos. `categoria` pertenece al catálogo compartido e incluye `encimera` y `mueble`.
+
+La credencial se lee de `GEMINI_API_KEY` y se envía al proveedor en la cabecera `x-goog-api-key`; no aparece en la URL, en logs ni en la respuesta. `GEMINI_MODEL` permite sobrescribir el modelo por defecto. Si falta la clave, la respuesta es `503`; si el proveedor falla o devuelve un JSON inválido, `502`. Ninguno de esos errores incluye la clave ni el cuerpo privado del proveedor.
+
+La web reescala la imagen antes de enviarla y usa COCO-SSD como respaldo si la petición falla. En `VITE_AUTH_MODE=test` no se llama a este endpoint. La ruta exige sesión para evitar uso anónimo de un proveedor de pago, aunque el `userId` no se persista: el análisis no guarda datos de la imagen.
+
+Comprobación local ejecutada el 21-11-2026 con Azure Functions Core Tools portátil: la ruta aparece en el listado de funciones, `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin cookie → `401`. No se envió ninguna imagen a Gemini porque `GEMINI_API_KEY` no está configurada.
 
 ## Ejemplo completo (PowerShell)
 

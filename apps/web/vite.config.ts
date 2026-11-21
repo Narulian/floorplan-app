@@ -25,6 +25,8 @@ function adaptSessionCookie(headers: Record<string, unknown>) {
 
 export default defineConfig({
   plugins: [react()],
+  // La web usa el código fuente del paquete compartido; la API usa su build JS.
+  resolve: { conditions: ['source'] },
   // El .env compartido vive en la raíz del monorepo (incluye VITE_API_BASE_URL).
   envDir: '../../',
   server: {

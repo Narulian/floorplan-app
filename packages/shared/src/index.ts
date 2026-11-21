@@ -1,11 +1,12 @@
-export * from './normativa'
-export * from './exampleFloorPlan'
-export * from './geometry'
-export * from './floorplan'
-export * from './roomClassification'
-export * from './photoFurniture'
-export * from './projectNames'
-export * from './authValidation'
+export * from './normativa.js'
+export * from './exampleFloorPlan.js'
+export * from './geometry.js'
+export * from './floorplan/index.js'
+export * from './roomClassification.js'
+export * from './photoFurniture.js'
+export * from './photoAnalysis.js'
+export * from './projectNames.js'
+export * from './authValidation.js'
 
 export interface PlanSummary {
   id: string

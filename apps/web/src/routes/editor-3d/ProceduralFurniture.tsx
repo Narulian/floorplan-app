@@ -81,6 +81,18 @@ export default function ProceduralFurniture({ item, isSelected }: ProceduralFurn
       case 'pantry':
       case 'cabinet':
         return <CabinetGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'encimera':
+      case 'countertop':
+      case 'counter':
+      case 'isla':
+      case 'isla de cocina':
+        return <CountertopGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'mueble':
+      case 'mueble a medida':
+      case 'armario':
+      case 'gabinete':
+      case 'cupboard':
+        return <CustomFurnitureGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
       case 'florero':
       case 'vase':
       case 'jarron':
@@ -486,6 +498,66 @@ function CabinetGeometry({ width, height, depth, color, emissive }: { width: num
           <boxGeometry args={[0.025, height * 0.12, 0.025]} />
           <meshStandardMaterial color="#74837f" emissive={emissive} />
         </mesh>
+      ))}
+    </group>
+  )
+}
+
+function CountertopGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const slabHeight = Math.max(0.04, height * 0.07)
+  const baseHeight = Math.max(0.1, height - slabHeight)
+  const doorDepth = Math.max(0.02, depth * 0.04)
+  return (
+    <group>
+      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.96, baseHeight, depth * 0.9]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, baseHeight + slabHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, slabHeight, depth]} />
+        <meshStandardMaterial color="#d7dbd8" emissive={emissive} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * width * 0.22, baseHeight * 0.55, depth * 0.45 + doorDepth / 2]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[width * 0.42, baseHeight * 0.72, doorDepth]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function CustomFurnitureGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const doorDepth = Math.max(0.03, depth * 0.05)
+  return (
+    <group>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh
+            position={[side * width * 0.23, height * 0.5, depth / 2 + doorDepth / 2]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[width * 0.44, height * 0.9, doorDepth]} />
+            <meshStandardMaterial color={color} emissive={emissive} />
+          </mesh>
+          <mesh
+            position={[side * width * 0.05, height * 0.5, depth / 2 + doorDepth]}
+            castShadow
+          >
+            <boxGeometry args={[0.02, height * 0.12, 0.02]} />
+            <meshStandardMaterial color="#74837f" emissive={emissive} />
+          </mesh>
+        </group>
       ))}
     </group>
   )

@@ -1,5 +1,5 @@
-import type { FloorPlan, FurnitureItem } from '../exampleFloorPlan'
-import type { FurniturePhotoUpdate } from '../photoFurniture'
+import type { FloorPlan, FurnitureItem } from '../exampleFloorPlan.js'
+import type { FurniturePhotoUpdate } from '../photoFurniture.js'
 
 export function addFurnitureToRoom(
   floorPlan: FloorPlan,

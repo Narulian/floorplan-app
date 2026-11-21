@@ -5,6 +5,7 @@ import {
   filterOverlappingDetections,
   getCocoMinimumConfidence,
   getPhotoFurnitureCategory,
+  getPhotoFurnitureMatchKey,
   getPhotoFurnitureSize,
   matchPhotoFurnitureDetections,
 } from './index'
@@ -53,7 +54,17 @@ describe('photo furniture catalog', () => {
     expect(getPhotoFurnitureSize('refrigerador')).toEqual([0.7, 2, 0.75])
     expect(getPhotoFurnitureSize('microondas')).toEqual([0.6, 0.35, 0.4])
     expect(getPhotoFurnitureSize('fregadero')).toEqual([0.8, 0.2, 0.5])
+    expect(getPhotoFurnitureSize('encimera')).toEqual([1.8, 0.92, 0.65])
+    expect(getPhotoFurnitureSize('mueble')).toEqual([0.9, 1.9, 0.55])
     expect(getPhotoFurnitureSize('florero')).toEqual([0.3, 0.5, 0.3])
+  })
+
+  it('maps free-form kitchen labels to the new categories', () => {
+    expect(getPhotoFurnitureMatchKey({ category: '', name: 'isla de cocina' })).toBe('encimera')
+    expect(getPhotoFurnitureMatchKey({ category: '', name: 'encimera' })).toBe('encimera')
+    expect(getPhotoFurnitureMatchKey({ category: '', name: 'armario a medida' })).toBe('mueble')
+    expect(getPhotoFurnitureMatchKey({ category: '', name: 'alacena' })).toBe('alacena')
+    expect(getPhotoFurnitureMatchKey({ category: '', name: 'frasco de especias' })).toBeNull()
   })
 
   it('matches detections with unlocked furniture of the same type', () => {

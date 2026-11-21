@@ -1,4 +1,4 @@
-import type { FloorPlan, Point2D } from '../exampleFloorPlan'
+import type { FloorPlan, Point2D } from '../exampleFloorPlan.js'
 
 export function getSnapPoint(point: Point2D, floorPlan: FloorPlan, draft: Point2D[]): Point2D | null {
   const candidates: Point2D[] = draft.length ? [draft[0]] : []

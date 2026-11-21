@@ -5,9 +5,9 @@
   "type": "module",
   "main": "dist/functions/*.js",
   "scripts": {
-    "build": "tsc",
+    "build": "pnpm --filter @floorplan/shared build && tsc",
     "postinstall": "prisma generate",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm --filter @floorplan/shared build && tsc --noEmit",
     "start": "func start",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@azure/functions": "^4.7.2",
+    "@floorplan/shared": "workspace:*",
     "@prisma/client": "^6.8.2",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.17"

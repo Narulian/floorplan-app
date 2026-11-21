@@ -1,2 +1,2 @@
-export { createStudioApartment } from './studioApartment'
-export { createTwoBedroomApartment } from './twoBedroomApartment'
+export { createStudioApartment } from './studioApartment.js'
+export { createTwoBedroomApartment } from './twoBedroomApartment.js'

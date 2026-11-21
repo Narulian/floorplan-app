@@ -1,5 +1,5 @@
-import type { FloorPlan, Point2D, Room, Wall } from '../exampleFloorPlan'
-import { calculateArea, getBounds } from '../geometry'
+import type { FloorPlan, Point2D, Room, Wall } from '../exampleFloorPlan.js'
+import { calculateArea, getBounds } from '../geometry.js'
 
 export interface SpawnPoint {
   x: number

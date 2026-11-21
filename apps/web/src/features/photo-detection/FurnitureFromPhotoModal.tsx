@@ -132,7 +132,7 @@ export function FurnitureFromPhotoModal({
         position: placement.position,
         size: placement.size,
         color: item.colorPromedio,
-        note: `Detectado por IA (${Math.round(item.confianza * 100)}% de confianza)`,
+        note: `Detectado por ${item.source === 'gemini' ? 'Gemini' : 'COCO'} (${Math.round(item.confianza * 100)}% de confianza)`,
         photo: item.recorteDataURL,
         locked: false,
       }
@@ -169,7 +169,7 @@ export function FurnitureFromPhotoModal({
           <>
             <div className="photo-detection-content">
               <p className="photo-detection-intro">
-                Elige una foto. Después marcarás algunos puntos de paredes y suelo para estimar sus colores.
+                Elige una foto. El análisis identifica muebles grandes y electrodomésticos; después marcarás puntos de paredes y suelo para estimar sus colores.
               </p>
               <label className="photo-detection-upload" htmlFor="photo-furniture-input">
                 <span>＋</span>
@@ -198,7 +198,7 @@ export function FurnitureFromPhotoModal({
               onConfirm={handleRegionConfirm}
               onBack={() => setStep('upload')}
             />
-            {isProcessing && <div className="photo-detection-processing" role="status">Analizando colores y muebles…</div>}
+            {isProcessing && <div className="photo-detection-processing" role="status">Analizando la imagen con IA…</div>}
             {error && <div className="photo-detection-error" role="alert">{error}</div>}
           </div>
         )}
@@ -220,8 +220,11 @@ export function FurnitureFromPhotoModal({
               </div>
 
               <div className="photo-detection-info" role="note">
-                La zona detectada guía la posición inicial, que sigue siendo aproximada. Se ignoran frascos, tazas y otros objetos pequeños. Si una clase no corresponde, cambia la categoría o quita la detección. Los muebles del mismo tipo se sustituyen y los bloqueados se conservan.
+                La zona detectada guía la posición inicial, que sigue siendo aproximada. Se ignoran frascos, tazas y otros objetos pequeños. Si la categoría no corresponde, cámbiala o quita la detección. Los muebles del mismo tipo se sustituyen y los bloqueados se conservan.
               </div>
+
+              {analysis.notice && <div className="photo-detection-error" role="status">{analysis.notice}</div>}
+              {analysis.notes && !analysis.notice && <div className="photo-detection-info" role="note">{analysis.notes}</div>}
 
               {detectedItems.length === 0 ? (
                 <p className="photo-detection-empty" role="status">
@@ -231,14 +234,14 @@ export function FurnitureFromPhotoModal({
                 <div className="photo-detection-list">
                   {detectedItems.map((item) => (
                     <div key={item.id} className="photo-detection-item">
-                      {item.recorteDataURL && <img src={item.recorteDataURL} alt={`Recorte detectado: ${item.cocoClass}`} />}
+                      {item.recorteDataURL && <img src={item.recorteDataURL} alt={`Recorte detectado: ${item.label}`} />}
                       <div className="photo-detection-item-body">
                         <div className="photo-detection-item-header">
                           <strong>{CATEGORY_LABELS[item.categoria]}</strong>
                           <button type="button" className="ghost-button" onClick={() => removeItem(item.id)}>Quitar</button>
                         </div>
                         <div className="photo-detection-item-meta">
-                          COCO: {item.cocoClass} · Confianza {Math.round(item.confianza * 100)}%
+                          {item.source === 'gemini' ? 'Gemini' : 'COCO'}: {item.label} · Confianza {Math.round(item.confianza * 100)}%
                         </div>
                         <label className="field-label" htmlFor={`category-${item.id}`}>Categoría</label>
                         <select

@@ -1,11 +1,11 @@
-import type { FloorPlan, Point2D, Room } from '../exampleFloorPlan'
+import type { FloorPlan, Point2D, Room } from '../exampleFloorPlan.js'
 import {
   calculateArea,
   normalizeOutline,
   pointOnSegment,
   samePoint,
   segmentOverlapLength,
-} from '../geometry'
+} from '../geometry.js'
 
 export function getMergedOutline(first: Point2D[], second: Point2D[]) {
   first = normalizeOutline(first)

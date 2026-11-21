@@ -23,6 +23,22 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Análisis de fotos con Gemini Flash y revisión humana (OpenCode)
+
+- **Solicitud:** el usuario reportó que el microondas ya se reconoce, pero que no podía borrar objetos creados y que el detector no identifica encimeras, muebles a medida ni otros elementos de una cocina; pidió mejorar «por mucho» el análisis de imágenes antes de plantear la venta del producto.
+- **Diagnóstico ejecutado:** COCO-SSD solo conoce un conjunto cerrado de clases y no describe encimeras, armarios a medida ni una escena completa. Añadir más traducciones locales era un parche, no una solución. El borrado de muebles ya se abordó en la entrada inmediatamente posterior de esta misma fecha.
+- **Decisión con el usuario:** integrar **Gemini Flash** en el backend con salida JSON estructurada, mantener la revisión humana antes de aplicar y conservar COCO-SSD como respaldo. La credencial debe vivir como *app setting* de Azure Functions (`GEMINI_API_KEY`), nunca en el repositorio ni en el bundle web.
+- **Generado o ajustado:**
+  - `packages/shared/src/photoAnalysis.ts`: prompt, `responseSchema`, validador de petición y normalizador de la respuesta; convierte recuadros `0..1000` a posiciones normalizadas, valida categorías y colores y descarta objetos pequeños o solapados.
+  - `packages/shared/src/photoFurniture.ts`: categorías `encimera` y `mueble`, nombres, tamaños y reglas de correspondencia; nuevas pruebas en `photoAnalysis.test.ts` y `photoFurniture.test.ts`.
+  - `apps/api/src/functions/photoAnalysis.ts` y `apps/api/src/services/photo-analysis.service.ts`: ruta autenticada `POST /api/v1/photo-analysis`, clave enviada en `x-goog-api-key`, errores `503`/`502` sin exponer la clave ni el cuerpo de la respuesta del proveedor, y modelo configurable con `GEMINI_MODEL`.
+  - `apps/web/src/lib/api/photoAnalysisApi.ts` y `usePhotoFurnitureDetection.ts`: reescalado de la foto a 1280 px antes de enviarla, timeout de 70 s, uso de los recuadros devueltos y respaldo automático a COCO si falla el servicio; `VITE_AUTH_MODE=test` omite la llamada de pago.
+  - `FurnitureFromPhotoModal.tsx`: distingue `Gemini` de `COCO` en cada detección, muestra avisos y notas del modelo y mantiene la revisión antes de aplicar.
+  - `FurnitureIcons.tsx` y `ProceduralFurniture.tsx`: representaciones 2D y 3D para `encimera` y `mueble`.
+  - El paquete compartido ahora compila a JS para Node y expone una condición `source` para que Vite siga consumiendo TypeScript directamente; la API declara `@floorplan/shared` como dependencia de workspace.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (64/64: 51 en `packages/shared` y 13 en `apps/web`), `pnpm --filter api build` y `pnpm --filter web build` correctos. Se verificó además la importación en Node del servicio compilado (`SERVICE_IMPORT_OK`) y el registro de la nueva función en `apps/api/dist/functions/photoAnalysis.js`. Con Azure Functions Core Tools portátil se listó `photoAnalysis: [POST] .../api/v1/photo-analysis`; `GET /api/health` devolvió `200` y `POST /api/v1/photo-analysis` sin sesión devolvió `401`. En una instancia limpia de Vite con `VITE_AUTH_MODE=test` se completó el registro local, la creación de un proyecto y la carga de `/editor-2d` sin errores de consola (`BROWSER_ERRORS=[]`).
+- **No verificado:** una respuesta real de Gemini porque todavía no hay clave configurada; precisión con la foto de cocina del usuario; apariencia de los nuevos modelos en escena 3D; prueba en celular físico y despliegue. No se ejecutó `swa deploy`; el sitio publicado sigue en la versión anterior.
+
 ### 21-11-2026 — Permitir eliminar muebles ya creados (OpenCode)
 
 - **Solicitud:** el usuario confirmó que el microondas ya se reconoce como tal, pero reportó que no puede eliminar objetos que la app creó con la foto.

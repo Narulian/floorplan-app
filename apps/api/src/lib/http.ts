@@ -57,9 +57,9 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function parseJsonObject(raw: string): Record<string, unknown> {
-  if (raw.length > MAX_BODY_BYTES) {
-    throw tooLarge(`El cuerpo supera el máximo permitido (${MAX_BODY_BYTES} caracteres)`)
+function parseJsonObject(raw: string, maxChars = MAX_BODY_BYTES): Record<string, unknown> {
+  if (raw.length > maxChars) {
+    throw tooLarge(`El cuerpo supera el máximo permitido (${maxChars} caracteres)`)
   }
 
   let parsed: unknown
@@ -75,7 +75,10 @@ function parseJsonObject(raw: string): Record<string, unknown> {
 }
 
 /** Lee y valida que el cuerpo sea un objeto JSON. */
-export async function readJsonObject(request: HttpRequest): Promise<Record<string, unknown>> {
+export async function readJsonObject(
+  request: HttpRequest,
+  maxChars = MAX_BODY_BYTES,
+): Promise<Record<string, unknown>> {
   let raw: string
   try {
     raw = await request.text()
@@ -85,7 +88,7 @@ export async function readJsonObject(request: HttpRequest): Promise<Record<strin
   if (raw.trim() === '') {
     throw badRequest('El cuerpo de la petición es obligatorio')
   }
-  return parseJsonObject(raw)
+  return parseJsonObject(raw, maxChars)
 }
 
 /** Igual que `readJsonObject`, pero admite una petición sin cuerpo (`{}`). */

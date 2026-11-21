@@ -1,4 +1,4 @@
-import type { FurnitureItem } from './exampleFloorPlan'
+import type { FurnitureItem } from './exampleFloorPlan.js'
 
 export function normalizeFurnitureText(value: string) {
   return value

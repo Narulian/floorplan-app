@@ -2,6 +2,15 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Gemini Flash para análisis de fotos con revisión humana
+
+- **Decisión:** sustituir COCO-SSD como motor principal por Gemini Flash en el backend, con salida JSON estructurada y validación en el paquete compartido; COCO-SSD queda como respaldo. La credencial se configura como *app setting* `GEMINI_API_KEY` de Azure Functions y nunca se versiona ni se envía al navegador.
+- **Motivo:** el usuario reportó que no se reconocen encimeras, muebles a medida ni otros elementos de una cocina. COCO-SSD solo conoce un conjunto cerrado de clases y traducir más etiquetas locales no resuelve escenas completas; el objetivo comercial exige análisis de imagen consistente, sin perder la revisión humana antes de aplicar cambios al plano.
+- **Alternativas evaluadas:** seguir ampliando el catálogo COCO-SSD (descartada: parche limitado a objetos conocidos), sustituir el modelo local sin revisión (descartada: los recuadros y categorías requieren validación) y enviar la clave desde el cliente (descartada: expondría el secreto en el bundle). El modo `VITE_AUTH_MODE=test` omite la llamada al proveedor para no generar coste durante pruebas locales.
+- **Aplicación:** `POST /api/v1/photo-analysis` exige sesión, acepta JPEG/PNG/WEBP en base64 y devuelve `objects[]`, colores y notas normalizados. El cliente reescala la imagen, muestra el origen de cada detección y aplica solo lo confirmado en el modal. Se añadieron las categorías `encimera` y `mueble` con modelos 2D/3D. El paquete compartido compila a JS para Node y conserva la condición `source` para Vite.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4), `pnpm test` (64/64: 51 compartidas y 13 web), `pnpm --filter api build`, `pnpm --filter web build`, importación Node del servicio compilado y registro de la nueva función en `apps/api/dist`. Con Core Tools portátil, `/api/health` → `200` y `POST /api/v1/photo-analysis` sin sesión → `401`. En Vite con `VITE_AUTH_MODE=test`, registro local, creación de proyecto y carga de `/editor-2d` sin errores de consola.
+- **No verificado:** respuesta real de Gemini (falta la clave), precisión con la foto del usuario, apariencia de los modelos en 3D, prueba en celular y deploy. No se ejecutó `swa deploy`.
+
 ## 21-11-2026 — Borrado de muebles generados desde foto
 
 - **Decisión:** añadir una operación de borrado de muebles en el plano y exponerla en los paneles 2D y 3D, además del atajo `Supr`.
