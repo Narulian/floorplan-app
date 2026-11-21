@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Corrección del destino posterior al inicio de sesión (OpenCode)
+
+- **Solicitud:** el usuario reportó que, después del error de sesión, la app no le permitía avanzar aunque había iniciado sesión.
+- **Diagnóstico ejecutado:** la API devolvía `200` en `/api/v1/auth/me` y `/api/v1/projects` con la cookie de la cuenta de prueba; entrando manualmente a `/` se veía el inicio autenticado. El fallo estaba en `AuthScreen.tsx`: al expirar la sesión desde `/login`, se guardaba ese mismo path como destino y el login volvía a él.
+- **Generado o ajustado:** `destination()` ahora ignora `/login` y `/register` y devuelve `/` cuando el destino guardado es una pantalla de autenticación.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4) y `pnpm --filter web build` correctos. En navegador, logout → login desde `/login` → URL final `/` con la pantalla de inicio y el nombre del usuario visible.
+- **No verificado:** la repetición en el celular del usuario; `GEMINI_API_KEY` sigue sin aparecer en los ajustes de la Function App.
+
 ### 21-11-2026 — Publicación de Gemini y corrección del despliegue de la API (OpenCode)
 
 - **Solicitud:** el usuario aprobó desplegar la web y la API con el código de Gemini y confirmó haber guardado la clave en Azure, pero pidió ayuda para ubicar el ajuste porque no lo encontraba en la pantalla de *Configuración*.

@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Corrección del destino posterior al inicio de sesión
+
+- **Decisión:** tratar `/login` y `/register` como destino inválido al calcular a dónde volver después de autenticarse; en ese caso el destino es `/`.
+- **Motivo:** si la sesión expiraba mientras el usuario veía el formulario de acceso, `handleExpiredSession` guardaba `from: '/login'` y, tras iniciar sesión correctamente, la navegación volvía al mismo login. El usuario reportó que no podía avanzar. Con la cookie válida, entrar manualmente a `/` sí mostraba el inicio, lo que aisló el fallo en la redirección.
+- **Aplicación:** `apps/web/src/routes/AuthScreen.tsx`, función `destination`. No se tocó la API ni la autenticación del servidor.
+- **Verificación ejecutada:** `pnpm -r typecheck` (4/4) y `pnpm --filter web build` correctos. En el navegador, con un usuario de prueba real contra el backend desplegado: cerrar sesión, iniciar sesión desde `/login` y comprobar que la URL queda en `/` y se muestra el inicio con el nombre del usuario (`BROWSER_ERRORS=[]` de aplicación).
+- **No verificado:** la repetición desde el celular del usuario; la credencial de Gemini sigue sin aparecer en la Function App.
+
 ## 21-11-2026 — Publicación de Gemini y corrección del despliegue de la API
 
 - **Decisión:** publicar la web con `swa deploy` y la API con build remoto de Oryx desde una carpeta temporal sin dependencias de workspace ni secretos, después de que el primer intento con artefactos locales dejara la Function App sin funciones registradas.

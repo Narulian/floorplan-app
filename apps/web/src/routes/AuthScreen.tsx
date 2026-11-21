@@ -10,7 +10,11 @@ type AuthMode = 'login' | 'register'
 function destination(state: unknown): string {
   if (typeof state !== 'object' || state === null || !('from' in state)) return '/'
   const from = state.from
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/'
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) return '/'
+  // Si la sesión expiró mientras se veía el formulario de acceso, "from" es
+  // /login o /register: volver ahí dejaría al usuario atrapado en el login.
+  if (from === '/login' || from === '/register') return '/'
+  return from
 }
 
 function authFieldErrors(fields: Readonly<Record<string, string>>): FormFieldErrors {
