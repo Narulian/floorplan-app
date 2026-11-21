@@ -67,3 +67,4 @@ Las vistas comparten el estado del plano y el historial en memoria mediante `Pro
 - Mapa del producto: `docs/mapa-producto.png` (pendiente de exportar desde esta página).
 - Diagrama de arquitectura: `docs/diagrama-arquitectura.png` (pendiente de exportar).
 - Video de demostración: pendiente de realizar.
+- Prueba del visor en celular físico: pendiente de ejecutar; procedimiento en `docs/prueba-celular.md`.

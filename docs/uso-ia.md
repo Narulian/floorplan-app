@@ -23,6 +23,18 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Procedimiento de prueba en celular y cierre documental (OpenCode)
+
+- **Solicitud:** explicar cómo ejecutar la prueba del visor en un teléfono físico y actualizar los documentos que aún no reflejaban los cambios ya publicados.
+- **Aclaración sobre el momento del registro:** los cambios de código del commit `9c78847` (reanudación de proyecto en los editores y corrección de hooks en `Furniture.tsx`) ya están registrados en esta sección y en `docs/bitacora-decisiones.md` con la fecha real de ejecución, 19-11-2026. Esta entrada no reescribe esa historia: añade lo que faltaba y corrige las afirmaciones que quedaron desactualizadas.
+- **Generado o ajustado:**
+  - `docs/prueba-celular.md`: procedimiento reproducible para abrir un enlace `/ver/:token` en un teléfono real sin sesión, comprobar el modo Orbital y Primera persona con joystick, y registrar modelo, navegador y resultado.
+  - `README.md`: enlace al procedimiento y corrección de «la migración versionada» por «las migraciones versionadas».
+  - `onboarding-nuevo-miembro.md`: la integración web–API ya no se describe solo como «verificada en local», y los PNG del mapa y del diagrama dejan de afirmarse como exportados cuando siguen pendientes.
+  - `docs/uso-ia.md`: nueva casilla en el checklist para la prueba en celular físico.
+- **Verificación ejecutada por el estudiante:** no se ejecutó ninguna prueba nueva en esta sesión; el código y el despliegue son los verificados el 19-11-2026 y registrados arriba. Los cambios de esta entrada son solo documentales, por lo que no requieren nuevo build ni deploy.
+- **No verificado:** la prueba en celular físico. Sigue pendiente y debe ejecutarla el estudiante con un dispositivo real; el resultado del navegador headless en escritorio no la sustituye.
+
 ### 19-11-2026 — Reanudación del proyecto activo en los editores (OpenCode)
 
 - **Solicitud:** corregir que *Compartir* estuviera deshabilitado al abrir `/editor-3d` por URL o recarga, y poner al día la documentación de base de datos y despliegue.
@@ -461,5 +473,6 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - [ ] Verificar la licencia de TensorFlow.js y COCO-SSD.
 - [ ] Confirmar que `.npmrc` no conserva `minimum-release-age=0` en el repositorio.
 - [ ] Completar los marcadores `[completar]` de este archivo.
+- [ ] Ejecutar la prueba en celular físico siguiendo `docs/prueba-celular.md` y registrar modelo del teléfono, navegador y resultado.
 
 Este archivo registra las solicitudes y los cambios reflejados en la bitácora y en el historial de trabajo; no sustituye cualquier declaración adicional por sesión que exija la política de integridad académica del curso.

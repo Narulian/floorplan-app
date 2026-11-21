@@ -81,14 +81,14 @@ floorplan-app/
 - `pnpm -r typecheck` y `pnpm --filter web build` pasan. `pnpm audit` sin vulnerabilidades conocidas.
 - Bitácora de decisiones y documento de uso de IA en `docs/`.
 
-**Integración web–API (Hito 3, verificada en local):**
+**Integración web–API (Hito 3, verificada en local y en el despliegue):**
 - Registro, inicio y cierre de sesión contra la API; sin `GET /auth/me` exitoso no se muestra la aplicación.
 - Cada proyecto web se guarda como `Project` + `Plan` en MySQL, con autoguardado (600 ms) y recuperación al recargar.
 - CORS con lista explícita de orígenes (`CORS_ORIGINS`) y aislamiento por usuario: un recurso ajeno responde `404`.
 
 **Documentación del Hito 1 (en progreso):**
 - Propuesta comercial (Word/PDF en preparación).
-- Mapa del producto y diagrama de arquitectura (exportados como PNG).
+- Mapa del producto y diagrama de arquitectura (pendientes de exportar como PNG, véase `docs/mapa-producto.md`).
 - README actualizado con el nuevo flujo de inicio.
 
 ## 6. Lo que NO está hecho (siguientes hitos)

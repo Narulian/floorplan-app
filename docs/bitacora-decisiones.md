@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Documentar la prueba en celular y cerrar contradicciones documentales
+
+- **Decisión:** publicar un procedimiento único y reproducible para la prueba pendiente en celular físico (`docs/prueba-celular.md`) y mantener los documentos alineados con el estado real del código y del despliegue.
+- **Motivo:** el visor compartido ya estaba verificado por HTTP y navegador headless en escritorio, pero un compañero no podía repetir la prueba en un teléfono sin instrucciones, y tres documentos seguían describiendo un estado superado (PNG «exportados», integración «verificada en local» y migración en singular).
+- **Aplicación:** entrada nueva en `docs/uso-ia.md` y en esta bitácora con fecha 21-11-2026; documento de prueba con pasos, controles esperados y formato de registro; correcciones en `README.md` y `onboarding-nuevo-miembro.md`; casilla nueva en el checklist de `docs/uso-ia.md`.
+- **Verificación ejecutada:** no se ejecutaron pruebas, builds ni deploys: los cambios son exclusivamente documentales. El estado verificado del código sigue siendo el de la entrada del 19-11-2026 (`typecheck` 4/4, tests 45/45, build y `swa deploy` correctos).
+- **No verificado:** la prueba en celular físico; requiere un dispositivo real y debe ejecutarla el estudiante.
+
 ## 19-11-2026 — Reanudación del proyecto activo al abrir los editores
 
 - **Decisión:** al entrar directamente en `/editor-2d` o `/editor-3d` sin un proyecto activo en memoria, se reanuda el proyecto guardado más reciente en vez de mostrar el plano vacío «Proyecto nuevo». El modo de prueba local queda excluido y no se reanuda nada si hay cambios sin guardar.

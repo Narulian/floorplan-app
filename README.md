@@ -10,7 +10,7 @@
 - **Editor web:** crea, lista, abre, renombra, duplica, elimina y guarda proyectos/planos mediante la API autenticada; `localStorage` queda para importar proyectos históricos y para el modo de prueba local. El flujo registro → crear/editar → recargar y el aislamiento entre cuentas se verificaron en navegador contra la API en ejecución.
 - **Despliegue verificado (18-11-2026):** API y web publicadas bajo el mismo origen en `https://delightful-plant-05955d71e.4.azurestaticapps.net`. El Static Web App sirve la web y proxya `/api/*` a la Function App de Azure, conectada al MySQL; `GET /api/health` devuelve `200` y la suite completa pasó con **56/56 comprobaciones** en ese dominio.
 - **Enlaces compartidos (19-11-2026):** desde Inicio o desde los editores se crea, consulta y revoca un enlace público; el visitante abre `/ver/:token` sin sesión y recorre el plano en 3D solo lectura (`/shared/:token` sigue funcionando como alias). La web desplegada incluye esta integración.
-- **Pendiente:** completar el documento técnico del Hito 2 y el manual y video del Hito 3; validar un enlace válido desde un celular físico.
+- **Pendiente:** completar el documento técnico del Hito 2 y el manual y video del Hito 3; validar un enlace válido desde un celular físico siguiendo [`docs/prueba-celular.md`](docs/prueba-celular.md).
 
 La base de datos es **MySQL, accedida mediante Prisma ORM** y administrada desde DataGrip de JetBrains como cliente gráfico. Esto modifica la arquitectura declarada en la propuesta comercial del Hito 1, que especificaba PostgreSQL en Azure Database for PostgreSQL. El motivo del cambio es que FSUni ya tiene experiencia con MySQL y se enfocará en la capa de datos; la decisión y su trazabilidad se registran en la bitácora. DataGrip no aloja la base de datos: es solo el cliente.
 
@@ -76,6 +76,7 @@ floorplan-app/
 │   ├── diagrama-arquitectura.md
 │   ├── instalacion-portatil.md
 │   ├── mapa-producto.md
+│   ├── prueba-celular.md
 │   └── uso-ia.md
 └── packages/
     └── shared/
@@ -88,7 +89,7 @@ floorplan-app/
             └── floorplan.test.ts
 ```
 
-`apps/api/prisma/schema.prisma` contiene el modelo de datos canónico y `apps/api/prisma/migrations/` la migración versionada que aplica `prisma migrate deploy`. La carpeta `/db` guarda la copia manual del DDL (`init.sql`) y la guía de la base de datos.
+`apps/api/prisma/schema.prisma` contiene el modelo de datos canónico y `apps/api/prisma/migrations/` las migraciones versionadas que aplica `prisma migrate deploy`. La carpeta `/db` guarda la copia manual del DDL (`init.sql`) y la guía de la base de datos.
 
 ## Instalación y ejecución
 
