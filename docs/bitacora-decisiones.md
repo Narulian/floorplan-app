@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 21-11-2026 — Fase 1: detección de ventanas y puertas
+
+- **Decisión:** no entrenar Gemini ni añadir un agente LLM externo. Gemini sigue siendo el modelo de visión; el código propio valida, ancla a la pared y presenta la revisión al usuario. Se añaden `ventana` y `puerta` con un campo `pared` y se dejan los huecos reales para una Fase 2.
+- **Motivo:** con unas pocas fotos un fine-tuning multimodal no sería fiable y el obstáculo principal no es el nombre, sino saber en qué muro está la abertura y a qué altura. Esa decisión se puede corregir en el modal sin reentrenar.
+- **Aplicación:** `photoFurniture.ts` y `photoAnalysis.ts` amplían catálogo, prompt, esquema y normalización; `usePhotoFurnitureDetection.ts` y `photoPlacement.ts` infieren y aplican la pared con rotación; `FurnitureFromPhotoModal.tsx` ofrece el selector; `Furniture.tsx` aplica la rotación; `ProceduralFurniture.tsx` dibuja los nuevos modelos. Sin deploy.
+- **Verificación ejecutada:** build del paquete compartido, `pnpm test` → 70/70, `pnpm -r typecheck` → 4/4 y build web correcto; se actualizó `docs/api.md`.
+- **No verificado:** respuesta real de Gemini con aberturas y revisión visual del usuario; API y web siguen pendientes de publicar.
+
 ## 21-11-2026 — Categoría y modelo del módulo de cocina
 
 - **Decisión:** representar el mueble de cocina con puertas altas y hueco para el microondas como una categoría propia (`modulo-cocina`), no como `alacena`, y dibujarlo con base, hueco abierto y dos puertas superiores. La base comparte la altura de encimera (0,92 m) con el `fregadero` para que la transición sea continua.

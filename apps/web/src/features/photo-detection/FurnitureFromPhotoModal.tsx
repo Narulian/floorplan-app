@@ -3,7 +3,9 @@ import {
   getBounds,
   matchPhotoFurnitureDetections,
   PHOTO_FURNITURE_LABELS,
+  WALL_MOUNTED_CATEGORIES,
   type FurnitureItem,
+  type PhotoFurnitureWall,
   type FurniturePhotoUpdate,
 } from '@floorplan/shared'
 import Button from '../../components/Button'
@@ -21,6 +23,13 @@ interface FurnitureFromPhotoModalProps {
 }
 
 const CATEGORY_LABELS = PHOTO_FURNITURE_LABELS
+const WALL_LABELS: Record<PhotoFurnitureWall, string> = {
+  fondo: 'Pared del fondo',
+  izquierda: 'Pared izquierda',
+  derecha: 'Pared derecha',
+  frente: 'Pared frontal',
+}
+const WALL_OPTIONS = Object.keys(WALL_LABELS) as PhotoFurnitureWall[]
 
 export function FurnitureFromPhotoModal({
   roomId,
@@ -85,6 +94,13 @@ export function FurnitureFromPhotoModal({
     setPlacementError(false)
   }
 
+  const updateWall = (itemId: string, pared: PhotoFurnitureWall) => {
+    setDetectedItems((current) => current.map((item) => (
+      item.id === itemId ? { ...item, pared } : item
+    )))
+    setPlacementError(false)
+  }
+
   const removeItem = (itemId: string) => {
     setDetectedItems((current) => current.filter((item) => item.id !== itemId))
     setPlacementError(false)
@@ -132,7 +148,8 @@ export function FurnitureFromPhotoModal({
         position: placement.position,
         size: placement.size,
         color: item.colorPromedio,
-        note: `Detectado por ${item.source === 'gemini' ? 'Gemini' : 'COCO'} (${Math.round(item.confianza * 100)}% de confianza)`,
+        note: `Detectado por ${item.source === 'gemini' ? 'Gemini' : 'COCO'} (${Math.round(item.confianza * 100)}% de confianza). Pared: ${WALL_LABELS[item.pared]}.`,
+        rotation: placement.rotation,
         photo: item.recorteDataURL,
         locked: false,
       }
@@ -253,6 +270,20 @@ export function FurnitureFromPhotoModal({
                             <option key={value} value={value}>{label}</option>
                           ))}
                         </select>
+                        {WALL_MOUNTED_CATEGORIES.has(item.categoria) && (
+                          <>
+                            <label className="field-label" htmlFor={`wall-${item.id}`}>Pared</label>
+                            <select
+                              id={`wall-${item.id}`}
+                              value={item.pared}
+                              onChange={(event) => updateWall(item.id, event.target.value as PhotoFurnitureWall)}
+                            >
+                              {WALL_OPTIONS.map((value) => (
+                                <option key={value} value={value}>{WALL_LABELS[value]}</option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}

@@ -21,9 +21,12 @@ export interface PhotoAnalysisRequest {
 export type PhotoFurnitureLevel = 'suelo' | 'encimera' | 'pared'
 /** Posición relativa del objeto en la foto, de la pared del fondo al primer plano. */
 export type PhotoFurnitureDepth = 'fondo' | 'media' | 'primero'
+/** Pared del recinto a la que pertenece una abertura u objeto fijado. */
+export type PhotoFurnitureWall = 'fondo' | 'izquierda' | 'derecha' | 'frente'
 
 const PHOTO_FURNITURE_LEVELS: readonly PhotoFurnitureLevel[] = ['suelo', 'encimera', 'pared']
 const PHOTO_FURNITURE_DEPTHS: readonly PhotoFurnitureDepth[] = ['fondo', 'media', 'primero']
+const PHOTO_FURNITURE_WALLS: readonly PhotoFurnitureWall[] = ['fondo', 'izquierda', 'derecha', 'frente']
 
 export interface PhotoAnalyzedObject {
   label: string
@@ -33,6 +36,7 @@ export interface PhotoAnalyzedObject {
   bbox: [number, number, number, number]
   nivel: PhotoFurnitureLevel
   profundidad: PhotoFurnitureDepth
+  pared: PhotoFurnitureWall
 }
 
 export interface PhotoAnalysisResult {
@@ -116,6 +120,8 @@ export const COUNTERTOP_CATEGORIES: ReadonlySet<PhotoFurnitureCategory> = new Se
 export const WALL_MOUNTED_CATEGORIES: ReadonlySet<PhotoFurnitureCategory> = new Set([
   'campana',
   'tv',
+  'ventana',
+  'puerta',
 ])
 
 function defaultNivel(categoria: PhotoFurnitureCategory): PhotoFurnitureLevel {
@@ -153,7 +159,8 @@ Para cada objeto devuelve:
 - bbox: recuadro ajustado al objeto con coordenadas enteras de 0 a 1000 relativas a la imagen (x, y, ancho, alto).
 - nivel: "suelo" si descansa en el suelo, "encimera" si está apoyado sobre una encimera o dentro de un hueco de mueble, "pared" si está colgado o fijado a la pared (como una campana o un televisor).
 - profundidad: "fondo" si está contra la pared del fondo o en la zona posterior, "media" si está a mitad de la estancia y "primero" si está en primer plano. Los objetos de nivel "encimera" o "pared" siempre son "fondo". Una cocina, un mueble modular o una estantería apoyados en la pared son "fondo" aunque se vean en la parte media de la imagen; reserva "primero" para objetos claramente separados de esa pared, como una alfombra.
-Usa "encimera" para encimeras e islas de cocina; detecta la encimera como objeto independiente cuando sea visible, aunque tenga electrodomésticos encima. Usa "modulo-cocina" para el mueble alto y ancho de cocina que tiene dos puertas superiores y un hueco o apertura donde se coloca el microondas; su parte baja puede continuar hacia el fregadero. Usa "alacena" solo para muebles altos y estrechos de almacenaje sin hueco para electrodomésticos, y "mueble" para armarios o estanterías a medida que no encajen en otra categoría.
+- pared: "fondo", "izquierda", "derecha" o "frente" según la pared del recinto donde está la abertura u objeto fijado. Si solo se ve una pared frontal, usa "fondo"; usa "izquierda" o "derecha" solo cuando la abertura esté claramente en una pared lateral visible.
+Usa "ventana" y "puerta" para las aberturas visibles en las paredes, con nivel "pared" y su pared correspondiente; no las confundas con cuadros ni con puertas de armario. Usa "encimera" para encimeras e islas de cocina; detecta la encimera como objeto independiente cuando sea visible, aunque tenga electrodomésticos encima. Usa "modulo-cocina" para el mueble alto y ancho de cocina que tiene dos puertas superiores y un hueco o apertura donde se coloca el microondas; su parte baja puede continuar hacia el fregadero. Usa "alacena" solo para muebles altos y estrechos de almacenaje sin hueco para electrodomésticos, y "mueble" para armarios o estanterías a medida que no encajen en otra categoría.
 Respeta la posición relativa izquierda/derecha de la foto: no reordenes los objetos y no inventes simetrías. No incluyas objetos pequeños. Para wallColor y floorColor devuelve únicamente un código hexadecimal #RRGGBB, o una cadena vacía si no es visible; no añadas instrucciones ni texto adicional.
 Añade en notes una nota breve en español si algo resulta ambiguo; si no hay nada que aclarar, devuelve una cadena vacía.`
 
@@ -184,6 +191,12 @@ const DEPTH_SCHEMA = {
   type: 'STRING',
   enum: [...PHOTO_FURNITURE_DEPTHS],
   description: 'fondo, media o primero',
+}
+
+const WALL_SCHEMA = {
+  type: 'STRING',
+  enum: [...PHOTO_FURNITURE_WALLS],
+  description: 'fondo, izquierda, derecha o frente',
 }
 
 /** Construye el cuerpo de `generateContent` con salida JSON estructurada. */
@@ -217,8 +230,9 @@ export function buildPhotoAnalysisPayload(request: PhotoAnalysisRequest): unknow
                 bbox: BOX_SCHEMA,
                 nivel: LEVEL_SCHEMA,
                 profundidad: DEPTH_SCHEMA,
+                pared: WALL_SCHEMA,
               },
-              required: ['label', 'categoria', 'confidence', 'bbox', 'nivel', 'profundidad'],
+              required: ['label', 'categoria', 'confidence', 'bbox', 'nivel', 'profundidad', 'pared'],
             },
           },
           wallColor: { type: 'STRING', description: 'Color de pared en hexadecimal' },
@@ -287,6 +301,7 @@ export function normalizePhotoAnalysis(value: unknown, model = PHOTO_ANALYSIS_MO
         PHOTO_FURNITURE_DEPTHS,
         defaultProfundidad(nivel, bbox),
       )
+      const pared = asOption(candidate.pared, PHOTO_FURNITURE_WALLS, 'fondo')
       return [{
         label,
         categoria,
@@ -294,6 +309,7 @@ export function normalizePhotoAnalysis(value: unknown, model = PHOTO_ANALYSIS_MO
         bbox,
         nivel,
         profundidad,
+        pared,
       }]
     }).slice(0, MAX_OBJECTS),
   )

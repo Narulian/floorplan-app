@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 21-11-2026 — Fase 1: ventanas y puertas desde la foto (OpenCode)
+
+- **Solicitud:** el usuario preguntó si Gemini podía entrenarse para crear muebles y ventanas visibles en la foto, o si convenía un agente propio. Se acordó empezar por orden con la Fase 1: detectar aberturas y asignarles pared, sin fine-tuning.
+- **Diagnóstico ejecutado:** el catálogo compartido no tenía `ventana` ni `puerta`, el esquema de Gemini solo devolvía muebles y el botón «Aberturas 0» era un contador fijo; `Walls3D` dibujaba muros completos. Esto último se deja para la Fase 2.
+- **Generado o ajustado:** se añaden `ventana` y `puerta` al catálogo (1,2 × 1,2 × 0,12 m y 0,9 × 2,05 × 0,12 m) y el campo `pared` (`fondo`, `izquierda`, `derecha`, `frente`) al contrato. El prompt pide esas categorías solo para aberturas de pared, no para puertas de armario. La web deduce `pared=fondo` si falta, ancla la abertura al muro indicado, la gira para que mire al interior y muestra un selector de pared en la revisión humana solo para categorías de pared. El objeto guardado conserva `rotation`. Se añaden geometrías procedurales de ventana y puerta en 3D.
+- **Verificación ejecutada:** `pnpm --filter @floorplan/shared build`, `pnpm test` → **70/70** (53 compartidos + 17 web), `pnpm -r typecheck` → 4/4 y `pnpm --filter web build` correctos. Nuevas pruebas: normalización de aberturas con pared declarada, mapeo por etiqueta, tamaños y anclaje/rotación en pared izquierda y frontal. `docs/api.md` describe `pared`.
+- **No verificado:** que Gemini devuelva aberturas con la nueva categoría (la API publicada no tiene este código) y la revisión visual del usuario. La Fase 2 — huecos reales en 2D y segmentos de muro en 3D — sigue pendiente. No se publicó nada.
+
 ### 21-11-2026 — Módulo de cocina con hueco para microondas (OpenCode)
 
 - **Solicitud:** tras revisar la ubicación, el usuario precisó que el objeto detectado como «alacena» no es una despensa: tiene dos puertas arriba, una apertura donde va el microondas y una base inferior que continúa hacia el fregadero.

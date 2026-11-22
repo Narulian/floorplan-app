@@ -95,6 +95,36 @@ describe('findFurniturePlacements', () => {
     expect(Math.max(...[...placed.values()].map((item) => item.position[2]))).toBeLessThan(1)
   })
 
+  it('anchors openings to their declared wall and rotates side walls', () => {
+    const placements = findFurniturePlacements(createRoom(), bounds!, [
+      {
+        id: 'ventana',
+        categoria: 'ventana',
+        centroNormalizado: [0.15, 0.3],
+        nivel: 'pared',
+        profundidad: 'fondo',
+        pared: 'izquierda',
+      },
+      {
+        id: 'puerta',
+        categoria: 'puerta',
+        centroNormalizado: [0.8, 0.5],
+        nivel: 'pared',
+        profundidad: 'fondo',
+        pared: 'frente',
+      },
+    ])
+
+    expect(placements).not.toBeNull()
+    const placed = placements!
+    expect(placed.get('ventana')!.position[0]).toBeLessThan(1)
+    expect(placed.get('ventana')!.rotation).toBeCloseTo(Math.PI / 2)
+    expect(placed.get('ventana')!.position[1]).toBeCloseTo(1.5)
+    expect(placed.get('puerta')!.position[2]).toBeGreaterThan(3.5)
+    expect(placed.get('puerta')!.rotation).toBeCloseTo(Math.PI)
+    expect(placed.get('puerta')!.position[1]).toBeCloseTo(1.025)
+  })
+
   it('places objects declared as foreground away from the back wall', () => {
     const placements = findFurniturePlacements(createRoom(), bounds!, [
       { id: 'sofa', categoria: 'sofa', centroNormalizado: [0.5, 0.8], nivel: 'suelo', profundidad: 'primero' },

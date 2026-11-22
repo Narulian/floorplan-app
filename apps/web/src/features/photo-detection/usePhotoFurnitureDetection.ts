@@ -8,6 +8,7 @@ import {
   type PhotoFurnitureCategory,
   type PhotoFurnitureDepth,
   type PhotoFurnitureLevel,
+  type PhotoFurnitureWall,
 } from '@floorplan/shared'
 import { analyzePhotoWithApi } from '../../lib/api/photoAnalysisApi'
 
@@ -26,6 +27,7 @@ export interface DetectedFurniture {
   centroNormalizado: [number, number]
   nivel: PhotoFurnitureLevel
   profundidad: PhotoFurnitureDepth
+  pared: PhotoFurnitureWall
 }
 
 export interface RegionPoint {
@@ -56,6 +58,7 @@ interface BoxDetection {
   normalized: boolean
   nivel?: PhotoFurnitureLevel
   profundidad?: PhotoFurnitureDepth
+  pared?: PhotoFurnitureWall
 }
 
 function inferNivel(categoria: FurnitureDetectionCategory): PhotoFurnitureLevel {
@@ -219,6 +222,7 @@ function buildDetections(
       centroNormalizado,
       nivel,
       profundidad: box.profundidad ?? inferProfundidad(nivel, centroNormalizado),
+      pared: box.pared ?? 'fondo',
     }]
   })
 }
@@ -291,6 +295,7 @@ export function usePhotoFurnitureDetection() {
               normalized: true,
               nivel: object.nivel,
               profundidad: object.profundidad,
+              pared: object.pared,
             })),
             'gemini',
           ))

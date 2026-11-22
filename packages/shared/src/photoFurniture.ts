@@ -13,6 +13,8 @@ export type PhotoFurnitureCategory =
   | 'fregadero'
   | 'estufa'
   | 'campana'
+  | 'ventana'
+  | 'puerta'
   | 'modulo-cocina'
   | 'alacena'
   | 'encimera'
@@ -32,6 +34,8 @@ export const PHOTO_FURNITURE_CATEGORIES: PhotoFurnitureCategory[] = [
   'fregadero',
   'estufa',
   'campana',
+  'ventana',
+  'puerta',
   'modulo-cocina',
   'alacena',
   'encimera',
@@ -52,6 +56,8 @@ export const PHOTO_FURNITURE_LABELS: Record<PhotoFurnitureCategory, string> = {
   fregadero: 'Fregadero',
   estufa: 'Estufa',
   campana: 'Campana extractora',
+  ventana: 'Ventana',
+  puerta: 'Puerta',
   'modulo-cocina': 'Módulo de cocina',
   alacena: 'Alacena',
   encimera: 'Encimera',
@@ -74,6 +80,8 @@ export const PHOTO_FURNITURE_SIZES: Record<PhotoFurnitureCategory, PhotoFurnitur
   fregadero: [0.8, 0.2, 0.5],
   estufa: [0.6, 0.85, 0.6],
   campana: [0.7, 0.35, 0.5],
+  ventana: [1.2, 1.2, 0.12],
+  puerta: [0.9, 2.05, 0.12],
   'modulo-cocina': [1.6, 2.2, 0.6],
   alacena: [0.8, 2, 0.6],
   encimera: [1.8, 0.92, 0.65],
@@ -148,6 +156,8 @@ export function getPhotoFurnitureMatchKey(
 
   if (/(refrigerador|refrigerator|fridge|nevera|frigorifico)/.test(text)) return 'refrigerador'
   if (/(modulo de cocina|modulo cocina|cocina modular|mueble de cocina|mueble modular|alacena con microondas)/.test(text)) return 'modulo-cocina'
+  if (/(ventana|ventanal|window)/.test(text)) return 'ventana'
+  if (/(puerta|door)/.test(text)) return 'puerta'
   if (/(microondas|microwave)/.test(text)) return 'microondas'
   if (/(horno|oven)/.test(text)) return 'horno'
   if (/(fregadero|lavaplatos|sink)/.test(text)) return 'fregadero'

@@ -104,6 +104,39 @@ describe('photo analysis contract', () => {
     expect(result.notes).toBe('Cocina luminosa')
   })
 
+  it('normalizes window and door openings with their declared wall', () => {
+    const result = normalizePhotoAnalysis({
+      objects: [
+        {
+          label: 'ventana lateral',
+          categoria: 'ventana',
+          confidence: 0.88,
+          bbox: { x: 50, y: 200, width: 90, height: 220 },
+          nivel: 'pared',
+          profundidad: 'fondo',
+          pared: 'izquierda',
+        },
+        {
+          label: 'puerta',
+          categoria: 'puerta',
+          confidence: 0.9,
+          bbox: { x: 700, y: 120, width: 120, height: 700 },
+        },
+      ],
+    })
+
+    expect(result.objects.find((object) => object.categoria === 'ventana')).toMatchObject({
+      categoria: 'ventana',
+      nivel: 'pared',
+      pared: 'izquierda',
+    })
+    expect(result.objects.find((object) => object.categoria === 'puerta')).toMatchObject({
+      categoria: 'puerta',
+      nivel: 'pared',
+      pared: 'fondo',
+    })
+  })
+
   it('keeps the kitchen module category and its floor level', () => {
     const result = normalizePhotoAnalysis({
       objects: [{

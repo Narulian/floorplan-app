@@ -71,6 +71,12 @@ export default function ProceduralFurniture({ item, isSelected }: ProceduralFurn
       case 'stove':
       case 'cocina a gas':
         return <StoveGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'ventana':
+      case 'window':
+        return <WindowGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
+      case 'puerta':
+      case 'door':
+        return <DoorGeometry width={width} height={height} depth={depth} color={item.color} emissive={emissive} />
       case 'campana':
       case 'campana extractora':
       case 'extractor':
@@ -479,6 +485,80 @@ function HoodGeometry({ width, height, depth, color, emissive }: { width: number
       <mesh position={[0, height * 0.31, depth * 0.42]} castShadow receiveShadow>
         <boxGeometry args={[width * 0.76, height * 0.08, depth * 0.04]} />
         <meshStandardMaterial color="#5f6d6a" emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function WindowGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const frame = Math.max(0.05, Math.min(width, height) * 0.09)
+  const frameDepth = Math.max(depth * 0.8, 0.04)
+  const openingWidth = Math.max(0.05, width - frame * 2)
+  const openingHeight = Math.max(0.05, height - frame * 2)
+  return (
+    <group position={[0, height / 2, 0]}>
+      <mesh position={[0, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[openingWidth, openingHeight, Math.max(0.02, depth * 0.35)]} />
+        <meshStandardMaterial color="#a9c9d1" emissive="#1d3038" transparent opacity={0.65} roughness={0.2} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`stile-${side}`}
+          position={[side * (width - frame) / 2, 0, 0]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[frame, height, frameDepth]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`rail-${side}`}
+          position={[0, side * (height - frame) / 2, 0]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[width, frame, frameDepth]} />
+          <meshStandardMaterial color={color} emissive={emissive} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, frameDepth / 2]} castShadow>
+        <boxGeometry args={[Math.max(0.03, frame * 0.45), openingHeight, Math.max(0.02, frameDepth * 0.35)]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, 0, frameDepth / 2]} castShadow>
+        <boxGeometry args={[openingWidth, Math.max(0.03, frame * 0.35), Math.max(0.02, frameDepth * 0.35)]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+    </group>
+  )
+}
+
+function DoorGeometry({ width, height, depth, color, emissive }: { width: number; height: number; depth: number; color: string; emissive: string }) {
+  const frame = Math.max(0.05, width * 0.08)
+  const panelDepth = Math.max(0.04, depth * 0.7)
+  return (
+    <group position={[0, height / 2, 0]}>
+      <mesh position={[0, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, panelDepth]} />
+        <meshStandardMaterial color={color} emissive={emissive} />
+      </mesh>
+      <mesh position={[0, height * 0.28, panelDepth / 2 + 0.015]} castShadow receiveShadow>
+        <boxGeometry args={[width - frame * 2, height * 0.46, 0.03]} />
+        <meshStandardMaterial color="#c3b39c" emissive={emissive} />
+      </mesh>
+      <mesh position={[0, -height * 0.24, panelDepth / 2 + 0.015]} castShadow receiveShadow>
+        <boxGeometry args={[width - frame * 2, height * 0.38, 0.03]} />
+        <meshStandardMaterial color="#c3b39c" emissive={emissive} />
+      </mesh>
+      <mesh
+        position={[width * 0.32, 0, panelDepth / 2 + 0.06]}
+        rotation={[Math.PI / 2, 0, 0]}
+        castShadow
+      >
+        <cylinderGeometry args={[0.025, 0.025, 0.09, 12]} />
+        <meshStandardMaterial color="#8f9a97" emissive={emissive} />
       </mesh>
     </group>
   )

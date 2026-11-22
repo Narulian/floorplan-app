@@ -33,6 +33,8 @@ export interface FurnitureItem {
   color: string
   note: string
   locked: boolean
+  /** Rotación en radianes alrededor del eje vertical; la usan los objetos de pared lateral. */
+  rotation?: number
   photo?: string
 }
 
