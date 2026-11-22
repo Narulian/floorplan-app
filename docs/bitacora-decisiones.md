@@ -2,6 +2,12 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Intento de revisión de crédito y gasto en Azure
+
+- **Decisión:** intentar la revisión de consumo con Azure CLI en modo solo lectura, sin imprimir identificadores de suscripción ni secretos.
+- **Verificación ejecutada:** `az account show` devolvió la suscripción activa con estado `Enabled`. `az consumption usage list --start-date 2026-11-15 --end-date 2026-11-22` devolvió **86 filas** de consumo (Storage, Functions y App Service), pero los campos `pretaxCost`, `usageQuantity` y `usageStart` llegaron como `None`, por lo que **no se pudo calcular el gasto diario**. El saldo de crédito de Azure for Students tampoco se expone mediante ese comando.
+- **No verificado:** gasto diario real y crédito disponible. FSUni debe comprobarlo en el portal de Azure antes del cierre. No se ejecutó ningún cambio ni se imprimió ningún secreto.
+
 ## 22-11-2026 — Respuestas de FSUni sobre el cierre
 
 - FSUni indicó que iba a pegar las rutas de las fotos, pero **todavía no llegaron las 5 rutas reales ni la confirmación de sesión iniciada**; la decisión de Gemini sigue sin ejecutarse.

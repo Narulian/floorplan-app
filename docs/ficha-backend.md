@@ -71,7 +71,7 @@ Estas acciones no se han ejecutado y no deben afirmarse como hechas:
 1. Prueba de Gemini con **5 fotos reales distintas** y sesión iniciada; tabla con tiempo de respuesta, error, objetos válidos, categorías y posiciones. Decisión de conservar como beta o desactivar **hoy antes de las 16:00**; a las 14:36 aún estaba pendiente.
 2. Borrado de cuentas `@fsuni.test` y creación de la única cuenta demo acordada, desde una IP autorizada en el firewall de MySQL.
 3. Confirmar en Azure la rotación de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`; `GEMINI_API_KEY` ya fue rotada según reporte de FSUni del 22-11-2026. No mostrar valores.
-4. Revisión del crédito de Azure for Students y del gasto diario; confirmar que MySQL, Function App y SWA siguen disponibles hasta el 04-12-2026.
+4. Revisión del crédito de Azure for Students y del gasto diario; confirmar que MySQL, Function App y SWA siguen disponibles hasta el 04-12-2026. Intento del 22-11-2026: Azure CLI sí está autenticado y devolvió 86 filas de uso entre el 15-11 y el 22-11, pero sin costes ni fechas utilizables; el saldo de crédito requiere revisión en el portal.
 5. Colección de peticiones y actualización final de `docs/api.md` y `db/README-DB.md` con el resultado del smoke posterior al último deploy del 23-11-2026 a las 20:00.
 6. Ejecutar `scripts/api-smoke.ps1` contra `https://delightful-plant-05955d71e.4.azurestaticapps.net/api` y anotar el resultado real.
 7. Crear la etiqueta `hito-3` sobre el commit final, verificar que coincide con lo desplegado y no hacer cambios la mañana del martes.
