@@ -1,7 +1,7 @@
 # API — Floorplan Studio
 
 > Backend del Hito 2: Azure Functions v4 (Node/TypeScript) + Prisma ORM + MySQL 8.4.
-> Última actualización: **21-11-2026**.
+> Última actualización: **22-11-2026**.
 
 ## URL base
 
@@ -187,7 +187,7 @@ La credencial se lee de `GEMINI_API_KEY` y se envía al proveedor en la cabecera
 
 La web reescala la imagen antes de enviarla y usa COCO-SSD como respaldo si la petición falla. En `VITE_AUTH_MODE=test` no se llama a este endpoint. La ruta exige sesión para evitar uso anónimo de un proveedor de pago, aunque el `userId` no se persista: el análisis no guarda datos de la imagen.
 
-Comprobación ejecutada el 21-11-2026: la ruta aparece en el listado de funciones, `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin cookie → `401`. Con la clave configurada, la primera foto real devolvió `502` por un JSON truncado; el payload corregido (commit `4978127`) se validó con una llamada directa a Gemini (`200`/`STOP`, 6 objetos) y **sigue pendiente de publicar** en la API.
+Comprobación ejecutada el 22-11-2026 tras publicar el payload corregido: la ruta aparece en el listado de 21 funciones, `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin cookie → `401`. La primera foto real con la clave configurada devolvió `502` por un JSON truncado; el payload corregido (commit `4978127`) se validó con una llamada directa a Gemini (`200`/`STOP`, 6 objetos) y ya está desplegado junto con la web. **Pendiente:** repetir la prueba con 5 fotos reales distintas y sesión iniciada para decidir si Gemini se conserva como beta o se desactiva; hasta entonces no se afirma que el flujo completo esté verificado con foto real.
 
 ## Ejemplo completo (PowerShell)
 
@@ -217,6 +217,10 @@ Invoke-RestMethod -Uri "$base/v1/plans/$($plan.id)" -WebSession $s | ConvertTo-J
 ```
 
 Usa siempre datos ficticios en las pruebas y bórralos al terminar.
+
+## Colección de peticiones
+
+La carpeta [`apps/api/tests/`](../apps/api/tests) contiene `floorplan-api.postman_collection.json`, con registro, login, crear/leer/actualizar/borrar proyecto y plano, crear/leer sin sesión, revocar enlace y comprobaciones negativas. Está pensada para importar en Postman: completa las variables `email`, `password` y `displayName` con datos ficticios antes de usarla; no guardes credenciales reales ni tokens en la colección. La petición *Compartir — crear o regenerar* copia el token a la variable `shareToken` para poder leer y revocar el enlace.
 
 ## Cliente web
 

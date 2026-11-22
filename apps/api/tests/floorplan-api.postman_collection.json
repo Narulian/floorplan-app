@@ -1,0 +1,414 @@
+{
+  "info": {
+    "_postman_id": "8f4f0b6a-3c21-4a9e-bd7a-floorplan-hito3",
+    "name": "Floorplan API — Hito 3",
+    "description": "Colección de peticiones para la demo y el acta del Hito 3. Antes de usarla, completa las Variables de la colección (email, password, displayName) con datos ficticios. No guardes credenciales reales, tokens ni secretos en esta colección. Las respuestas de share devuelven el token solo una vez; la petición 'Compartir — crear' lo copia a la variable shareToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://delightful-plant-05955d71e.4.azurestaticapps.net/api", "type": "string" },
+    { "key": "email", "value": "", "type": "string", "description": "Correo ficticio de prueba. Rellénase en local; no se versiona." },
+    { "key": "password", "value": "", "type": "string", "description": "Contraseña ficticia de prueba. Rellénase en local; no se versiona." },
+    { "key": "displayName", "value": "Demo FSUni", "type": "string" },
+    { "key": "projectId", "value": "", "type": "string" },
+    { "key": "planId", "value": "", "type": "string" },
+    { "key": "shareToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Salud y sesión",
+      "item": [
+        {
+          "name": "Health — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] },
+            "description": "GET /api/health. No consulta la base de datos. En producción debe responder 200 en el dominio del Static Web App."
+          },
+          "response": []
+        },
+        {
+          "name": "Registro — 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro 201', function () { pm.response.to.have.status(201); });",
+                  "var body = pm.response.json();",
+                  "if (body && body.user && body.user.id) { pm.collectionVariables.set('userId', body.user.id); }",
+                  "pm.test('No devuelve passwordHash', function () { pm.expect(pm.response.text()).to.not.include('passwordHash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"{{displayName}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/auth/register", "host": ["{{baseUrl}}"], "path": ["v1", "auth", "register"] },
+            "description": "Crea la cuenta y deja la cookie fp_session en la jar de Postman. Usa solo correo y contraseña ficticios."
+          },
+          "response": []
+        },
+        {
+          "name": "Login — 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('No devuelve passwordHash', function () { pm.expect(pm.response.text()).to.not.include('passwordHash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["v1", "auth", "login"] },
+            "description": "Inicia sesión. La cookie HttpOnly viaja automáticamente en las peticiones siguientes."
+          },
+          "response": []
+        },
+        {
+          "name": "Yo — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/auth/me", "host": ["{{baseUrl}}"], "path": ["v1", "auth", "me"] },
+            "description": "Devuelve el usuario de la sesión. Sin cookie válida responde 401."
+          },
+          "response": []
+        },
+        {
+          "name": "Login con contraseña incorrecta — 401",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"ClaveIncorrecta1\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["v1", "auth", "login"] },
+            "description": "Comprobación negativa: credenciales incorrectas devuelven 401. Ejecutar antes del login válido o con otra sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout — 204",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/auth/logout", "host": ["{{baseUrl}}"], "path": ["v1", "auth", "logout"] },
+            "description": "Borra la cookie de sesión. No revoca un token copiado: limitación conocida."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Proyectos y planos",
+      "item": [
+        {
+          "name": "Crear proyecto — 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proyecto creado', function () { pm.response.to.have.status(201); });",
+                  "var id = pm.response.json().project && pm.response.json().project.id;",
+                  "if (id) { pm.collectionVariables.set('projectId', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Propiedad demo Hito 3\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/projects", "host": ["{{baseUrl}}"], "path": ["v1", "projects"] },
+            "description": "Crea un proyecto para el usuario de la sesión y guarda su id en la variable projectId."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar proyectos — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects", "host": ["{{baseUrl}}"], "path": ["v1", "projects"] },
+            "description": "Lista los proyectos del usuario con _count.plans, más reciente primero."
+          },
+          "response": []
+        },
+        {
+          "name": "Leer proyecto — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}"] },
+            "description": "Devuelve el proyecto con su lista de planos. Requiere sesión y propiedad."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar proyecto — 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Propiedad demo renombrada\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}"] },
+            "description": "Renombra el proyecto. Un PATCH sin campos responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear plano — 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Plano creado', function () { pm.response.to.have.status(201); });",
+                  "var id = pm.response.json().plan && pm.response.json().plan.id;",
+                  "if (id) { pm.collectionVariables.set('planId', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Planta baja\",\n  \"data\": {\n    \"width\": 8,\n    \"height\": 6,\n    \"walls\": [\n      { \"x1\": 0, \"y1\": 0, \"x2\": 8, \"y2\": 0 }\n    ]\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/plans", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "plans"] },
+            "description": "Crea un plano con el FloorPlan completo en data. Guarda planId para las peticiones siguientes."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar planos — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/plans", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "plans"] },
+            "description": "Lista los planos sin el contenido data."
+          },
+          "response": []
+        },
+        {
+          "name": "Leer plano — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/plans/{{planId}}", "host": ["{{baseUrl}}"], "path": ["v1", "plans", "{{planId}}"] },
+            "description": "Devuelve el plano completo, incluido data."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar plano — 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Planta baja editada\",\n  \"data\": {\n    \"width\": 10,\n    \"height\": 6,\n    \"walls\": []\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/plans/{{planId}}", "host": ["{{baseUrl}}"], "path": ["v1", "plans", "{{planId}}"] },
+            "description": "Actualiza nombre y data del plano."
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar plano — 204",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/plans/{{planId}}", "host": ["{{baseUrl}}"], "path": ["v1", "plans", "{{planId}}"] },
+            "description": "Elimina el plano. Si se ejecuta antes de la lectura pública, el enlace compartido dejará de encontrar plano."
+          },
+          "response": []
+        },
+        {
+          "name": "Borrar proyecto en cascada — 204",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}"] },
+            "description": "Elimina el proyecto y, por ON DELETE CASCADE, sus planos y ShareLink. No existe un endpoint adicional para el borrado en cascada."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Enlaces compartidos",
+      "item": [
+        {
+          "name": "Compartir — crear o regenerar — 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Enlace creado', function () { pm.response.to.have.status(201); });",
+                  "var token = pm.response.json().token;",
+                  "if (token) { pm.collectionVariables.set('shareToken', token); }",
+                  "pm.test('Token de 43 caracteres', function () { pm.expect(token).to.match(/^[A-Za-z0-9_-]{43}$/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/share", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "share"] },
+            "description": "Crea o regenera el enlace. El token se devuelve solo aquí; la GET de gestión nunca lo muestra. Opcionalmente se puede enviar {\"expiresAt\":\"...\"} con fecha ISO futura."
+          },
+          "response": []
+        },
+        {
+          "name": "Compartir — consultar estado — 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/share", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "share"] },
+            "description": "Devuelve active, createdAt y expiresAt. Nunca devuelve el token."
+          },
+          "response": []
+        },
+        {
+          "name": "Leer enlace sin sesión — 200",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/shared/{{shareToken}}", "host": ["{{baseUrl}}"], "path": ["v1", "shared", "{{shareToken}}"] },
+            "description": "Lectura pública: sin cookies (credentials: omit). Devuelve project.name y plan.name/data/updatedAt con Cache-Control: no-store. Sirve a /ver/:token."
+          },
+          "response": []
+        },
+        {
+          "name": "Leer enlace sin sesión — token inexistente 404",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/shared/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "host": ["{{baseUrl}}"], "path": ["v1", "shared", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"] },
+            "description": "Token inexistente, revocado o vencido: mismo 404 y mismo mensaje 'Enlace no encontrado'."
+          },
+          "response": []
+        },
+        {
+          "name": "Compartir — revocar — 204",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/share", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "share"] },
+            "description": "Revoca el enlace activo. Es idempotente: repetirlo vuelve a devolver 204."
+          },
+          "response": []
+        },
+        {
+          "name": "Leer enlace tras revocar — 404",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/shared/{{shareToken}}", "host": ["{{baseUrl}}"], "path": ["v1", "shared", "{{shareToken}}"] },
+            "description": "Después de revocar, el token anterior deja de funcionar con el mismo 404 uniforme."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sin sesión (negativo)",
+      "item": [
+        {
+          "name": "Listar proyectos sin sesión — 401",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/v1/projects", "host": ["{{baseUrl}}"], "path": ["v1", "projects"] },
+            "description": "Sin cookie válida responde 401. Ejecutar con la jar limpia."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear enlace sin sesión — 401",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/projects/{{projectId}}/share", "host": ["{{baseUrl}}"], "path": ["v1", "projects", "{{projectId}}", "share"] },
+            "description": "La gestión de enlaces exige sesión; solo la lectura de /shared/{token} es anónima."
+          },
+          "response": []
+        },
+        {
+          "name": "Analizar foto sin sesión — 401",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageBase64\": \"\",\n  \"mimeType\": \"image/jpeg\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/v1/photo-analysis", "host": ["{{baseUrl}}"], "path": ["v1", "photo-analysis"] },
+            "description": "La ruta exige sesión para evitar uso anónimo del proveedor de pago. No enviar imágenes reales desde esta colección."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

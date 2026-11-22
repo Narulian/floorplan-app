@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Cierre backend del Hito 3: secretos, ficha y colección
+
+- **Decisión:** respetar el reparto de archivos acordado con FSUni (yo solo `apps/api`, `db/`, `docs/api.md` y esta bitácora; FSUni lleva `README.md`, `docs/` y `apps/web`). Se autorizó expresamente crear `docs/ficha-backend.md` dentro de `docs/`. La colección de peticiones se guarda en `apps/api/tests/`.
+- **Motivo:** dejar constancia real antes del congelamiento de las 18:00 y no afirmar verificaciones que no se ejecutaron. La decisión de Gemini sigue bloqueada hasta recibir 5 fotos reales y sesión iniciada.
+- **Aplicación:** se creó `docs/ficha-backend.md` con datos personales, medidas, arquitectura en capas, flujo del enlace compartido, borrado en cascada sin endpoint nuevo y flujo de foto; se creó `apps/api/tests/floorplan-api.postman_collection.json` con variables vacías para credenciales; se corrigieron `docs/api.md` y `db/README-DB.md` para reflejar que el payload corregido ya está publicado y que la limpieza de usuarios `@fsuni.test` sigue pendiente.
+- **Verificación ejecutada:** `git fetch` + `git pull --rebase` sin cambios, `HEAD` = `origin/main` = `9f9d3d6`, autores de los últimos 3 commits correctos. Escaneo del árbol y el historial: `.env.example` y `local.settings.json.example` solo tienen valores ficticios; no aparecieron patrones de claves reales. La colección importa como JSON válido (4 carpetas). No se ejecutaron builds, migraciones, smoke ni deploys en esta tarea.
+- **No verificado:** prueba Gemini con 5 fotos y sesión, limpieza de usuarios de prueba, rotación de secretos expuestos accidentalmente en una comprobación anterior, crédito/gasto de Azure y smoke posterior al último deploy. La rotación la ejecuta FSUni en Azure y no se registran valores nuevos.
+
 ## 22-11-2026 — Publicación conjunta de API y web
 
 - **Decisión:** publicar de una vez `4978127`, `3dd8d82`, `6c66555` y `7afe9fe` tras la aprobación explícita del usuario, sin tocar el código. La API se publicó con build remoto y la web con `swa deploy --env production`, sin `--api-location`.
