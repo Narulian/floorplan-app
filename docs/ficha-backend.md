@@ -78,7 +78,7 @@ Con sesión iniciada y las 2 fotos aportadas por FSUni se generaron 5 muestras: 
 
 Además, el primer intento desde la interfaz con la muestra 1 devolvió `500` sin cuerpo tras 70,06 s y cayó a COCO. Resultado: **2/5 utilizables, con 5xx y tiempos fuera del límite**. No se conserva la beta: se desactiva con `PHOTO_ANALYSIS_ENABLED=false` y la web continúa con COCO-SSD mediante el fallback existente, sin error bloqueante.
 
-Mejora diagnosticada el mismo día sin tocar la app: con el payload exacto, `gemini-3.5-flash-lite` devolvió JSON válido en **4,8–6,2 s** y 6–9 objetos con las fotos completas, frente a 19–43 s de `gemini-3.6-flash`. Se dejó `GEMINI_MODEL=gemini-3.5-flash-lite` en el ejemplo de configuración y se propone aplicarlo en Azure con el deploy del 23-11, junto con un timeout de 15 s y un reintento ante `503`. No se aplicó en producción para no reiniciar la Function App durante el congelamiento.
+Mejora diagnosticada el mismo día sin tocar la app: con el payload exacto, `gemini-3.1-flash-lite` devolvió JSON válido en **3,3–4,7 s** y 7–9 objetos con las fotos completas, frente a 19–43 s de `gemini-3.6-flash`. En 5 repeticiones, `3.1` tuvo 4/5 respuestas correctas y un `503`, mientras que `3.5` y el alias `latest` tuvieron 3/5 `503`. Se dejó `GEMINI_MODEL=gemini-3.1-flash-lite` en el ejemplo de configuración y se propone aplicarlo en Azure con el deploy del 23-11, junto con un timeout de 15 s y un reintento ante `503`. No se aplicó en producción para no reiniciar la Function App durante el congelamiento.
 
 **Confirmación de FSUni (22-11-2026):** dejar Gemini desactivado para la demo del 24-11. Las pruebas continúan sin afectar al build entregado; la demostración usará COCO-SSD y la propiedad precargada/revisada.
 

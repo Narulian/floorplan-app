@@ -2,6 +2,19 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Repetibilidad y reintento ante 503
+
+- **Verificación ejecutada:** 5 corridas secuenciales por modelo sobre `departamento estudio.jpg`, sin cambios en la app.
+
+  | Modelo | Éxitos | 503 | Tiempos | Objetos por respuesta correcta |
+  |---|---:|---:|---|---|
+  | `gemini-3.5-flash-lite` | 2/5 | 3/5 | 2,3–7,0 s | 5–7 |
+  | `gemini-3.1-flash-lite` | 4/5 | 1/5 | 3,3–4,5 s | 6–8 |
+  | `gemini-flash-lite-latest` | 2/5 | 3/5 | 1,3–7,8 s | 6–9 |
+
+- **Prueba de reintento:** con `gemini-3.1-flash-lite` y un reintento único ante `503` (espera de 600 ms), 5/5 respuestas `200`, 3,3–4,7 s y 7–9 objetos. En esa tanda no apareció el 503, pero la capacidad de reintento cubre los picos observados antes.
+- **Conclusión:** el modelo estable es `gemini-3.1-flash-lite`, no `3.5` ni el alias `latest`. Se recomienda fijarlo y añadir un reintento en `apps/api` para el deploy del lunes. Gemini sigue apagado para la demo; esto es solo diagnóstico.
+
 ## 22-11-2026 — Pruebas de normalización con modelos lite
 
 - **Verificación ejecutada:** llamadas directas al proveedor con el payload de la app, seguidas de `extractPhotoAnalysisText` y `normalizePhotoAnalysis` del paquete compartido, sobre las dos fotos completas. No se tocó la BD ni la configuración desplegada.
@@ -25,7 +38,7 @@
 
 ## 22-11-2026 — Diagnóstico de latencia: modelos flash-lite
 
-- **Decisión:** proponer `gemini-3.5-flash-lite` como modelo de configuración y dejar el interruptor `PHOTO_ANALYSIS_ENABLED=false` para el build final. No se cambia hoy el comportamiento de la Function App desplegada ni se reinicia el servicio.
+- **Decisión:** proponer inicialmente `gemini-3.5-flash-lite`, revisada después a `gemini-3.1-flash-lite` por las pruebas de repetibilidad; el interruptor `PHOTO_ANALYSIS_ENABLED=false` queda para el build final. No se cambia hoy el comportamiento de la Function App desplegada ni se reinicia el servicio.
 - **Motivo:** las llamadas directas con el payload exacto de la app demostraron que `gemini-3.6-flash` sí produce JSON válido (`STOP`), pero tarda **19,5 s, 30,7 s y 43,5 s** en tres muestras. El fallo observado en la app (`502`/`500` entre 33 s y 70 s) es de latencia, no de parseo. `thinkingBudget: 0` no mejoró (19,5–35,6 s).
 - **Verificación ejecutada (llamadas directas, clave leída desde Azure y nunca mostrada):**
 
@@ -40,8 +53,8 @@
   | `gemini-flash-lite-latest` | `departamento estudio.jpg` completa | 200 | 5,7 s | 6 |
   | `gemini-flash-lite-latest` | `cocina.png` completa | 503 | 5,7 s | 0 (demanda) |
 
-  Los recortes diminutos de living y baño devuelven 0 objetos con cualquier modelo; con las fotos completas el modelo lite devuelve 6–9 objetos. Un alias `latest` tuvo un `503` por demanda, por eso se prefiere la versión fija `gemini-3.5-flash-lite`.
-- **Aplicación:** `apps/api/local.settings.json.example` ahora usa `gemini-3.5-flash-lite`. Se propone para el deploy del 23-11: bajar el timeout de Gemini de 60 s a 15 s y reintentar una vez ante `503`; el timeout de la web (70 s) lo ajusta FSUni en `apps/web`. No se tocó `apps/web`.
+  Los recortes diminutos de living y baño devuelven 0 objetos con cualquier modelo; con las fotos completas el modelo lite devuelve 6–9 objetos. El alias `latest` y `3.5` tuvieron más `503` por demanda; la versión fija `gemini-3.1-flash-lite` resultó más estable en 5 repeticiones.
+- **Aplicación:** `apps/api/local.settings.json.example` usa `gemini-3.1-flash-lite` tras la revisión. Se propone para el deploy del 23-11: bajar el timeout de Gemini de 60 s a 15 s y reintentar una vez ante `503`; el timeout de la web (70 s) lo ajusta FSUni en `apps/web`. No se tocó `apps/web`.
 - **No verificado:** el modelo lite aún no se probó de extremo a extremo en la Function App desplegada; hacerlo requiere aplicar el setting y reiniciar, o esperar al deploy del lunes. Las medidas son del proveedor, con el mismo payload que construye la app.
 
 ## 22-11-2026 — Decisión Gemini: no conservar la beta
