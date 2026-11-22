@@ -2,6 +2,27 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Diagnóstico de latencia: modelos flash-lite
+
+- **Decisión:** proponer `gemini-3.5-flash-lite` como modelo de configuración y dejar el interruptor `PHOTO_ANALYSIS_ENABLED=false` para el build final. No se cambia hoy el comportamiento de la Function App desplegada ni se reinicia el servicio.
+- **Motivo:** las llamadas directas con el payload exacto de la app demostraron que `gemini-3.6-flash` sí produce JSON válido (`STOP`), pero tarda **19,5 s, 30,7 s y 43,5 s** en tres muestras. El fallo observado en la app (`502`/`500` entre 33 s y 70 s) es de latencia, no de parseo. `thinkingBudget: 0` no mejoró (19,5–35,6 s).
+- **Verificación ejecutada (llamadas directas, clave leída desde Azure y nunca mostrada):**
+
+  | Modelo | Muestra | HTTP | Tiempo | Objetos |
+  |---|---|---:|---:|---:|
+  | `gemini-3.6-flash` | baño/recorte, cocina aparte, cocina/recorte | 200 | 19,5 / 30,7 / 43,5 s | parseables |
+  | `gemini-flash-lite-latest` | cocina aparte | 200 | 3,5 s | 7 |
+  | `gemini-3.5-flash-lite` | cocina aparte | 200 | 4,8 s | 7 |
+  | `gemini-3.1-flash-lite` | cocina aparte | 200 | 6,4 s | 8 |
+  | `gemini-3.5-flash-lite` | `departamento estudio.jpg` completa | 200 | 6,2 s | 9 |
+  | `gemini-3.5-flash-lite` | `cocina.png` completa | 200 | 6,2 s | 6 |
+  | `gemini-flash-lite-latest` | `departamento estudio.jpg` completa | 200 | 5,7 s | 6 |
+  | `gemini-flash-lite-latest` | `cocina.png` completa | 503 | 5,7 s | 0 (demanda) |
+
+  Los recortes diminutos de living y baño devuelven 0 objetos con cualquier modelo; con las fotos completas el modelo lite devuelve 6–9 objetos. Un alias `latest` tuvo un `503` por demanda, por eso se prefiere la versión fija `gemini-3.5-flash-lite`.
+- **Aplicación:** `apps/api/local.settings.json.example` ahora usa `gemini-3.5-flash-lite`. Se propone para el deploy del 23-11: bajar el timeout de Gemini de 60 s a 15 s y reintentar una vez ante `503`; el timeout de la web (70 s) lo ajusta FSUni en `apps/web`. No se tocó `apps/web`.
+- **No verificado:** el modelo lite aún no se probó de extremo a extremo en la Function App desplegada; hacerlo requiere aplicar el setting y reiniciar, o esperar al deploy del lunes. Las medidas son del proveedor, con el mismo payload que construye la app.
+
 ## 22-11-2026 — Decisión Gemini: no conservar la beta
 
 - **Decisión:** no conservar Gemini como beta. Se mantiene el código, pero se desactiva mediante la variable `PHOTO_ANALYSIS_ENABLED=false`; la web sigue usando COCO-SSD con su aviso integrado, sin error bloqueante para el usuario.
