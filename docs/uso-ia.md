@@ -23,6 +23,14 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con OpenCode (agente de IA)
 
+### 22-11-2026 — Publicación conjunta y diagnóstico de la ventana no detectada (OpenCode)
+
+- **Solicitud:** el usuario reportó que la ventana de su foto seguía sin reconocerse y autorizó expresamente publicar la API y la web.
+- **Diagnóstico ejecutado:** `iniciar-app.bat` levanta la web en local pero deja `/api` apuntando al backend desplegado si no hay API en `localhost:7071`. Antes de esta publicación ese backend tenía el prompt antiguo (sin `ventana`/`puerta` ni `pared`) y el bug de JSON, por lo que Gemini caía al respaldo COCO-SSD; COCO no tiene clase `window`. La web pública tampoco incluía las categorías nuevas. Por tanto el comportamiento observado era consecuencia del despliegue atrasado, no de la Fase 1.
+- **Generado o ajustado:** no se cambió código. Se publicó la API con build remoto de Oryx desde una carpeta temporal fuera del repo, sin `.env`, `local.settings.json` ni dependencias de workspace; el paquete compartido se incluyó precompilado como dependencia `file:`. Se publicó la web con `swa deploy --env production` sin incluir `--api-location`, porque la Function App ya está vinculada al SWA. El `.env` que creó el CLI de SWA con identificadores de suscripción/inquilino se eliminó después.
+- **Verificación ejecutada:** publicación de la API con `exit=0`, build remoto correcto y **21 funciones** registradas, incluida `photoAnalysis`; `GET /api/health` → `200` y `POST /api/v1/photo-analysis` sin sesión → `401`. La web se publicó con `exit=0` y el hash del bundles principal remoto coincide con `apps/web/dist` local. El primer intento de publicar la API falló por un BOM UTF-8 en el `package.json` temporal; se corrigió y la repetición salió bien.
+- **No verificado:** repetir la prueba con la foto real después del deploy; la sesión del navegador de pruebas había expirado y se necesita que el usuario inicie sesión en la pestaña abierta. No se ejecutó el smoke completo para no dejar más usuarios `@fsuni.test` en la base de desarrollo.
+
 ### 21-11-2026 — Fase 1: ventanas y puertas desde la foto (OpenCode)
 
 - **Solicitud:** el usuario preguntó si Gemini podía entrenarse para crear muebles y ventanas visibles en la foto, o si convenía un agente propio. Se acordó empezar por orden con la Fase 1: detectar aberturas y asignarles pared, sin fine-tuning.

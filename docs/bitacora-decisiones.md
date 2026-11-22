@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Publicación conjunta de API y web
+
+- **Decisión:** publicar de una vez `4978127`, `3dd8d82`, `6c66555` y `7afe9fe` tras la aprobación explícita del usuario, sin tocar el código. La API se publicó con build remoto y la web con `swa deploy --env production`, sin `--api-location`.
+- **Motivo:** la prueba del usuario no reconocía la ventana porque seguía consultando el backend desplegado antiguo: Gemini caía al respaldo COCO-SSD, que no conoce ventanas, y la web pública tampoco tenía las categorías nuevas. Publicar solo una de las dos capas no habría resuelto el flujo.
+- **Aplicación:** carpeta temporal de la API sin secretos ni dependencias de workspace, con `@floorplan/shared` precompilado como dependencia `file:`; primer intento fallido por BOM UTF-8 en el `package.json`, corregido antes de repetir. El `.env` generado por el CLI de SWA se eliminó. Sin cambios en el repositorio.
+- **Verificación ejecutada:** API `exit=0`, 21 funciones, `/api/health` → `200`, `/api/v1/photo-analysis` sin sesión → `401`; web `exit=0` y coincidencia del bundle remoto con el local. No se pasó el smoke completo para evitar nuevos usuarios de prueba.
+- **No verificado:** prueba con la foto real tras el deploy; hace falta que el usuario inicie sesión en la pestaña del navegador.
+
 ## 21-11-2026 — Fase 1: detección de ventanas y puertas
 
 - **Decisión:** no entrenar Gemini ni añadir un agente LLM externo. Gemini sigue siendo el modelo de visión; el código propio valida, ancla a la pared y presenta la revisión al usuario. Se añaden `ventana` y `puerta` con un campo `pared` y se dejan los huecos reales para una Fase 2.
