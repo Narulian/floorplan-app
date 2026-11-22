@@ -2,6 +2,27 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Pruebas de normalización con modelos lite
+
+- **Verificación ejecutada:** llamadas directas al proveedor con el payload de la app, seguidas de `extractPhotoAnalysisText` y `normalizePhotoAnalysis` del paquete compartido, sobre las dos fotos completas. No se tocó la BD ni la configuración desplegada.
+
+  | Modelo | Foto | HTTP | Tiempo | Objetos normalizados |
+  |---|---|---:|---:|---|
+  | `gemini-3.5-flash-lite` | `departamento estudio.jpg` (1) | 200 | 9,35 s | 9: microondas, refrigerador, puerta, cama, módulo cocina, mueble, encimera, silla, fregadero |
+  | `gemini-3.5-flash-lite` | `departamento estudio.jpg` (2) | 200 | 4,64 s | 5: módulo cocina, puerta, cama, mueble, encimera |
+  | `gemini-3.5-flash-lite` | `cocina.png` (1) | 200 | 6,58 s | 6: refrigerador, 2 módulos cocina, horno, ventana, fregadero |
+  | `gemini-3.5-flash-lite` | `cocina.png` (2) | 200 | 5,73 s | 5: ventana, 2 módulos cocina, horno, refrigerador |
+  | `gemini-3.1-flash-lite` | `departamento estudio.jpg` | 200 | 3,95 s | 7: puerta, cama, microondas, mueble, módulo cocina, encimera, silla |
+  | `gemini-3.1-flash-lite` | `cocina.png` | 200 | 3,92 s | 6: horno, refrigerador, alacena, ventana, módulo cocina, fregadero |
+
+- **Conclusión:** ambos modelos lite devuelven categorías del catálogo propio (incluidas `modulo-cocina` y `ventana`), con `nivel`, `profundidad` y `pared` válidos, y sin `503` en estas repeticiones. `3.5` entregó más objetos; `3.1` fue más rápido. El primer intento de `3.5` tardó 9,35 s, dentro del objetivo de ~15 s.
+- **Estado:** sigue siendo diagnóstico; Gemini permanece desactivado para la demo según la decisión anterior.
+
+## 22-11-2026 — Confirmación: Gemini apagado para la demo
+
+- FSUni confirmó el 22-11-2026 que Gemini queda **desactivado para la demo del martes 24-11-2026**, pero que se continúan haciendo pruebas.
+- No se cambia la configuración desplegada hoy, no se reinicia la Function App y no se modifica el build final: `PHOTO_ANALYSIS_ENABLED=false` sigue vigente para el deploy del 23-11. Las pruebas posteriores son solo diagnóstico local contra el proveedor, sin usuarios ni datos nuevos en la BD.
+
 ## 22-11-2026 — Diagnóstico de latencia: modelos flash-lite
 
 - **Decisión:** proponer `gemini-3.5-flash-lite` como modelo de configuración y dejar el interruptor `PHOTO_ANALYSIS_ENABLED=false` para el build final. No se cambia hoy el comportamiento de la Function App desplegada ni se reinicia el servicio.

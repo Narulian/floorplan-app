@@ -80,6 +80,8 @@ Además, el primer intento desde la interfaz con la muestra 1 devolvió `500` si
 
 Mejora diagnosticada el mismo día sin tocar la app: con el payload exacto, `gemini-3.5-flash-lite` devolvió JSON válido en **4,8–6,2 s** y 6–9 objetos con las fotos completas, frente a 19–43 s de `gemini-3.6-flash`. Se dejó `GEMINI_MODEL=gemini-3.5-flash-lite` en el ejemplo de configuración y se propone aplicarlo en Azure con el deploy del 23-11, junto con un timeout de 15 s y un reintento ante `503`. No se aplicó en producción para no reiniciar la Function App durante el congelamiento.
 
+**Confirmación de FSUni (22-11-2026):** dejar Gemini desactivado para la demo del 24-11. Las pruebas continúan sin afectar al build entregado; la demostración usará COCO-SSD y la propiedad precargada/revisada.
+
 ## Verificación pendiente para el acta del martes 24
 
 Estas acciones no se han ejecutado y no deben afirmarse como hechas:
