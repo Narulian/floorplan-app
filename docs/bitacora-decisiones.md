@@ -2,6 +2,25 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Decisión Gemini: no conservar la beta
+
+- **Decisión:** no conservar Gemini como beta. Se mantiene el código, pero se desactiva mediante la variable `PHOTO_ANALYSIS_ENABLED=false`; la web sigue usando COCO-SSD con su aviso integrado, sin error bloqueante para el usuario.
+- **Motivo:** con sesión iniciada y 5 muestras reales obtenidas de las 2 fotos que aportó FSUni, solo 2 dieron resultados aprovechables; hubo respuestas `502`, tiempos de 33-35 s y un `500` adicional en la interfaz tras ~70 s. No se cumplen los tres criterios acordados (≥4/5 utilizables, sin 5xx, <~15 s).
+- **Material usado:** `C:\Users\ferna\OneDrive\Escritorio\imagenes_de_prueba\departamento estudio.jpg` y `cocina.png`. De la foto de estudio se tomaron 4 recortes (cocina, living, dormitorio y un fragmento de 48×207 px de baño) y se añadió la cocina aparte. **No son 5 fotos independientes y no existe foto real de baño**; FSUni lo advirtió y se deja constancia.
+- **Aplicación:** `apps/api/src/services/photo-analysis.service.ts` comprueba `PHOTO_ANALYSIS_ENABLED` antes de usar la clave; `apps/api/local.settings.json.example` incluye la variable en `false`. No se tocó `apps/web` (propiedad de FSUni): el fallback existente ya absorbe el `503` y muestra el aviso de detector integrado.
+- **Verificación ejecutada:** con `iniciar-app.bat web-remoto` y sesión activa, llamadas directas autenticadas a `POST /api/v1/photo-analysis`:
+
+  | # | Muestra | Bytes | HTTP | Tiempo | Resultado |
+  |---|---|---:|---|---:|---|
+  | 1 | Cocina (recorte estudio) | 42.495 | 200 | 12,23 s | 6 objetos: cama, puerta principal, armario empotrado, puerta de baño, mesita de noche, encimera; categorías y `nivel`/`profundidad`/`pared` válidos. Etiquetas incongruentes para una cocina. |
+  | 2 | Living (recorte estudio) | 11.264 | 200 | 6,16 s | 0 objetos; sin datos útiles. |
+  | 3 | Dormitorio (recorte estudio) | 70.590 | 200 | 10,59 s | 6 objetos: cama, armario, puerta, encimera, mesita de noche, taburete; categorías y posiciones válidas. |
+  | 4 | Baño (recorte 48×207, no foto real) | 2.121 | 502 | 32,96 s | `El proveedor de IA devolvió un JSON inválido`. |
+  | 5 | Cocina aparte | 87.119 | 502 | 34,57 s | `El proveedor de IA devolvió un JSON inválido`. |
+
+  Observación adicional: el primer intento desde la interfaz con la muestra 1 terminó en **`500` sin cuerpo JSON tras 70,06 s** y cayó a COCO sin detecciones; un reintento directo devolvió el `200` de la tabla. La respuesta `200` con imagen mínima fue de 4,18 s, por lo que el backend y la sesión funcionaban.
+- **No verificado:** el efecto de `PHOTO_ANALYSIS_ENABLED=false` en la Function App desplegada hasta que se publique el código que lee la variable y se reinicie la app. La prueba en el navegador sí confirmó que un error de la API no bloquea el flujo: muestra el aviso «El análisis avanzado no está disponible ahora» y permite aplicar colores/muebles de COCO.
+
 ## 22-11-2026 — Intento de revisión de crédito y gasto en Azure
 
 - **Decisión:** intentar la revisión de consumo con Azure CLI en modo solo lectura, sin imprimir identificadores de suscripción ni secretos.
@@ -10,7 +29,7 @@
 
 ## 22-11-2026 — Respuestas de FSUni sobre el cierre
 
-- FSUni indicó que iba a pegar las rutas de las fotos, pero **todavía no llegaron las 5 rutas reales ni la confirmación de sesión iniciada**; la decisión de Gemini sigue sin ejecutarse.
+- FSUni indicó que iba a pegar las rutas de las fotos; posteriormente aportó la carpeta con 2 fotos y confirmó la sesión iniciada. La decisión de Gemini quedó ejecutada y documentada en la entrada «Decisión Gemini: no conservar la beta» de esta misma fecha.
 - Cuenta demo para el martes 24: **aún no decidida**. No crear ninguna otra cuenta hasta que FSUni indique el correo; las cuentas `@fsuni.test` siguen pendientes de borrar desde una IP autorizada.
 - Documento técnico del Hito 2: FSUni reportó que **no ha sido entregado** y sigue pendiente.
 - Rotación de secretos: FSUni reportó que **`GEMINI_API_KEY` ya fue rotada**. Queda sin confirmar el estado de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`. No se registraron valores nuevos.

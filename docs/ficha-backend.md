@@ -64,11 +64,25 @@ La API expone 21 funciones y 19 rutas de negocio más `/api/health`: autenticaci
 
 No se agregaron funciones nuevas durante el congelamiento. Fase 2 (huecos reales en muros, más categorías y ajustes finos de Gemini) queda como hoja de ruta.
 
+## Resultado real de la prueba Gemini (22-11-2026)
+
+Con sesión iniciada y las 2 fotos aportadas por FSUni se generaron 5 muestras: 4 recortes de `departamento estudio.jpg` y la foto `cocina.png`. No son 5 fotos independientes y **no hay foto real de baño**. Llamadas directas autenticadas a `POST /api/v1/photo-analysis`:
+
+| Muestra | HTTP | Tiempo | Objetos, categorías y posiciones | Uso |
+|---|---|---:|---|---|
+| Cocina (recorte estudio) | 200 | 12,23 s | 6 objetos (`cama`, `puerta`, `mueble`, `puerta`, `mesa`, `encimera`) con `nivel`, `profundidad` y `pared`; etiquetas incongruentes con una cocina | Sí, con revisión |
+| Living (recorte estudio) | 200 | 6,16 s | 0 objetos | No |
+| Dormitorio (recorte estudio) | 200 | 10,59 s | 6 objetos (`cama`, `mueble`, `puerta`, `encimera`, `mesa`, `silla`) con posiciones válidas | Sí |
+| Baño (recorte 48×207, no foto real) | 502 | 32,96 s | 0 objetos; «El proveedor de IA devolvió un JSON inválido» | No |
+| Cocina aparte | 502 | 34,57 s | 0 objetos; «El proveedor de IA devolvió un JSON inválido» | No |
+
+Además, el primer intento desde la interfaz con la muestra 1 devolvió `500` sin cuerpo tras 70,06 s y cayó a COCO. Resultado: **2/5 utilizables, con 5xx y tiempos fuera del límite**. No se conserva la beta: se desactiva con `PHOTO_ANALYSIS_ENABLED=false` y la web continúa con COCO-SSD mediante el fallback existente, sin error bloqueante.
+
 ## Verificación pendiente para el acta del martes 24
 
 Estas acciones no se han ejecutado y no deben afirmarse como hechas:
 
-1. Prueba de Gemini con **5 fotos reales distintas** y sesión iniciada; tabla con tiempo de respuesta, error, objetos válidos, categorías y posiciones. Decisión de conservar como beta o desactivar **hoy antes de las 16:00**; a las 14:36 aún estaba pendiente.
+1. ~~Prueba de Gemini con 5 fotos reales y decisión antes de las 16:00.~~ **Ejecutada el 22-11-2026**: solo 2/5 muestras utilizables, `500`/`502` y tiempos de 33-35 s; Gemini se desactiva por configuración. Detalle en la sección «Resultado real de la prueba Gemini» y en la bitácora. Sigue pendiente repetirla con 5 fotos independientes si FSUni las aporta, sin que eso retrase el cierre.
 2. Borrado de cuentas `@fsuni.test` y creación de la única cuenta demo acordada, desde una IP autorizada en el firewall de MySQL.
 3. Confirmar en Azure la rotación de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`; `GEMINI_API_KEY` ya fue rotada según reporte de FSUni del 22-11-2026. No mostrar valores.
 4. Revisión del crédito de Azure for Students y del gasto diario; confirmar que MySQL, Function App y SWA siguen disponibles hasta el 04-12-2026. Intento del 22-11-2026: Azure CLI sí está autenticado y devolvió 86 filas de uso entre el 15-11 y el 22-11, pero sin costes ni fechas utilizables; el saldo de crédito requiere revisión en el portal.

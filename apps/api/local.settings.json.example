@@ -8,6 +8,7 @@
     "CORS_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173",
     "SESSION_COOKIE_SAME_SITE": "Lax",
     "GEMINI_API_KEY": "",
-    "GEMINI_MODEL": "gemini-3.6-flash"
+    "GEMINI_MODEL": "gemini-3.6-flash",
+    "PHOTO_ANALYSIS_ENABLED": "false"
   }
 }

@@ -12,6 +12,13 @@ const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
 const MODEL_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
 const REQUEST_TIMEOUT_MS = 60_000
 
+/** Permite desactivar el análisis avanzado sin borrar el código ni la clave configurada. */
+function isPhotoAnalysisEnabled(): boolean {
+  const raw = process.env.PHOTO_ANALYSIS_ENABLED?.trim().toLowerCase()
+  if (!raw) return true
+  return raw === '1' || raw === 'true' || raw === 'si' || raw === 'sí'
+}
+
 function readConfig() {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
@@ -28,6 +35,10 @@ function readConfig() {
 
 /** Envía la foto a Gemini y devuelve solo datos validados del catálogo de la app. */
 export async function analyzePhoto(request: PhotoAnalysisRequest): Promise<PhotoAnalysisResult> {
+  if (!isPhotoAnalysisEnabled()) {
+    throw new HttpError(503, 'El análisis avanzado de fotos está desactivado')
+  }
+
   const { apiKey, model } = readConfig()
   const url = `${GEMINI_API_URL}/${model}:generateContent`
 
