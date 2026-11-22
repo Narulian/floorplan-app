@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 22-11-2026 — Respuestas de FSUni sobre el cierre
+
+- FSUni indicó que iba a pegar las rutas de las fotos, pero **todavía no llegaron las 5 rutas reales ni la confirmación de sesión iniciada**; la decisión de Gemini sigue sin ejecutarse.
+- Cuenta demo para el martes 24: **aún no decidida**. No crear ninguna otra cuenta hasta que FSUni indique el correo; las cuentas `@fsuni.test` siguen pendientes de borrar desde una IP autorizada.
+- Documento técnico del Hito 2: FSUni reportó que **no ha sido entregado** y sigue pendiente.
+- Rotación de secretos: FSUni reportó que **`GEMINI_API_KEY` ya fue rotada**. Queda sin confirmar el estado de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`. No se registraron valores nuevos.
+- No se ejecutaron pruebas, builds ni deploys con estas respuestas; son datos reportados por FSUni, no verificaciones propias.
+
 ## 22-11-2026 — Cierre backend del Hito 3: secretos, ficha y colección
 
 - **Decisión:** respetar el reparto de archivos acordado con FSUni (yo solo `apps/api`, `db/`, `docs/api.md` y esta bitácora; FSUni lleva `README.md`, `docs/` y `apps/web`). Se autorizó expresamente crear `docs/ficha-backend.md` dentro de `docs/`. La colección de peticiones se guarda en `apps/api/tests/`.

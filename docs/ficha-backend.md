@@ -14,7 +14,9 @@
 
 La sesión se identifica con la cookie `fp_session`, JWT HS256 con `HttpOnly`, `SameSite=Lax`, `Path=/`, 7 días de vigencia y `Secure` en Azure. El cliente no lee el token. `POST /api/v1/auth/logout` borra la cookie, pero no revoca un token copiado: es una limitación conocida y no se agregó un endpoint nuevo durante el congelamiento.
 
-Las credenciales se guardan como hash bcrypt de 12 rondas en `User.passwordHash`; la API nunca devuelve ese campo. `DATABASE_URL` y `SESSION_SECRET` viven solo en la Function App y en archivos locales ignorados por Git. En el repositorio aparecen únicamente nombres de variables y valores ficticios (`USER`, `PASSWORD`, `CONTRASEÑA`, `replace-with-...`). El 22-11-2026 se revisaron el árbol y el historial buscando patrones de claves reales: no aparecieron. Como se imprimieron sin querer valores de app settings en una comprobación anterior, queda pendiente la rotación acordada de `GEMINI_API_KEY`, `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`; la rotación la hace FSUni en Azure y no se registran valores nuevos en este documento.
+Las credenciales se guardan como hash bcrypt de 12 rondas en `User.passwordHash`; la API nunca devuelve ese campo. `DATABASE_URL` y `SESSION_SECRET` viven solo en la Function App y en archivos locales ignorados por Git. En el repositorio aparecen únicamente nombres de variables y valores ficticios (`USER`, `PASSWORD`, `CONTRASEÑA`, `replace-with-...`). El 22-11-2026 se revisaron el árbol y el historial buscando patrones de claves reales: no aparecieron.
+
+Sobre la rotación por los valores de app settings impresos sin querer en una comprobación anterior, FSUni **reportó el 22-11-2026** que `GEMINI_API_KEY` **ya fue rotada**. El estado de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage` quedó **desconocido / sin confirmar**; FSUni debe verificarlo en Azure. No se piden ni se registran valores nuevos en este documento.
 
 ## Medidas y decisiones de la base de datos
 
@@ -68,12 +70,12 @@ Estas acciones no se han ejecutado y no deben afirmarse como hechas:
 
 1. Prueba de Gemini con **5 fotos reales distintas** y sesión iniciada; tabla con tiempo de respuesta, error, objetos válidos, categorías y posiciones. Decisión de conservar como beta o desactivar **hoy antes de las 16:00**; a las 14:36 aún estaba pendiente.
 2. Borrado de cuentas `@fsuni.test` y creación de la única cuenta demo acordada, desde una IP autorizada en el firewall de MySQL.
-3. Rotación de secretos expuestos accidentalmente en una comprobación anterior; confirmación en Azure sin mostrar valores.
+3. Confirmar en Azure la rotación de `SESSION_SECRET`, `DATABASE_URL` y `AzureWebJobsStorage`; `GEMINI_API_KEY` ya fue rotada según reporte de FSUni del 22-11-2026. No mostrar valores.
 4. Revisión del crédito de Azure for Students y del gasto diario; confirmar que MySQL, Function App y SWA siguen disponibles hasta el 04-12-2026.
 5. Colección de peticiones y actualización final de `docs/api.md` y `db/README-DB.md` con el resultado del smoke posterior al último deploy del 23-11-2026 a las 20:00.
 6. Ejecutar `scripts/api-smoke.ps1` contra `https://delightful-plant-05955d71e.4.azurestaticapps.net/api` y anotar el resultado real.
 7. Crear la etiqueta `hito-3` sobre el commit final, verificar que coincide con lo desplegado y no hacer cambios la mañana del martes.
 8. Prueba en clon limpio siguiendo solo `docs/instalacion-portatil.md` y `README.md`, reportando cada tropiezo aunque funcione a la primera.
-9. Confirmar si el documento técnico del Hito 2 ya fue entregado; FSUni debe responderlo hoy.
+9. Documento técnico del Hito 2: FSUni reportó el 22-11-2026 que **no ha sido entregado** y sigue pendiente.
 
 Regla de cierre: avisar a FSUni con el resultado **real** de cada punto, sin usar “debería funcionar”.
