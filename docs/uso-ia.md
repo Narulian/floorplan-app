@@ -564,6 +564,26 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Uso de Claude y Gemini (chat)
 
+### Claude (22-11-2026 al 23-11-2026):  Manual de uso, documentación final y verificación de fuentes
+
+- **Solicitud:** redactar el manual de uso e instalación tomando como pauta una guía de instalación de software que el docente considera sólida, y redactar la documentación final de los Hitos 2 y 3 (el Hito 2 se integró a esta entrega) a partir del documento del Hito 1, la bitácora de decisiones, el README, `docs/api.md`, `db/README-DB.md` y la ficha técnica del backend de FSUni. También se pidió actualizar ambos textos con los hechos nuevos (Gemini desactivado, región de la Function App, formato del enlace compartido) y decidir qué hacer con los documentos antiguos del repositorio.
+- **Generado o ajustado:**
+  - Borrador del manual (ocho secciones, tabla de solución de problemas y datos de prueba), con marcadores `[CAPTURA n]` y `[verificar]` para lo que no se podía comprobar sin la interfaz.
+  - Borrador de la documentación final (catorce secciones, anexo de documentación técnica y bibliografía en APA): trazabilidad con el Hito 1, lo que salió mal y cómo se resolvió, diseño de la API, modelo de datos, credenciales, datos personales (Ley 21.719), uso de IA, limitaciones y conclusión.
+  - Recomendaciones sobre el repositorio: eliminar `onboarding-nuevo-miembro.md` (contradictorio) y archivar la propuesta del Hito 1 en `docs/historico/` en lugar de borrarla.
+- **Verificación ejecutada por la herramienta:**
+  - Se abrieron las páginas del Repositorio Académico de la Universidad de Chile de las dos tesis citadas en el Hito 1. Se comprobó que las cifras (30 % y 64 %) coinciden con los resúmenes, y que dos citas estaban atribuidas al profesor guía en lugar del autor: se corrigieron a Herbach Mayorga (2019) y Reuck Contreras (2019).
+  - La cifra de Urbanimmersive (2.000 pies cuadrados en menos de 5 minutos, antes entre 20 y 30) se contrastó con resultados de búsqueda, incluida una copia del comunicado en otro sitio. La página citada (TourBuzz) no pudo abrirse directamente.
+  - La cifra de OPAL AI coincide con su página, pero no se reutilizó. La de Statista había cambiado con las actualizaciones de la página, por lo que tampoco se reutilizó.
+  - La altura mínima de 2,30 m (artículo 4.1.1 de la OGUC) se contrastó con resultados de búsqueda del MINVU y de Modulor, sin abrir la página citada.
+  - La fecha de publicación de la Ley 21.719 (13-12-2024) y su enlace de la BCN se contrastaron con búsqueda. Se encontró además una noticia sobre un proyecto para postergar su vigencia, cuyo estado no se pudo confirmar.
+  - Se detectaron incoherencias en la documentación: fechas de verificación que no coincidían, un diagrama que mostraba un servicio no construido y un documento de incorporación con datos contradictorios.
+- **No verificado:**
+  - Claude no ejecutó el proyecto, las pruebas ni los despliegues: todos los resultados (70 pruebas, 56 comprobaciones contra Azure, prueba de Gemini del 22-11) provienen de la ficha técnica de FSUni y de la bitácora.
+  - No se abrieron una por una las páginas de documentación técnica del Anexo A (React, Vite, Konva, Three.js, React Three Fiber, Azure, MySQL, Prisma, Gemini, OWASP y la especificación de JWT).
+  - Los rótulos de la interfaz del manual se tomaron del README y de los prompts, no de la pantalla.
+  - Quedan pendientes, marcados entre corchetes, la prueba en celular físico, la instalación en un clon limpio, la validación con usuarios, el motivo de no usar Blob Storage y las condiciones del proveedor de IA.
+
 ### Claude — documentos del Hito 1 (29-09-2026)
 
 - **Qué hizo:** redactó `docs/diagrama-arquitectura.md`, `docs/mapa-producto.md` y `docs/propuesta-comercial-hito1.docx` a partir del prompt maestro del proyecto aportado por el estudiante. Para el problema de mercado hizo búsquedas web y parafraseó cifras de OPAL AI (blog), Urbanimmersive (comunicado de prensa), Statista (mercado de decoración en Chile) y dos tesis de la Universidad de Chile.
