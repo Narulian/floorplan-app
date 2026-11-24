@@ -9,8 +9,7 @@ Proyecto semestral de INGT1003 Arquitectura de Desarrollo (Móvil y Web), Univer
 | Qué | Dónde |
 |---|---|
 | Producto (web y API, mismo origen) | https://delightful-plant-05955d71e.4.azurestaticapps.net |
-| Video promocional (2 min) | [pegar enlace visible sin pedir permisos] |
-| Enlace de demostración del visor | [pegar un enlace `/ver/…` vigente] |
+| Video promocional (3 min) | https://docs.google.com/videos/d/1kbgkDT_fsu8b7Mf7jjI7fC93vrO5kCinOC5k9tzsIAo/play |
 
 ### Cómo probar el flujo principal (5 minutos)
 
