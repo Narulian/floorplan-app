@@ -2,7 +2,11 @@ import {
   validateName,
   type FloorPlan,
 } from '@floorplan/shared'
-import { ApiError } from './httpClient'
+import {
+  ApiError,
+  reportApiConnectionFailure,
+  reportApiConnectionResponse,
+} from './httpClient'
 
 export interface SharedPlan {
   project: { name: string }
@@ -122,9 +126,11 @@ export async function getSharedPlan(token: string): Promise<SharedPlan> {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
       })
+      reportApiConnectionResponse()
     } catch (error) {
       if (timedOut) throw new ApiError(0, CONNECTION_MESSAGE, { timedOut: true })
       if (error instanceof TypeError || (error instanceof Error && error.name === 'AbortError')) {
+        if (error instanceof TypeError) reportApiConnectionFailure()
         throw new ApiError(0, CONNECTION_MESSAGE)
       }
       throw error

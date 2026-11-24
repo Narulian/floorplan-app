@@ -22,6 +22,20 @@ export class ApiError extends Error {
   }
 }
 
+export const API_CONNECTION_RESTORED_EVENT = 'floorplan:api-connection-restored'
+
+let apiConnectionFailed = false
+
+export function reportApiConnectionFailure(): void {
+  apiConnectionFailed = true
+}
+
+export function reportApiConnectionResponse(): void {
+  if (!apiConnectionFailed) return
+  apiConnectionFailed = false
+  window.dispatchEvent(new Event(API_CONNECTION_RESTORED_EVENT))
+}
+
 type JsonGuard<T> = (value: unknown) => value is T
 type ApiRequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
@@ -62,11 +76,13 @@ export async function apiRequest<T>(
     let response: Response
     try {
       response = await fetch(url, init)
+      reportApiConnectionResponse()
     } catch (error) {
       if (timedOut) {
         throw new ApiError(0, 'La solicitud tardó demasiado. Inténtalo nuevamente.', { timedOut: true })
       }
       if (error instanceof TypeError) {
+        reportApiConnectionFailure()
         throw new ApiError(0, 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo nuevamente.')
       }
       throw error
@@ -104,6 +120,7 @@ export async function apiRequest<T>(
       throw new ApiError(0, 'La solicitud tardó demasiado. Inténtalo nuevamente.', { timedOut: true })
     }
     if (error instanceof TypeError) {
+      reportApiConnectionFailure()
       throw new ApiError(0, 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo nuevamente.')
     }
     throw error

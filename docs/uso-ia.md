@@ -309,6 +309,13 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Sesiones con GitHub Copilot
 
+### 23-11-2026 — Aviso de recuperación de conexión en proxy de desarrollo e interfaz web (GitHub Copilot en VS Code)
+
+* **Solicitud:** detectar de forma fiable cuando el servicio vuelve a estar disponible tras una pérdida de red (en lugar de asumirlo por ausencia de errores), notificando tanto en la consola que abre `iniciar-app.bat` como con un aviso temporal verde en la interfaz web que desaparezca automáticamente a los cinco segundos.
+* **Generado o ajustado:** `vite.config.ts` (registro de estado de error en el proxy de Vite y emisión de aviso en consola tras la primera respuesta HTTP posterior), `httpClient.ts` y cliente del visor público (centralización del estado de red y emisión de evento al recibir cualquier respuesta HTTP, incluso con estado de error, tras un fallo), `App.tsx` y `styles.css` (componente de notificación global verde con autocierre a los 5 segundos para toda la aplicación, incluido el visor público), y actualización de `sharedPlanClient.test.ts` (7 casos).
+* **Verificación:** *reportada por Copilot:* `pnpm --filter @floorplan/shared build`, `pnpm --filter web typecheck`, prueba focalizada `vitest run src/lib/api/sharedPlanClient.test.ts` (7/7) y `pnpm --filter web build` ejecutados correctamente (con la advertencia conocida de tamaño de chunks).
+* **No verificado:** prueba visual manual del banner verde en el navegador desconectando y reconectando el Wi-Fi en tiempo real.
+
 ### 19-11-2026 — Visor público de solo lectura (GitHub Copilot en VS Code)
 
 - **Solicitud:** crear la ruta pública `/ver/:token` con un cliente sin cookies, una escena 3D de solo lectura y estados de carga y error, sin modificar `apps/api`, `packages/shared` ni el estado editable.

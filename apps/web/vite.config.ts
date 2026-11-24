@@ -35,7 +35,18 @@ export default defineConfig({
         target: apiProxyTarget,
         changeOrigin: true,
         configure: (proxy) => {
-          proxy.on('proxyRes', (proxyRes) => adaptSessionCookie(proxyRes.headers))
+          let connectionFailed = false
+
+          proxy.on('error', () => {
+            connectionFailed = true
+          })
+          proxy.on('proxyRes', (proxyRes) => {
+            adaptSessionCookie(proxyRes.headers)
+            if (connectionFailed) {
+              connectionFailed = false
+              console.log('[proxy] Conexion con el backend restaurada correctamente.')
+            }
+          })
         },
       },
     },

@@ -2,6 +2,14 @@
 
 > Formato de fechas: **DD-MM-AAAA** (día-mes-año). Las entradas van de la más reciente a la más antigua.
 
+## 23-11-2026 — Detección activa y notificación global de recuperación de conexión
+
+- **Decisión:** centralizar el rastreo del estado de conectividad en el cliente HTTP (`httpClient.ts` y cliente del visor público `/ver/:token`) y en el proxy de desarrollo (`vite.config.ts`), disparando una confirmación explícita solo cuando se recibe una respuesta HTTP válida tras un fallo previo de red.
+- **Alternativas evaluadas:** inferir la recuperación por la simple ausencia de nuevos errores en consola, o realizar *polling* periódico al servidor con peticiones de salud. Se descartó el *polling* para no generar tráfico innecesario contra Azure y la ausencia de errores por ser ambigua; cualquier respuesta HTTP recibida (incluidos 401, 404 o 500) confirma que el servidor volvió a responder, aunque la operación no haya tenido éxito.
+- **Motivo:** al desconectarse el Wi-Fi durante el desarrollo o uso, `iniciar-app.bat` mostraba errores `ENOTFOUND` del proxy y la web fallaba en múltiples flujos sin avisar claramente al usuario en qué momento el servicio volvía a estar operativo.
+- **Resultado:** en consola se imprime `Conexion con el backend restaurada correctamente.` y en la raíz de la interfaz (`App.tsx`) se despliega un banner global verde («Conexión con el servicio restaurada correctamente.») que se oculta automáticamente a los 5 segundos, cubriendo tanto las pantallas autenticadas como el visor público de solo lectura.
+- **Verificación:** `pnpm --filter @floorplan/shared build`, `pnpm --filter web typecheck`, prueba focalizada `vitest run src/lib/api/sharedPlanClient.test.ts` (7/7) y `pnpm --filter web build` ejecutados sin errores.
+
 ## 22-11-2026 — Repetibilidad y reintento ante 503
 
 - **Verificación ejecutada:** 5 corridas secuenciales por modelo sobre `departamento estudio.jpg`, sin cambios en la app.

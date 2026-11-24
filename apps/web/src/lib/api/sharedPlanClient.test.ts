@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exampleFloorPlan } from '@floorplan/shared'
-import { ApiError } from './httpClient'
+import { API_CONNECTION_RESTORED_EVENT, ApiError } from './httpClient'
 import { getSharedPlan } from './sharedPlanClient'
 
 const responseBody = {
@@ -57,6 +57,20 @@ describe('getSharedPlan', () => {
       status: 0,
       message: 'No pudimos cargar esta propiedad. Revisa tu conexión e inténtalo nuevamente.',
     })
+  })
+
+  it('notifica cuando una respuesta confirma la recuperación de la conexión', async () => {
+    const dispatchEvent = vi.fn()
+    vi.stubGlobal('window', { dispatchEvent })
+    fetchMock
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+
+    await expect(getSharedPlan('token-de-prueba')).rejects.toMatchObject({ status: 0 })
+    await expect(getSharedPlan('token-de-prueba')).rejects.toMatchObject({ status: 404 })
+
+    expect(dispatchEvent).toHaveBeenCalledOnce()
+    expect(dispatchEvent.mock.calls[0][0]).toMatchObject({ type: API_CONNECTION_RESTORED_EVENT })
   })
 
   it('traduce un timeout a un error con opción de reintento', async () => {
