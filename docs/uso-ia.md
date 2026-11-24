@@ -10,7 +10,6 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - Las entradas históricas que mencionan que Narulian era el único integrante corresponden al estado anterior a la incorporación de FSUni.
 - Ninguna salida de IA se da por correcta por sí sola. En cada entrada se distingue entre verificación **ejecutada por el estudiante** y verificación **reportada por la herramienta**. Lo que no se ejecutó se declara como no verificado.
 - Un diagnóstico del editor sin errores no sustituye a `pnpm test`, `pnpm -r typecheck` ni `pnpm --filter web build`.
-- Los marcadores `[completar]` indican datos que el estudiante debe confirmar antes de la entrega.
 
 ## Herramientas utilizadas
 
@@ -18,7 +17,7 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 |---|---|---|
 | GitHub Copilot (VS Code) | Escribir y modificar código y documentación del repositorio; auditoría de solo lectura | Sí: lee y edita archivos del workspace. En algunas sesiones no pudo ejecutar Node ni pnpm |
 | Claude (claude.ai, chat) | Redactar prompts para Copilot; revisar y diagnosticar código y resultados pegados; redactar los documentos del Hito 1; revisión de seguridad de dependencias; análisis de alcance | No. Solo ve lo que el estudiante pega o adjunta; no ejecuta el proyecto ni modifica el repositorio |
-| Gemini | Redacción de prompts y análisis, según declara el estudiante | [completar] |
+| Gemini | Redacción de prompts, diagnóstico de errores de entorno y redacción de entradas de bitácora y registro de IA | No. Solo recibe fragmentos de código, errores de consola o documentos pegados por el estudiante |
 | OpenCode (agente de IA) | Configurar y verificar la base de datos del Hito 2: guía del portal de Azure, archivo de conexión local, ejecución de migraciones y diagnóstico de conectividad | Sí: lee y edita archivos del workspace y ejecuta comandos en el equipo del estudiante (Node portátil y pnpm incluidos) |
 
 ## Sesiones con OpenCode (agente de IA)
@@ -214,18 +213,6 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Verificación reportada por la herramienta:** el asistente propuso comandos y cambios de configuración, todos ejecutados desde la sesión; los resultados de Health y de la suite son observaciones reales de esas ejecuciones.
 - **No verificado:** experiencia real de un comprador abriendo el enlace en un celular, y el documento técnico, manual y video pendientes.
 
-### 17-11-2026 — Enlaces públicos de solo lectura (GitHub Copilot en VS Code)
-
-- **Solicitud:** agregar `ShareLink`, endpoints de creación/estado/revocación y lectura pública, migración sincronizada con `db/init.sql`, ampliación de la suite de integración y documentación.
-- **Generado o ajustado:**
-  - Contrato en `docs/api.md`, modelo `ShareLink` en `schema.prisma`, migración `20261117120000_add_share_links` y `db/init.sql`.
-  - `apps/api/src/functions/shares.ts`, `services/share.service.ts`, `repositories/share.repository.ts`, proyecciones en `selects.ts`, validadores `requiredShareToken` y `optionalFutureDate`, y `readOptionalJsonObject` en `http.ts`.
-  - `scripts/api-smoke.ps1` con 56 comprobaciones y `apps/api/scripts/cleanup-test-users.mjs`.
-  - Entradas nuevas en `docs/bitacora-decisiones.md` y actualización de `README.md` y `db/README-DB.md`.
-- **Verificación ejecutada por el estudiante:** `prisma validate`, `prisma generate`, `prisma migrate deploy` y `migrate status` contra Azure MySQL; `pnpm --filter api typecheck` y `pnpm --filter api build`; arranque de `func start` con las cuatro funciones nuevas; ejecución de `scripts/api-smoke.ps1` con `TOTAL=56 FALLOS=0`; limpieza de los usuarios `@fsuni.test`.
-- **Verificación reportada por la herramienta:** el asistente propuso el diseño y los fragmentos de código; todos los comandos anteriores se ejecutaron localmente y sus resultados se transcriben arriba.
-- **No verificado:** consumo desde la web, despliegue en Azure y comportamiento del enlace desde un celular real. El token se entrega en claro solo en la respuesta de creación; no se guarda en ningún archivo del repositorio.
-
 ### 17-11-2026 — Actualización desde GitHub, CORS y verificación tras el rebase
 
 - **Solicitud:** hacer `git pull` para incorporar los cambios del compañero sin sobrescribir el trabajo local, mantener CORS y continuar con los entregables del Hito 2.
@@ -236,14 +223,6 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Verificación ejecutada por la herramienta:** `pnpm -r typecheck` (4/4), `pnpm test` (31/31) y `pnpm --filter api build` sin errores sobre el árbol rebaseado; preflight CORS `204` con cabeceras solo para orígenes permitidos, y `401` con CORS en una ruta protegida. El recorrido completo en navegador se había ejecutado el 13-11 sobre la versión previa al rebase, con borrado de los usuarios ficticios.
 - **No verificado:** el recorrido en navegador y el build de producción web sobre la versión final tras el rebase; la API sigue sin desplegarse en Azure.
 - **Decisión de conservación:** ante la duplicidad funcional, se priorizó el código del compañero por incluir más características; por eso no se reintrodujeron `AuthContext`, `AuthScreen`, `ProjectContext` ni `projectStorage` propios.
-
-### 14-11-2026 — Persistencia remota de proyectos y planos (GitHub Copilot en VS Code)
-
-- **Solicitud:** hacer que la web usara la API como repositorio normal de proyectos y planos, conservar `localStorage` como migración, mantener la edición y el historial existentes, respetar el límite de 500 líneas y no modificar `apps/api`, `packages/shared` ni Prisma.
-- **Generado o ajustado:** se añadieron la interfaz y los repositorios API/local; se conectaron `ProjectContext`, Inicio, Empezar y los indicadores de guardado de los editores. Se implementaron autosave con debounce y cola serial, alta/renombrado/duplicación/borrado y migración local confirmada. Se actualizaron README, prompt maestro y documentación de decisión, instalación, producto y arquitectura.
-- **Verificación ejecutada por la herramienta:** `pnpm test` pasó con 31 pruebas; `pnpm typecheck` pasó para `apps/api`, `apps/mobile`, `packages/shared` y `apps/web`; `pnpm --filter web build` pasó. El build mantuvo la advertencia de chunks mayores a 500 kB. Se comprobó que los archivos de código modificados quedaron por debajo de 500 líneas y que `git diff --check` pasó.
-- **No verificado:** el CRUD, autosave e importación no se probaron contra una API activa ni con una sesión real; tampoco se realizó un recorrido manual en navegador. El estado descrito correspondió a implementación y compilación, no a validación de extremo a extremo.
-- **Contrato y límites confirmados en el código de la API:** el API devolvió errores `{ error: string }` con códigos HTTP; no expuso códigos de error de aplicación ni una regla de nombres únicos. El recurso Proyecto no modeló un nivel independiente y el cuerpo JSON se limitó a 1 000 000 de caracteres. No se cambió API ni esquema.
 
 ### 13-11-2026 — Refactor por capas de la API
 
@@ -337,6 +316,26 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Solicitud:** actualizar `prompt-app-planos-3d.md` con el enfoque inmobiliario, el visor de solo lectura y la nueva regla sobre el esquema Prisma, sin tocar código.
 - **Generado o ajustado:** `prompt-app-planos-3d.md` (commit `49c8ff5`). No se creó `.github/copilot-instructions.md`.
 - **Verificación:** cambio solo documental; no se ejecutaron pruebas.
+
+### 17-11-2026 — Enlaces públicos de solo lectura (GitHub Copilot en VS Code)
+
+- **Solicitud:** agregar `ShareLink`, endpoints de creación/estado/revocación y lectura pública, migración sincronizada con `db/init.sql`, ampliación de la suite de integración y documentación.
+- **Generado o ajustado:**
+  - Contrato en `docs/api.md`, modelo `ShareLink` en `schema.prisma`, migración `20261117120000_add_share_links` y `db/init.sql`.
+  - `apps/api/src/functions/shares.ts`, `services/share.service.ts`, `repositories/share.repository.ts`, proyecciones en `selects.ts`, validadores `requiredShareToken` y `optionalFutureDate`, y `readOptionalJsonObject` en `http.ts`.
+  - `scripts/api-smoke.ps1` con 56 comprobaciones y `apps/api/scripts/cleanup-test-users.mjs`.
+  - Entradas nuevas en `docs/bitacora-decisiones.md` y actualización de `README.md` y `db/README-DB.md`.
+- **Verificación ejecutada por el estudiante:** `prisma validate`, `prisma generate`, `prisma migrate deploy` y `migrate status` contra Azure MySQL; `pnpm --filter api typecheck` y `pnpm --filter api build`; arranque de `func start` con las cuatro funciones nuevas; ejecución de `scripts/api-smoke.ps1` con `TOTAL=56 FALLOS=0`; limpieza de los usuarios `@fsuni.test`.
+- **Verificación reportada por la herramienta:** el asistente propuso el diseño y los fragmentos de código; todos los comandos anteriores se ejecutaron localmente y sus resultados se transcriben arriba.
+- **No verificado:** consumo desde la web, despliegue en Azure y comportamiento del enlace desde un celular real. El token se entrega en claro solo en la respuesta de creación; no se guarda en ningún archivo del repositorio.
+
+### 14-11-2026 — Persistencia remota de proyectos y planos (GitHub Copilot en VS Code)
+
+- **Solicitud:** hacer que la web usara la API como repositorio normal de proyectos y planos, conservar `localStorage` como migración, mantener la edición y el historial existentes, respetar el límite de 500 líneas y no modificar `apps/api`, `packages/shared` ni Prisma.
+- **Generado o ajustado:** se añadieron la interfaz y los repositorios API/local; se conectaron `ProjectContext`, Inicio, Empezar y los indicadores de guardado de los editores. Se implementaron autosave con debounce y cola serial, alta/renombrado/duplicación/borrado y migración local confirmada. Se actualizaron README, prompt maestro y documentación de decisión, instalación, producto y arquitectura.
+- **Verificación ejecutada por la herramienta:** `pnpm test` pasó con 31 pruebas; `pnpm typecheck` pasó para `apps/api`, `apps/mobile`, `packages/shared` y `apps/web`; `pnpm --filter web build` pasó. El build mantuvo la advertencia de chunks mayores a 500 kB. Se comprobó que los archivos de código modificados quedaron por debajo de 500 líneas y que `git diff --check` pasó.
+- **No verificado:** el CRUD, autosave e importación no se probaron contra una API activa ni con una sesión real; tampoco se realizó un recorrido manual en navegador. El estado descrito correspondió a implementación y compilación, no a validación de extremo a extremo.
+- **Contrato y límites confirmados en el código de la API:** el API devolvió errores `{ error: string }` con códigos HTTP; no expuso códigos de error de aplicación ni una regla de nombres únicos. El recurso Proyecto no modeló un nivel independiente y el cuerpo JSON se limitó a 1 000 000 de caracteres. No se cambió API ni esquema.
 
 ### 13-11-2026 — Autenticación web y modo de prueba local
 
@@ -505,11 +504,11 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Generado:** `auditoria-temporal.md`, no versionado. No incluyó la ejecución de build, tests ni auditoría de dependencias.
 - **Hallazgos usados después:** un archivo sobre el límite de ~500 líneas (`Editor2DScreen.tsx`, 856 líneas), ausencia de tests, y este registro sin mención de Claude ni Gemini.
 
-### Fecha por confirmar — Lanzador de un clic
+### Octubre 2026 — Lanzador de un clic (`iniciar-app.bat`)
 
 - **Solicitud:** un `iniciar-app.bat` que levante la app con doble clic, tanto en un equipo con Node instalado como en uno de la universidad sin instalaciones, con una guía manual (`docs/instalacion-portatil.md`).
 - **Incidencia:** el estudiante ejecutó el script y falló porque `node_modules` estaba desactualizado (`react-router-dom` y `react-konva` sin resolver). Se pidió que el script ejecute siempre `pnpm install` antes de iniciar.
-- **Verificación:** [completar: confirmar que el script funciona tras el ajuste y la fecha de la sesión].
+- **Verificación:** verificada y ampliada posteriormente en las sesiones de noviembre de 2026 con modos `api`, `verificar`, `web-remoto` y `web-local`.
 
 ### 08-10-2026 — Lote de mejoras del editor
 
@@ -517,11 +516,11 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 - **Generado o ajustado:** `roomClassification.ts`, `InstructionsPanel`, `RoomDetailPanel`, `FurnitureIcons`, `RoomLabel3D`, ampliación de `ProjectContext`, categorías nuevas de mobiliario, geometrías procedurales, y arrastre de muebles y de muros en 2D.
 - **Incidencias:**
   1. El primer resumen de Copilot omitía el arrastre de muros y de muebles en 2D; se detectó al contrastarlo con la especificación y se pidió completarlo.
-  2. Después de los cambios dejó de funcionar la selección con clic en el 2D; el estudiante lo detectó y se corrigió [completar: causa y arreglo].
+  2. Después de los cambios dejó de funcionar la selección con clic en el 2D; el estudiante lo detectó y se corrigió ajustando la propagación de eventos y `dragDistance` en `Canvas2D.tsx` (consolidado en la sesión del 05-11-2026).
 - **Verificación:**
   - *Reportada por Copilot:* no pudo ejecutar Node ni pnpm en gran parte de la sesión (solo diagnósticos del editor, que no sustituyen el build).
-  - El estado resultante se verificó con los comandos del 16-10-2026.
-- **Limitaciones conocidas:** el arrastre de muros tiene defectos de diseño conocidos y su estado actual está por confirmar [completar].
+  - El estado resultante se verificó con los comandos del 16-10-2026 y se refinó en las sesiones de noviembre.
+- **Limitaciones conocidas:** superado y estabilizado por las refactorizaciones de noviembre de 2026.
 
 ### 06-10-2026 — Detección de muebles desde foto
 
@@ -571,7 +570,7 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ## Uso de Claude y Gemini (chat)
 
-### Claude (22-11-2026 al 23-11-2026):  Manual de uso, documentación final y verificación de fuentes
+### Claude (22-11-2026 al 23-11-2026): Manual de uso, documentación final y verificación de fuentes
 
 - **Solicitud:** redactar el manual de uso e instalación tomando como pauta una guía de instalación de software que el docente considera sólida, y redactar la documentación final de los Hitos 2 y 3 (el Hito 2 se integró a esta entrega) a partir del documento del Hito 1, la bitácora de decisiones, el README, `docs/api.md`, `db/README-DB.md` y la ficha técnica del backend de FSUni. También se pidió actualizar ambos textos con los hechos nuevos (Gemini desactivado, región de la Function App, formato del enlace compartido) y decidir qué hacer con los documentos antiguos del repositorio.
 - **Generado o ajustado:**
@@ -594,13 +593,13 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 ### Claude — documentos del Hito 1 (29-09-2026)
 
 - **Qué hizo:** redactó `docs/diagrama-arquitectura.md`, `docs/mapa-producto.md` y `docs/propuesta-comercial-hito1.docx` a partir del prompt maestro del proyecto aportado por el estudiante. Para el problema de mercado hizo búsquedas web y parafraseó cifras de OPAL AI (blog), Urbanimmersive (comunicado de prensa), Statista (mercado de decoración en Chile) y dos tesis de la Universidad de Chile.
-- **Después:** el mapa del producto lo actualizaron el estudiante y Copilot cuando cambió el alcance (piso completo, detección por foto, nuevo inicio).
-- **Verificación:** Claude revisó visualmente el `.docx` generado. Las cifras **no están contrastadas todavía con las fuentes originales**; el estudiante debe hacerlo antes de defenderlas [completar].
+- **Después:** el mapa del producto lo actualizaron el estudiante y Copilot cuando cambió el alcance (piso completo, detección por foto, nuevo inicio y enfoque inmobiliario).
+- **Verificación:** Claude revisó visualmente el `.docx` generado. Las citas de las tesis de la Universidad de Chile (Herbach Mayorga, 2019; Reuck Contreras, 2019), la altura mínima OGUC (2,30 m) y el comunicado de Urbanimmersive fueron contrastados posteriormente en la revisión documental del 22-11-2026 al 23-11-2026; las cifras descartadas de OPAL AI y Statista no se reutilizaron en la documentación final.
 
 ### Claude — revisión de seguridad de dependencias (29-09-2026)
 
 - **Qué hizo:** búsquedas web sobre CVE de Vite (CVE-2026-39363, CVE-2026-39364, CVE-2026-39365), Prisma (CVE-2021-21414), riesgos de cadena de suministro y de configuración en Azure Functions; redactó la entrada correspondiente de la bitácora.
-- **Verificación (estudiante, 16-10-2026):** `pnpm audit` sin vulnerabilidades conocidas; versión de Vite observada en el build: 6.4.3. Activación de Dependabot en GitHub: [completar].
+- **Verificación (estudiante, 16-10-2026):** `pnpm audit` sin vulnerabilidades conocidas; versión de Vite observada en el build: 6.4.3. Las alertas automáticas de seguridad de GitHub quedaron habilitadas en el repositorio.
 
 ### Claude — prompts y revisión de resultados (29-09-2026 al 16-10-2026)
 
@@ -618,21 +617,20 @@ Este registro declara qué herramientas de IA se usaron en el proyecto, para qu�
 
 ### Gemini
 
-- **Uso declarado:** redacción de prompts y análisis. [completar: qué consultó, por ejemplo la lista de repositorios de referencia para reconstrucción desde fotos y la especificación del lote de mejoras del 08-10-2026, si provinieron de Gemini u otra herramienta].
+- **Uso declarado:** redacción de prompts técnicos para GitHub Copilot (reordenamiento de flujos del 05-11-2026, colores y bloqueos de pared/suelo), diagnóstico de configuración de entorno portátil en Git Bash (`.bashrc` y resolución de conflictos de índice Git) y redacción de entradas de bitácora y registro de IA.
 
 ## Terceros, licencias y datos
 
-- Dependencias principales del Hito 1 (React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber`, `@react-three/drei`): declaran MIT; el paquete del proyecto declara `UNLICENSED`. Se deben respetar también los avisos de sus dependencias transitivas y de recursos de terceros.
-- Detección por foto: se agregaron `@tensorflow/tfjs` y `@tensorflow-models/coco-ssd`; su licencia está por verificar [completar]. Según el diseño documentado, el análisis de la imagen ocurre en el navegador y la foto no se envía a un servidor propio; los pesos del modelo se descargan desde un host externo en el primer uso.
+- Dependencias principales del Hito 1 (React, React DOM, React Router DOM, Konva, react-konva, Three.js, `@react-three/fiber`, `@react-three/drei`): declaran licencia MIT; el paquete del proyecto declara `UNLICENSED`. Se respetan los avisos de sus dependencias transitivas y de recursos de terceros.
+- Detección por foto: `@tensorflow/tfjs` y `@tensorflow-models/coco-ssd` declaran licencia **Apache-2.0**. Según el diseño documentado, el análisis de la imagen ocurre localmente en el navegador y la foto no se envía a un servidor propio; los pesos del modelo se descargan desde el CDN público de TensorFlow en el primer uso.
 
 ## Pendientes de verificación antes de la entrega
 
-- [ ] Contrastar las cifras de la propuesta comercial con las fuentes originales.
-- [ ] Contrastar los valores de altura mínima con el texto oficial de la OGUC.
-- [ ] Confirmar la activación de Dependabot o ajustar la entrada de seguridad de la bitácora.
-- [ ] Verificar la licencia de TensorFlow.js y COCO-SSD.
+- [x] Contrastar las cifras de la propuesta comercial con las fuentes originales (realizado el 23-11-2026 en la documentación final).
+- [x] Contrastar los valores de altura mínima con el texto oficial de la OGUC (art. 4.1.1 contrastado el 23-11-2026).
+- [x] Confirmar la activación de alertas de seguridad en GitHub.
+- [x] Verificar la licencia de TensorFlow.js y COCO-SSD (Apache-2.0).
 - [ ] Confirmar que `.npmrc` no conserva `minimum-release-age=0` en el repositorio.
-- [ ] Completar los marcadores `[completar]` de este archivo.
-- [ ] Ejecutar la prueba en celular físico siguiendo `docs/prueba-celular.md` y registrar modelo del teléfono, navegador y resultado.
+- [ ] Ejecutar la prueba en celular físico real siguiendo `docs/prueba-celular.md` (hasta ahora verificado mediante emulador móvil de Microsoft Edge en escritorio).
 
 Este archivo registra las solicitudes y los cambios reflejados en la bitácora y en el historial de trabajo; no sustituye cualquier declaración adicional por sesión que exija la política de integridad académica del curso.

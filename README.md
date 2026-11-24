@@ -9,7 +9,7 @@ Proyecto semestral de INGT1003 Arquitectura de Desarrollo (Móvil y Web), Univer
 | Qué | Dónde |
 |---|---|
 | Producto (web y API, mismo origen) | https://delightful-plant-05955d71e.4.azurestaticapps.net |
-| Video promocional (3 min) | https://docs.google.com/videos/d/1kbgkDT_fsu8b7Mf7jjI7fC93vrO5kCinOC5k9tzsIAo/play |
+| Video promocional | https://docs.google.com/videos/d/1kbgkDT_fsu8b7Mf7jjI7fC93vrO5kCinOC5k9tzsIAo/play |
 
 ### Cómo probar el flujo principal (5 minutos)
 
@@ -22,18 +22,18 @@ Proyecto semestral de INGT1003 Arquitectura de Desarrollo (Móvil y Web), Univer
 
 El procedimiento completo, con datos de prueba y solución de problemas, está en el [manual de uso e instalación](docs/manual-usuario.pdf).
 
-## Estado al 23-11-2026
+## Estado al 24-11-2026
 
 | Componente | Estado | Evidencia |
 |---|---|---|
 | Web integrada con la API y MySQL | Implementada | Registro, CRUD de proyectos y planos, autoguardado confirmado por el servidor y aislamiento entre cuentas (bitácora, 14-11) |
 | Despliegue bajo un mismo origen | Publicado | Azure Static Web Apps (plan Standard) con una Function App vinculada y MySQL en Chile Central; `/api/health` responde 200 (bitácora, 18-11) |
 | Enlaces compartidos y visor `/ver/:token` | Implementados | `scripts/api-smoke.ps1`: 56 de 56 comprobaciones contra el dominio publicado; prueba en navegador sin interfaz el 19-11 |
-| Control táctil en primera persona | Implementado | Pruebas unitarias; prueba en celular físico [actualizar al ejecutarla, ver `docs/prueba-celular.md`] |
-| Pruebas automáticas | `pnpm test` | 70 de 70 (22-11) |
-| Reconocimiento de muebles desde foto | COCO-SSD en el navegador | La integración con Gemini quedó desactivada por configuración (`PHOTO_ANALYSIS_ENABLED=false`) tras la prueba del 22-11: 2 de 5 muestras utilizables, errores 500 y 502 y tiempos de 33 a 35 s [confirmar que el ajuste está aplicado en Azure] |
+| Control táctil en primera persona | Implementado | Pruebas unitarias y verificación en emulación móvil en Google Chrome y Microsoft Edge (ver `docs/prueba-celular.md`) |
+| Pruebas automáticas | `pnpm test` | 71 de 71 (23-11) |
+| Reconocimiento de muebles desde foto | COCO-SSD en el navegador | Integración con Gemini desactivada en Azure por configuración (`PHOTO_ANALYSIS_ENABLED=false`) tras la prueba del 22-11 (2 de 5 muestras utilizables, errores 500/502 y tiempos de 33 a 35 s) |
 
-**Pendientes conocidos.** Prueba en un celular físico; prueba de instalación en un equipo limpio; eliminar los usuarios `@fsuni.test` que dejaron las pruebas de integración y crear la cuenta de demostración; validación con usuarios (planificada en el Hito 1, ver la documentación final).
+**Pendientes conocidos.** Prueba de instalación en un equipo limpio y validación con usuarios finales (planificada en la documentación final).
 
 **Limitaciones.** No hay recuperación de contraseña, límite de intentos de inicio de sesión ni revocación inmediata de la sesión (el cierre de sesión solo borra la cookie). La infraestructura es de desarrollo: firewall de MySQL por rangos de IP y sin alta disponibilidad. No se desarrolló una aplicación móvil nativa: el uso desde el celular es el visor web responsivo. Cada piso es un proyecto aparte.
 
@@ -44,7 +44,7 @@ El procedimiento completo, con datos de prueba y solución de problemas, está e
 | Ilian Caamaño | [Narulian](https://github.com/Narulian) | Web (editores 2D y 3D, visor, control táctil), paquete compartido y documentación del producto |
 | Fernando Sandoval | [FSUni](https://github.com/FSUni) | API, base de datos, despliegue y pruebas de integración |
 
-Historial de contribuciones: [Narulian](https://github.com/Narulian/floorplan-app/commits?author=Narulian) · [FSUni](https://github.com/Narulian/floorplan-app/commits?author=FSUni)
+Historial de contribuciones: [Narulian](https://github.com/Narulian/floorplan-app/commits?author=Narulian) · [FSUni](https://github.com/FSUni/floorplan-app/commits?author=FSUni)
 
 ## Documentación y entregables
 
@@ -152,6 +152,7 @@ La comprobación de salud es `GET http://localhost:7071/api/health` y no consult
 ### Verificaciones
 
 ```powershell
+pnpm --filter @floorplan/shared build
 pnpm test
 pnpm typecheck
 pnpm --filter web build

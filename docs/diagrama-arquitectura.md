@@ -92,7 +92,7 @@ En la web, la interfaz (`routes` y `components`) usa el estado de `ProjectContex
 | Versionado de API | Prefijo `/api/v1` desde el primer día | Permite evolucionar el contrato sin romper a los clientes |
 | Autenticación | Cookie `HttpOnly` con JWT firmado (HS256), `SameSite=Lax` y `Secure` en Azure; contraseñas con bcrypt de 12 rondas | El token nunca llega al JavaScript del cliente |
 | Enlaces compartidos | Token aleatorio de 32 bytes del que solo se guarda el hash SHA-256; revocables y con caducidad opcional | Un acceso de solo lectura sin cuenta que no expone datos privados |
-| Fotos de muebles | Se guardan incrustadas en el JSON del plano, dentro del límite de 1 MB; Azure Blob Storage **no se implementó** | Evitó un servicio adicional dentro del plazo [confirmar el motivo]. Consecuencia: quien tenga el enlace compartido puede ver esas fotos |
+| Fotos de muebles | Se guardan incrustadas en el JSON del plano, dentro del límite de 1 MB; Azure Blob Storage **no se implementó** | Quien tenga el enlace compartido puede ver esas fotos |
 | Reconocimiento de fotos | COCO-SSD en el navegador; Gemini Flash implementado pero desactivado por configuración | La prueba del 22-11-2026 dio 2 de 5 muestras utilizables, con errores 500 y 502 y tiempos de 33 a 35 s |
 | Cliente móvil | El uso móvil se resuelve con el visor web responsivo; Expo queda como esqueleto | Se priorizó cerrar un flujo completo |
 
